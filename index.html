@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="version" content="AIMN Tool Store V2.0">
+<meta name="version" content="AIMN Tool Store V2.1">
 <title>AIMN Tool Store</title>
+<meta name="color-scheme" content="light dark">
+<script>try{var m=localStorage.getItem("aimn-theme");if(m!=="dark"&&m!=="system")m="light";var d=m==="dark"||(m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.mode=d?"dark":"light";document.documentElement.dataset.pref=m}catch(e){document.documentElement.dataset.mode="light";document.documentElement.dataset.pref="light"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -12,12 +14,29 @@
    Grundlage: Konkurrenzanalyse (Raycast Store, n8n Templates, Zapier Templates) und Baymard Product Page UX 2026.
    Leitidee: ein Software-Katalog, in dem man jedes Werkzeug arbeiten sieht. Keine Deko-Grafik, keine Leuchteffekte.
    Farben: AIMN Dunkelblau als Schrift, Mintgrün nur für Kaufaktionen, Türkis für Links und Prüfhinweise. */
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:light-dark(#ffffff,#0d1318);--soft:light-dark(#f3f5f6,#141b20);--soft2:light-dark(#e8ecee,#1b242a);
---line:light-dark(#e1e6e9,#243037);--ink:light-dark(#0e1f2c,#e9eff1);--ink2:light-dark(#334754,#c3cfd4);--mute:light-dark(#62737e,#93a3ab);
+--line:light-dark(#e1e6e9,#243037);--ink:light-dark(#0e1f2c,#e9eff1);--ink2:light-dark(#334754,#c3cfd4);--mute:light-dark(#566670,#9aa9b0);--star:light-dark(#9a6200,#e8b04a);
 --mint:#5fe0a5;--mintH:#7ae9b6;--mintT:light-dark(#0d7048,#74e4aa);--tq:light-dark(#0b6f70,#5ccac0);--tqS:light-dark(#e3f4f3,#12302f);
 --amber:light-dark(#7a4f00,#eac690);--amberS:light-dark(#fff3d6,#3a2d14);--navy:#0e1f2c;--r:10px}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=dark]{color-scheme:dark}
+/* Umschalter Hell/Dunkel */
+.thm{position:relative}
+.thm .iconbtn .ico{width:19px;height:19px}
+.thm .m-moon{display:none}
+:root[data-mode=dark] .thm .m-sun{display:none}
+:root[data-mode=dark] .thm .m-moon{display:block}
+.thmenu{position:absolute;right:0;top:calc(100% + 8px);z-index:40;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px;width:min(270px,calc(100vw - 32px));box-shadow:0 16px 36px -12px rgb(0 0 0/.28)}
+.thmenu[hidden]{display:none}
+.thmenu p{margin:4px 10px 6px;font-size:13px;color:var(--mute);font-weight:600}
+.thmenu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;background:none;border-radius:7px;padding:0 10px;text-align:left;color:var(--ink);font-weight:500}
+.thmenu button:hover,.thmenu button:focus-visible{background:var(--soft)}
+.thmenu button small{margin-left:auto;padding-left:12px;color:var(--mute);font-size:13px;white-space:nowrap}
+.thmenu button[aria-checked=true]{background:var(--tqS);color:var(--tq);font-weight:600}
+.thmenu button[aria-checked=true] small{color:var(--tq)}
+/* Dunkel: dunkle App-Symbole brauchen eine Kante */
+:root[data-mode=dark] .app{box-shadow:inset 0 0 0 1px rgb(255 255 255/.16)}
+:root[data-mode=dark] .feature,:root[data-mode=dark] .drawer,:root[data-mode=dark] .thmenu{box-shadow:0 16px 40px -12px rgb(0 0 0/.7)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:84px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
@@ -158,7 +177,9 @@ aside.filters{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 
 .thumb:hover .pv{border-color:var(--ink2)}
 .thumb::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44px;background:linear-gradient(transparent,var(--soft));border-radius:0 0 var(--r) var(--r);pointer-events:none}
 .tag{font-size:13px;font-weight:700;padding:2px 8px;border-radius:5px;background:var(--ink);color:var(--bg)}
-.tag.new{background:var(--tq);color:#fff}
+.tag.new{background:var(--tq);color:var(--bg)}
+input::placeholder{color:var(--mute);opacity:1}
+footer .news input::placeholder{color:#a9bcc3}
 .ch{display:flex;gap:12px;align-items:flex-start;margin-top:14px}
 .ch h3{font-size:17px;line-height:1.25;letter-spacing:-.01em}
 .ch h3 button{all:unset;cursor:pointer}
@@ -172,7 +193,7 @@ aside.filters{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 
 .card p{margin:8px 0 10px;color:var(--ink2);font-size:15px;line-height:1.5}
 .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--mute);align-items:center}
 .meta .st{color:var(--ink);font-weight:600}
-.meta .st::before{content:"★ ";color:#d99a1e}
+.meta .st::before{content:"★ ";color:var(--star)}
 .acc{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500}
 .acc::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .acc.niedrig{color:var(--mintT)}.acc.mittel{color:var(--tq)}.acc.hoch{color:var(--amber)}
@@ -251,7 +272,7 @@ aside.filters{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 
 .rv{padding:16px 0;border-top:1px solid var(--line)}
 .rv .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
 .rv .top b{color:var(--ink);font-size:15px}
-.rv .stars{color:#d99a1e;letter-spacing:1px}
+.rv .stars{color:var(--star);letter-spacing:1px}
 .rv p{margin:6px 0 0;color:var(--ink2)}
 .reply{margin-top:10px;border-left:3px solid var(--tq);background:var(--soft);padding:10px 12px;border-radius:0 8px 8px 0;font-size:15px;color:var(--ink2)}
 .reply b{color:var(--ink)}
@@ -323,7 +344,7 @@ aside.filters{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 
 .done h2{font-size:clamp(30px,4vw,40px);margin:18px 0 10px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 14px 12px 18px;z-index:80;font-weight:500;display:none;align-items:center;gap:14px;max-width:calc(100% - 32px)}
 .toast.show{display:flex;animation:up .2s ease-out}
-.toast button{border:0;background:none;color:var(--mint);font-weight:700;text-decoration:underline;min-height:36px}
+.toast button{border:0;background:none;color:light-dark(var(--mint),#0d7048);font-weight:700;text-decoration:underline;min-height:36px}
 @keyframes up{from{transform:translate(-50%,14px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.toast.show{animation:none}}
 footer{background:var(--navy);color:#c9d7dc;font-size:15px;margin-top:24px}
@@ -338,7 +359,7 @@ footer .news .btn{border:0}
 footer .bottom{border-top:1px solid #20384a;margin-top:36px;padding-top:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#8fa5ad;font-size:14px}
 @media(max-width:1020px){.mainnav{display:none}}
 @media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog{grid-template-columns:minmax(0,1fr)}aside.filters{display:none;position:static;max-height:none;border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}aside.filters.show{display:block}.ftoggle{display:inline-flex}.ptop,.pbody,.co{grid-template-columns:minmax(0,1fr)}.buybox{position:static}.check3{grid-template-columns:minmax(0,1fr);gap:20px}footer .fc{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){.app.lg{width:56px;height:56px;border-radius:14px}.logo span,.search kbd{display:none}.hbar{gap:10px}.hact{margin-left:auto}.search{order:3;flex-basis:100%}.grid{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}.f{grid-template-columns:minmax(0,1fr)}.seats{grid-template-columns:repeat(5,minmax(0,1fr))}.feature .pv{min-height:0}.bigsearch .btn{padding:0 12px}footer .fc{grid-template-columns:1fr}.util .wrap span:last-child{display:none}.rv-sum{grid-template-columns:minmax(0,1fr)}.thumbs button{font-size:13px;padding:6px}}
+@media(max-width:600px){.hbar{position:relative}.thm{position:static}.thmenu{top:62px;right:max(4vw,16px)}.app.lg{width:56px;height:56px;border-radius:14px}.logo span,.search kbd{display:none}.hbar{gap:10px}.hact{margin-left:auto}.search{order:3;flex-basis:100%}.grid{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}.f{grid-template-columns:minmax(0,1fr)}.seats{grid-template-columns:repeat(5,minmax(0,1fr))}.feature .pv{min-height:0}.bigsearch .btn{padding:0 12px}footer .fc{grid-template-columns:1fr}.util .wrap span:last-child{display:none}.rv-sum{grid-template-columns:minmax(0,1fr)}.thumbs button{font-size:13px;padding:6px}}
 </style>
 </head>
 <body>
@@ -354,6 +375,9 @@ footer .bottom{border-top:1px solid #20384a;margin-top:36px;padding-top:18px;dis
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h0"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="t-agent" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9 12h0M15 12h0M9.5 15h5"/></symbol>
   <symbol id="t-flow" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.5 6H12a3 3 0 0 1 3 3v.5M8.5 18H12a3 3 0 0 0 3-3v-.5"/></symbol>
@@ -375,6 +399,15 @@ footer .bottom{border-top:1px solid #20384a;margin-top:36px;padding-top:18px;dis
       <kbd>Strg K</kbd>
     </form>
     <div class="hact">
+      <div class="thm">
+        <button class="iconbtn" id="thBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="thMenu" aria-label="Darstellung wählen"><svg class="ico m-sun"><use href="#i-sun"/></svg><svg class="ico m-moon"><use href="#i-moon"/></svg></button>
+        <div class="thmenu" id="thMenu" role="menu" aria-label="Darstellung" hidden>
+          <p>Darstellung</p>
+          <button role="menuitemradio" data-theme-pick="light"><svg class="ico"><use href="#i-sun"/></svg>Hell<small>Standard</small></button>
+          <button role="menuitemradio" data-theme-pick="dark"><svg class="ico"><use href="#i-moon"/></svg>Dunkel</button>
+          <button role="menuitemradio" data-theme-pick="system"><svg class="ico"><use href="#i-monitor"/></svg>Automatisch<small>wie System</small></button>
+        </div>
+      </div>
       <button class="iconbtn" id="openFav" aria-label="Merkliste öffnen"><svg class="ico"><use href="#i-heart"/></svg><span class="badge" id="favCnt"></span></button>
       <button class="iconbtn" id="openCart" aria-label="Warenkorb öffnen"><svg class="ico"><use href="#i-bag"/></svg><span class="badge" id="cnt">0</span></button>
     </div>
@@ -468,7 +501,7 @@ footer .bottom{border-top:1px solid #20384a;margin-top:36px;padding-top:18px;dis
       <div><h4>Hilfe (fiktiv)</h4><p>Widerruf: 14 Tage bei Einmalkäufen</p><p>Abos monatlich kündbar</p><p>hallo@aimn-demo.example</p></div>
       <div><h4>Datenschutz</h4><p>Gespeichert werden nur Warenkorb, Merkliste und zuletzt angesehene Produkte, lokal in deinem Browser. Eingaben in der Kasse verlassen die Seite nicht.</p></div>
     </div>
-    <div class="bottom"><span>© 2026 AIMN · Musterstraße 1, 12345 Beispielstadt (fiktiv)</span><span>AIMN Tool Store V2.0</span></div>
+    <div class="bottom"><span>© 2026 AIMN · Musterstraße 1, 12345 Beispielstadt (fiktiv)</span><span>AIMN Tool Store V2.1 · Hell- und Dunkelmodus</span></div>
   </div>
 </footer>
 
@@ -596,8 +629,8 @@ function reviewsOf(p){
   const names=[["Lena K.","Projektleitung"],["Tobias M.","IT-Administration"],["Sara B.","Teamleitung"],["Jonas F.","Geschäftsführung"],["Miriam A.","Datenschutz"]];
   const k=seed(p.id);const n=i=>names[(k+i)%names.length];
   return [
-    {who:n(0),s:5,d:"vor 2 Wochen",t:`${p.feat[0]} funktioniert so, wie es beschrieben ist. Einrichtung hat bei uns etwa ${SETUP[p.type]} Minuten gedauert.`},
-    {who:n(1),s:4,d:"vor 1 Monat",t:`Gute Grundlage. Besonders hilfreich: ${p.feat[1].charAt(0).toLowerCase()+p.feat[1].slice(1)}. Die Rechteangaben haben die Abstimmung mit dem Datenschutz erleichtert.`},
+    {who:n(0),s:5,d:"vor 2 Wochen",t:`„${p.feat[0]}“ stimmt, das Werkzeug funktioniert wie beschrieben. Die Einrichtung hat bei uns etwa ${SETUP[p.type]} Minuten gedauert.`},
+    {who:n(1),s:4,d:"vor 1 Monat",t:`Gute Grundlage. Besonders hilfreich: „${p.feat[1]}“. Die Rechteangaben haben die Abstimmung mit dem Datenschutz erleichtert.`},
     {who:n(2),s:3,d:"vor 2 Monaten",t:"Macht, was es soll, aber die Anleitung zur Einrichtung war mir zu knapp.",reply:`Danke für den Hinweis. Wir haben die Anleitung in Version ${version(p)} um Beispiele ergänzt.`}];
 }
 function dist(p){const r=p.rating,f=[5,4,3,2,1].map(s=>Math.max(0,1-Math.abs(r-s)*.9)**2+(s===5?.05:.01));const t=f.reduce((a,b)=>a+b,0);let c=f.map(v=>Math.round(v/t*p.reviews));c[0]+=p.reviews-c.reduce((a,b)=>a+b,0);return c}
@@ -837,7 +870,9 @@ document.addEventListener("click",e=>{
 });
 $("ov").addEventListener("click",()=>closePanels());
 document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("thMenu").hidden){thMenu(false);$("thBtn").focus();return}
   if(e.key==="Escape"&&document.querySelector(".panel.open"))closePanels();
+  if(!$("thMenu").hidden&&(e.key==="ArrowDown"||e.key==="ArrowUp")){e.preventDefault();const it=[...document.querySelectorAll("[data-theme-pick]")];let i=it.indexOf(document.activeElement);i=(i+(e.key==="ArrowDown"?1:-1)+it.length)%it.length;it[i].focus()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("q").focus();$("q").select()}
 });
 document.addEventListener("submit",e=>{
@@ -878,6 +913,23 @@ document.addEventListener("input",e=>{
 let tt;
 function toast(m,_,act,fn){const el=$("toast");$("toastMsg").textContent=m;const b=$("toastAct");b.hidden=!act;if(act)b.textContent=act;undo=fn||null;el.classList.remove("show");void el.offsetWidth;el.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("show"),act?5000:2600)}
 window.addEventListener("hashchange",route);
+/* Darstellung: Hell (Standard), Dunkel, Automatisch */
+const mq=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):null;
+function applyTheme(pref,persist){
+  if(pref!=="dark"&&pref!=="system")pref="light";
+  const dark=pref==="dark"||(pref==="system"&&!!mq&&mq.matches);
+  const r=document.documentElement;r.dataset.mode=dark?"dark":"light";r.dataset.pref=pref;
+  if(persist){try{localStorage.setItem("aimn-theme",pref)}catch(e){}}
+  document.querySelectorAll("[data-theme-pick]").forEach(b=>b.setAttribute("aria-checked",b.dataset.themePick===pref));
+  $("thBtn").setAttribute("aria-label",`Darstellung wählen, aktuell ${pref==="system"?"automatisch ("+(dark?"dunkel":"hell")+")":dark?"dunkel":"hell"}`);
+}
+function thMenu(open){$("thMenu").hidden=!open;$("thBtn").setAttribute("aria-expanded",open);if(open)(document.querySelector('[data-theme-pick][aria-checked="true"]')||document.querySelector("[data-theme-pick]")).focus()}
+$("thBtn").addEventListener("click",e=>{e.stopPropagation();thMenu($("thMenu").hidden)});
+$("thMenu").addEventListener("click",e=>{const b=e.target.closest("[data-theme-pick]");if(!b)return;e.stopPropagation();applyTheme(b.dataset.themePick,true);thMenu(false);$("thBtn").focus()});
+document.addEventListener("click",e=>{if(!$("thMenu").hidden&&!e.target.closest(".thm"))thMenu(false)},true);
+if(mq){const h=()=>{if(document.documentElement.dataset.pref==="system")applyTheme("system",false)};mq.addEventListener?mq.addEventListener("change",h):mq.addListener(h)}
+window.addEventListener("storage",e=>{if(e.key==="aimn-theme")applyTheme(e.newValue,false)});
+applyTheme(document.documentElement.dataset.pref,false);
 save();saveFav();render();route();
 }
 </script>
