@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIMN Tool Store</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  Shop für Fachleute: sachlich, präzise, ruhig
+   IDEA   Schweizer Fahrplan: jedes Werkzeug ist eine "Verbindung" mit Linie, Gleis (Plattform) und Preis
+   PICTURE Abfahrtstafel "Neu im Store" mit großen hängenden Preisen + generierte Linien-Cover je Produkt
+   COLOUR Weiß, Schwarz, Signalrot #e4002b, ein Grau; Nacht #0e0e0e
+   TYPE   Archivo breit 800 für Titel + Archivo für Text
+   LAYOUT Laptop: Titel links, Tafel rechts, darunter Filterspalte + Raster. Handy: Titel, Tafel, Filter-Knopf, Liste */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5f5f5f,#a5a5a5);--line:light-dark(#dcdcdc,#2c2c2c);--soft:light-dark(#f3f3f3,#181818);--red:light-dark(#e4002b,#ff4760);--ok:light-dark(#0b7a3b,#4cd38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.price,.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Kopfzeile */
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:4px solid var(--ink)}
+.hbar{display:flex;align-items:center;gap:16px;min-height:68px;flex-wrap:wrap;padding-block:8px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.logo div{display:flex;align-items:center;gap:10px}
+.logo b{font-stretch:125%;font-weight:800;font-size:26px;letter-spacing:-.03em}
+.logo span{font-size:13px;color:var(--mute);line-height:1.2}
+.logo i{width:30px;height:30px;background:var(--red);display:grid;place-items:center}
+.logo i::after{content:"";width:12px;height:12px;border:3px solid #fff;border-radius:50%}
+.search{flex:1 1 260px;display:flex;border:2px solid var(--ink);height:46px}
+.search input{flex:1;border:0;background:transparent;padding:0 12px;font-size:16px;outline:none}
+.search button{border:0;background:var(--ink);color:var(--bg);padding:0 16px;font-weight:700}
+.cartbtn{height:46px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);font-weight:700;display:flex;gap:8px;align-items:center}
+.cartbtn .cnt{background:var(--red);color:#fff;min-width:24px;height:24px;border-radius:12px;display:grid;place-items:center;font-size:13px;padding:0 6px}
+nav.cats{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+nav.cats button{flex:none;border:0;background:none;padding:8px 12px;min-height:40px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent}
+nav.cats button[aria-pressed=true]{color:var(--ink);border-color:var(--red)}
+/* Startbereich */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);padding-block:clamp(28px,4vw,56px);align-items:start}
+.hero h1{font-size:clamp(36px,5vw,52px);text-wrap:balance}
+.hero p{max-width:34em;color:var(--mute);margin:16px 0 20px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink)}
+.facts div{padding:10px 8px 0 0}.facts b{display:block;font-size:28px;font-stretch:112%}.facts span{font-size:13px;color:var(--mute)}
+.board{background:light-dark(#111,#1d1d1d);color:#f4f4f4;padding:18px 18px 8px;border-top:8px solid var(--red)}
+.board h2{font-size:17px;font-stretch:100%;display:flex;justify-content:space-between;color:#fff;margin-bottom:8px}
+.board h2 small{font-weight:400;color:#bbb}
+.dep{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 0;border-top:1px solid #333;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;text-align:left}
+.dep:hover .dn{text-decoration:underline}
+.dep .ln{font-weight:800;font-size:13px;background:#fff;color:#111;padding:3px 7px;font-stretch:112%}
+.dep .dn{font-weight:700;font-size:17px;display:block}
+.dep .dm{font-size:13px;color:#bbb}
+.dep .price{font-size:clamp(22px,3vw,30px);font-weight:800;font-stretch:112%;text-align:right}
+.dep .price small{font-size:13px;font-weight:400;color:#bbb}
+.note{font-size:13px;color:var(--mute)}
+/* Katalog */
+.shop{display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;padding-bottom:64px}
+aside.filters{position:sticky;top:130px;align-self:start;max-height:calc(100vh - 150px);overflow:auto;padding-right:6px}
+.fg{border-top:2px solid var(--ink);padding:12px 0 16px}
+.fg h3{font-size:15px;font-stretch:100%;margin-bottom:8px}
+.fg label{display:flex;gap:10px;align-items:center;min-height:34px;font-size:15px;cursor:pointer}
+.fg label .n{margin-left:auto;color:var(--mute);font-size:13px}
+.fg input[type=checkbox],.fg input[type=radio]{width:18px;height:18px;accent-color:var(--red);flex:none}
+.fg input[type=range]{width:100%;accent-color:var(--red)}
+.reset{border:2px solid var(--ink);background:none;width:100%;min-height:44px;font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-top:2px solid var(--ink);padding:12px 0}
+.bar h2{font-size:clamp(24px,3vw,32px)}
+.bar select{height:44px;border:2px solid var(--ink);background:var(--bg);padding:0 10px;font-size:16px}
+.ftoggle{display:none;height:44px;border:2px solid var(--ink);background:var(--bg);padding:0 14px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--ink);background:none;padding:4px 10px;font-size:13px;min-height:32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
+.card{display:flex;flex-direction:column;border-top:2px solid var(--ink);padding-top:10px;position:relative}
+.cover{display:block;aspect-ratio:16/10;background:var(--soft);border:0;padding:0;width:100%;cursor:pointer}
+.cover svg{display:block;width:100%;height:100%}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.card h3{font-size:19px;margin-bottom:6px}
+.card h3 button{all:unset;cursor:pointer}
+.card h3 button:hover{text-decoration:underline}
+.card p{margin:0 0 10px;font-size:15px;color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+.tag{font-size:13px;padding:1px 7px;background:var(--soft)}
+.tag.acc-hoch{background:var(--red);color:#fff}
+.buy{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.buy .price{font-size:22px;font-weight:800;font-stretch:112%}
+.buy .price small{font-size:13px;font-weight:400;color:var(--mute)}
+.add{min-height:44px;padding:0 14px;border:0;background:var(--ink);color:var(--bg);font-weight:700}
+.add.in{background:var(--red);color:#fff}
+.stars{color:var(--ink);font-size:13px;white-space:nowrap}
+.badge{position:absolute;top:18px;left:8px;background:var(--red);color:#fff;font-size:13px;font-weight:700;padding:2px 8px}
+.empty{padding:48px 0;text-align:left}
+.empty h3{font-size:24px;margin-bottom:8px}
+/* Überlagerungen */
+.ov{position:fixed;inset:0;background:rgb(0 0 0/.5);z-index:50;display:none}
+.ov.open{display:block}
+.panel{position:fixed;z-index:60;background:var(--bg);overflow:auto;display:none}
+.panel.open{display:block}
+.drawer{top:0;right:0;bottom:0;width:min(440px,100%);border-left:4px solid var(--ink)}
+.modal{top:50%;left:50%;transform:translate(-50%,-50%);width:min(920px,calc(100% - 24px));max-height:calc(100% - 24px);border-top:8px solid var(--red)}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:2px solid var(--ink);position:sticky;top:0;background:var(--bg);z-index:1}
+.phead h2{font-size:24px}
+.x{width:44px;height:44px;border:2px solid var(--ink);background:none;font-size:20px;font-weight:700}
+.pbody{padding:20px}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.detail ul{padding-left:20px;margin:8px 0 16px}
+.spec{width:100%;border-collapse:collapse;font-size:15px;margin:12px 0}
+.spec td{border-top:1px solid var(--line);padding:7px 0;vertical-align:top}
+.spec td:first-child{color:var(--mute);width:42%}
+.qty{display:inline-flex;border:2px solid var(--ink);height:44px}
+.qty button{width:40px;border:0;background:none;font-size:18px;font-weight:700}
+.qty span{min-width:34px;display:grid;place-items:center;font-weight:700}
+.line{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}
+.line .cover{aspect-ratio:1}
+.line h4{margin:0 0 4px;font-size:16px}
+.line .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.rm{border:0;background:none;text-decoration:underline;color:var(--mute);min-height:44px;padding:0 4px}
+.sum{width:100%;border-collapse:collapse;margin:16px 0}
+.sum td{padding:6px 0}.sum td:last-child{text-align:right}
+.sum tr.tot td{border-top:2px solid var(--ink);font-weight:800;font-size:20px;padding-top:10px}
+.cta{width:100%;min-height:52px;border:0;background:var(--red);color:#fff;font-weight:800;font-size:17px;font-stretch:112%}
+.cta:disabled{opacity:.45;cursor:not-allowed}
+.ghost{width:100%;min-height:48px;border:2px solid var(--ink);background:none;font-weight:700;margin-top:8px}
+.coupon{display:flex;gap:8px;margin-top:8px}
+.coupon input{flex:1;height:44px;border:2px solid var(--line);padding:0 10px;font-size:16px;background:var(--bg)}
+.coupon button{height:44px;border:2px solid var(--ink);background:none;padding:0 14px;font-weight:700}
+/* Kasse */
+.steps{display:flex;gap:4px;margin-bottom:20px}
+.steps span{flex:1;border-top:4px solid var(--line);padding-top:6px;font-size:13px;color:var(--mute)}
+.steps span.on{border-color:var(--red);color:var(--ink);font-weight:700}
+.co{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.f .full{grid-column:1/-1}
+.f label{display:block;font-size:14px;font-weight:600}
+.f input,.f select{display:block;width:100%;height:46px;border:2px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;margin-top:4px}
+.f input[aria-invalid=true]{border-color:var(--red)}
+.err{color:var(--red);font-size:13px;min-height:1em;display:block}
+.pay{display:grid;gap:8px}
+.pay label{display:flex;gap:10px;align-items:center;border:2px solid var(--line);padding:12px;min-height:52px;font-weight:600;cursor:pointer}
+.pay label:has(input:checked){border-color:var(--ink)}
+.pay input{width:18px;height:18px;accent-color:var(--red)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:14px 0}
+.check input{width:18px;height:18px;margin-top:2px;accent-color:var(--red);flex:none}
+.warn{background:var(--soft);border-left:4px solid var(--red);padding:10px 12px;font-size:14px;margin-bottom:14px}
+.done{text-align:left}
+.done .big{font-size:clamp(32px,5vw,48px);margin:8px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;z-index:80;font-weight:600;display:none;max-width:calc(100% - 32px)}
+.toast.show{display:block;animation:up .25s ease-out}
+@keyframes up{from{transform:translate(-50%,20px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.toast.show{animation:none}}
+footer{background:#111;color:#eee;padding:40px 0;font-size:14px}
+footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:24px}
+footer h4{margin:0 0 8px;font-size:15px;color:#fff}
+footer a{color:#eee}
+footer p{margin:4px 0;color:#bbb}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.shop{grid-template-columns:minmax(0,1fr)}aside.filters{display:none;position:static;max-height:none}aside.filters.show{display:block}.ftoggle{display:inline-block}.co,.detail{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.logo span{display:none}.hbar{gap:10px}.cartbtn{margin-left:auto}.search{order:3;flex-basis:100%}.f{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr)}.facts b{font-size:22px}.dep{grid-template-columns:minmax(0,1fr) auto}.dep .ln{display:none}.pbody{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hbar">
+      <a class="logo" href="#" id="home"><i></i><div><b>AIMN</b><span>KI Manager<br>Tool Store</span></div></a>
+      <form class="search" id="sform" role="search">
+        <input id="q" type="search" placeholder="Agenten, Workflows, Prompts suchen" aria-label="Produkte suchen" maxlength="60" autocomplete="off">
+        <button type="submit">Suchen</button>
+      </form>
+      <button class="cartbtn" id="openCart" aria-label="Warenkorb öffnen">Warenkorb <span class="cnt" id="cnt">0</span></button>
+    </div>
+    <nav class="cats" id="cats" aria-label="Produktarten"></nav>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <h1>Werkzeuge für KI-Manager, geprüft und sofort einsetzbar</h1>
+      <p>Agenten, Automations-Workflows, Prompt-Pakete und Governance-Vorlagen für Teams, die KI im Unternehmen einführen. Jedes Produkt zeigt, welche Zugriffsrechte es braucht.</p>
+      <div class="facts" id="facts"></div>
+      <p class="note" style="margin-top:14px">Demo-Shop: Alle Produkte, Anbieter, Bewertungen und Preise sind erfunden. Es werden keine echten Zahlungen ausgelöst.</p>
+    </div>
+    <div class="board" aria-label="Neu im Store">
+      <h2>Neu im Store <small id="clock"></small></h2>
+      <div id="board"></div>
+    </div>
+  </section>
+
+  <section class="wrap shop" id="katalog">
+    <aside class="filters" id="filters" aria-label="Filter">
+      <div class="fg"><h3>Einsatzbereich</h3><div id="fArea"></div></div>
+      <div class="fg"><h3>Preismodell</h3><div id="fModel"></div></div>
+      <div class="fg"><h3>Läuft mit</h3><div id="fEnv"></div></div>
+      <div class="fg"><h3>Zugriffsrechte</h3><div id="fAccess"></div></div>
+      <div class="fg"><h3>Bewertung</h3><div id="fRating"></div></div>
+      <div class="fg"><h3>Höchstpreis: <span id="maxv" class="num"></span></h3><input type="range" id="maxp" min="0" max="250" step="5" value="250" aria-label="Höchstpreis"></div>
+      <button class="reset" id="reset" type="button">Alle Filter zurücksetzen</button>
+    </aside>
+    <div>
+      <div class="bar">
+        <h2 id="rtitle">Alle Produkte</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="ftoggle" id="ftoggle" type="button" aria-expanded="false" aria-controls="filters">Filter</button>
+          <select id="sort" aria-label="Sortierung">
+            <option value="pop">Beliebteste zuerst</option>
+            <option value="new">Neueste zuerst</option>
+            <option value="asc">Preis aufsteigend</option>
+            <option value="desc">Preis absteigend</option>
+            <option value="rate">Beste Bewertung</option>
+          </select>
+        </div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <div><h4>AIMN Tool Store</h4><p>Ein Übungsprojekt der Weiterbildung KI-Manager. Kein echter Shop.</p></div>
+    <div><h4>Kontakt (fiktiv)</h4><p>Musterstraße 1, 12345 Beispielstadt</p><p>hallo@aimn-demo.example</p></div>
+    <div><h4>Datenschutz</h4><p>Gespeichert wird nur der Warenkorb, lokal in deinem Browser. Eingaben in der Kasse verlassen die Seite nicht.</p></div>
+    <div><h4>Testhilfe</h4><p>Gutschein: DEMO10</p><p>Testkarte: 4242 4242 4242 4242</p></div>
+  </div>
+</footer>
+
+<div class="ov" id="ov"></div>
+
+<section class="panel modal" id="detail" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="phead"><h2 id="dTitle"></h2><button class="x" data-close aria-label="Schließen">×</button></div>
+  <div class="pbody" id="dBody"></div>
+</section>
+
+<section class="panel drawer" id="cart" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+  <div class="phead"><h2 id="cTitle">Warenkorb</h2><button class="x" data-close aria-label="Schließen">×</button></div>
+  <div class="pbody" id="cBody"></div>
+</section>
+
+<section class="panel modal" id="checkout" role="dialog" aria-modal="true" aria-labelledby="kTitle">
+  <div class="phead"><h2 id="kTitle">Kasse</h2><button class="x" data-close aria-label="Schließen">×</button></div>
+  <div class="pbody" id="kBody"></div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const TYPES={agent:"KI-Agenten",flow:"Workflows",prompt:"Prompt-Pakete",kit:"Vorlagen & Toolkits",bundle:"Bundles"};
+const LINE={agent:"AG",flow:"WF",prompt:"PR",kit:"TK",bundle:"BU"};
+const AREAS=["Marketing","Vertrieb","Entwicklung","Büro & Produktivität","Kundenservice","Recherche","Governance"];
+const MODELS={frei:"Kostenlos",einmal:"Einmalkauf",abo:"Abo (monatlich)"};
+const ENVS=["No-Code","Browser","Python","Docker"];
+const ACC={niedrig:"Niedrig",mittel:"Mittel",hoch:"Hoch"};
+const P=[
+["meeting","Meeting-Protokoll-Agent","agent","Büro & Produktivität",0,"frei",["Browser","Python"],"mittel",4.7,212,"Nordlicht Labs","Macht aus einem Besprechungstranskript strukturierte Notizen, Entscheidungen und Aufgaben mit Verantwortlichen.",["Erkennt Entscheidungen und offene Punkte","Aufgaben mit Fälligkeit und Person","Export als Markdown und Tabelle"],1,1],
+["inbox","Postfach-Sortier-Agent","agent","Büro & Produktivität",6,"abo",["Browser"],"mittel",4.4,98,"Klarwerk","Sortiert eingehende Mails in Antworten, Ablegen und Delegieren und schreibt Antwortentwürfe.",["Regeln in Alltagssprache","Entwürfe statt automatischer Versand","Tageszusammenfassung"],0,1],
+["review","Code-Review-Agent","agent","Entwicklung",19,"einmal",["Docker","Python"],"niedrig",4.8,156,"Bitwerft","Prüft Code-Änderungen auf Fehler und riskante Stellen und schreibt konkrete Review-Kommentare.",["Liest nur, schreibt nie in das Repository","Kommentare mit Begründung","Eigene Prüfregeln möglich"],0,1],
+["ci","CI-Fehler-Detektiv","agent","Entwicklung",0,"frei",["Docker"],"niedrig",4.3,61,"Bitwerft","Liest ein fehlgeschlagenes Build-Protokoll und benennt die wahrscheinliche Ursache mit Lösungsvorschlag.",["Unterstützt gängige Build-Protokolle","Ursache in einem Satz","Vorschlag als Patch-Entwurf"],1,0],
+["support","Kundenservice-Agent","agent","Kundenservice",29,"abo",["No-Code","Docker"],"mittel",4.5,187,"Servio","Beantwortet Kundenfragen aus deiner Wissensdatenbank und übergibt unklare Fälle an Menschen.",["Antwortet nur aus freigegebenen Quellen","Übergabe mit Zusammenfassung","Wochenbericht zu offenen Themen"],0,1],
+["refund","Erstattungs-Prüfer","agent","Kundenservice",49,"einmal",["Python"],"niedrig",4.1,34,"Servio","Prüft Erstattungsanfragen gegen deine Richtlinie und bereitet Entscheidungen zur Freigabe vor.",["Keine Auszahlung ohne Freigabe","Begründung je Fall","Prüfprotokoll für die Revision"],1,0],
+["seo","Technischer SEO-Audit-Agent","agent","Marketing",35,"einmal",["Docker"],"hoch",4.6,142,"Rankwerk","Durchsucht eine Website und erstellt einen priorisierten Bericht mit Belegen für jeden Befund.",["Priorisiert nach Aufwand und Wirkung","Belege mit Fundstelle","Bericht als PDF-Vorlage"],0,0],
+["ads","Kampagnen-Analyst","agent","Marketing",15,"abo",["Browser","Python"],"niedrig",4.2,77,"Rankwerk","Wertet Kampagnenzahlen aus und schlägt Änderungen an Budget und Geboten vor.",["Nur Lesezugriff auf Berichte","Vorschläge mit erwarteter Wirkung","Wöchentlicher Überblick"],0,0],
+["leads","Lead-Recherche-Agent","agent","Vertrieb",24,"abo",["Python","Docker"],"hoch",4.0,58,"Pipeline Studio","Baut aus öffentlichen Quellen eine Liste passender Unternehmen nach deinen Zielkunden-Kriterien.",["Nur Firmendaten, keine Privatpersonen","Quellenangabe je Eintrag","Export als CSV"],0,0],
+["coldmail","Erstkontakt-Mail-Assistent","agent","Vertrieb",9,"abo",["No-Code"],"mittel",3.9,45,"Pipeline Studio","Entwirft persönliche Erstkontakt-Mails aus einer Liste, die du bereitstellst, und plant Nachfassmails.",["Versand nur nach Freigabe","Ton anpassbar","Abmelde-Hinweis automatisch"],0,0],
+["markt","Marktbeobachtungs-Agent","agent","Recherche",0,"frei",["Browser"],"mittel",4.4,120,"Lumen Research","Beobachtet Nachrichtenquellen zu deinen Stichwörtern und fasst Relevantes regelmäßig zusammen.",["Stichwortlisten je Thema","Zusammenfassung mit Quellen","Tägliche oder wöchentliche Mail"],1,0],
+["onboard","Onboarding-Workflow HR","flow","Büro & Produktivität",29,"einmal",["No-Code"],"mittel",4.5,93,"Klarwerk","Automatisiert Checklisten, Zugänge und Begrüßungsmails für neue Mitarbeitende.",["Fertige Checkliste in 12 Schritten","Erinnerungen an Verantwortliche","Anpassbar ohne Programmierung"],0,0],
+["content","Content-Pipeline Social Media","flow","Marketing",39,"einmal",["No-Code"],"niedrig",4.6,201,"Rankwerk","Vom Blogartikel zu fünf Social-Media-Beiträgen mit Freigabeschritt vor der Veröffentlichung.",["Freigabe durch Menschen eingebaut","Redaktionskalender als Tabelle","Varianten je Kanal"],0,1],
+["rechnung","Rechnungseingang-Workflow","flow","Büro & Produktivität",12,"abo",["No-Code","Python"],"mittel",4.3,66,"Zahlwerk","Liest Rechnungen aus dem Postfach, prüft Pflichtangaben und legt sie zur Freigabe ab.",["Pflichtangaben-Prüfung","Ablage nach Lieferant","Nur Demo-Daten im Lieferumfang"],1,0],
+["crm","CRM-Pflege-Workflow","flow","Vertrieb",19,"abo",["No-Code"],"mittel",4.1,40,"Pipeline Studio","Hält Kontaktdaten aktuell, findet Dubletten und erinnert an überfällige Nachfassaktionen.",["Dubletten-Vorschläge","Erinnerungen per Mail","Änderungsprotokoll"],0,0],
+["ticket","Ticket-Triage-Workflow","flow","Kundenservice",0,"frei",["No-Code"],"niedrig",4.2,88,"Servio","Ordnet Support-Tickets nach Thema und Dringlichkeit und leitet sie ans richtige Team.",["Kategorien frei definierbar","Dringlichkeit in drei Stufen","Kein Zugriff auf Kundendaten nötig"],0,0],
+["pmanager","Prompt-Paket KI-Manager","prompt","Governance",14,"einmal",["Browser"],"niedrig",4.9,310,"AIMN Redaktion","120 erprobte Prompts für Use-Case-Bewertung, Risikoanalyse, Schulungsplanung und Stakeholder-Kommunikation.",["120 Prompts in 8 Kapiteln","Mit Beispielausgaben","Deutsch und Englisch"],0,1],
+["pmarketing","Prompt-Paket Marketing","prompt","Marketing",9,"einmal",["Browser"],"niedrig",4.4,175,"Rankwerk","Prompts für Zielgruppen, Kampagnenideen, Texte und Auswertungen mit Platzhaltern zum Ausfüllen.",["80 Prompts","Tonalitäts-Bausteine","Prüfliste gegen Übertreibungen"],0,0],
+["pdev","Prompt-Paket Entwicklung","prompt","Entwicklung",0,"frei",["Browser"],"niedrig",4.5,140,"Bitwerft","Prompts für Code-Erklärungen, Tests, Fehlersuche und Dokumentation.",["60 Prompts","Für Einsteiger erklärt","Mit Gegenprüf-Prompts"],0,0],
+["policy","KI-Richtlinie Vorlage","kit","Governance",59,"einmal",["Browser"],"niedrig",4.8,96,"AIMN Redaktion","Anpassbare Vorlage für eine unternehmensweite KI-Nutzungsrichtlinie mit Erläuterungen je Abschnitt.",["Vorlage mit 14 Abschnitten","Erläuterungen für die Abstimmung","Checkliste zur Einführung"],1,1],
+["risk","Risiko-Register für KI-Projekte","kit","Governance",45,"einmal",["Browser"],"niedrig",4.6,72,"Lumen Research","Tabellenvorlage zur Bewertung von KI-Anwendungsfällen nach Risiko, Nutzen und Datenlage.",["Bewertungsmatrix","Beispiele für 10 Anwendungsfälle","Ampel-Übersicht für die Leitung"],0,0],
+["roi","ROI-Rechner KI-Einführung","kit","Recherche",0,"frei",["Browser"],"niedrig",4.3,154,"Zahlwerk","Rechenvorlage für Zeitersparnis, Kosten und Amortisation eines KI-Projekts.",["Szenarien vorsichtig, mittel, optimistisch","Annahmen sichtbar","Grafik für Präsentationen"],0,0],
+["starter","Bundle: KI-Manager Starter","bundle","Governance",99,"einmal",["Browser","No-Code"],"niedrig",4.9,64,"AIMN Redaktion","KI-Richtlinie, Risiko-Register und Prompt-Paket KI-Manager zusammen zum Vorteilspreis.",["Enthält 3 Produkte","Sparen gegenüber Einzelkauf","Einführungsfahrplan für 90 Tage"],1,1],
+["office","Bundle: Büro-Automatisierung","bundle","Büro & Produktivität",34,"abo",["No-Code","Browser"],"mittel",4.4,51,"Klarwerk","Postfach-Agent, Rechnungseingang und Onboarding-Workflow in einem Monatspaket.",["Enthält 3 Produkte","Gemeinsame Einrichtungshilfe","Monatlich kündbar (Demo)"],0,0]
+].map((a,i)=>({id:a[0],name:a[1],type:a[2],area:a[3],price:a[4],model:a[5],env:a[6],access:a[7],rating:a[8],reviews:a[9],vendor:a[10],desc:a[11],feat:a[12],isNew:!!a[13],best:!!a[14],order:i}));
+const byId=Object.fromEntries(P.map(p=>[p.id,p]));
+const eur=new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const priceHTML=p=>p.model==="frei"?"Kostenlos":eur.format(p.price)+(p.model==="abo"?" <small>/ Monat</small>":"");
+
+/* Speicher (nur Warenkorb) */
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let cart=store.get("aimn-cart",{});
+for(const k of Object.keys(cart)){if(!byId[k]||!(cart[k]>=1))delete cart[k];else cart[k]=Math.min(10,Math.floor(cart[k]))}
+let coupon=null;
+const S={q:"",type:"alle",areas:new Set(),models:new Set(),envs:new Set(),acc:new Set(),rating:0,max:250,sort:"pop"};
+
+/* Cover: Fahrplan-Linie je Produkt, deterministisch erzeugt */
+function cover(p){
+  let s=[...p.id].reduce((a,c)=>a*31+c.charCodeAt(0),7)%2147483647||1;
+  const r=()=>(s=s*16807%2147483647)/2147483647;
+  const n=3+Math.floor(r()*3),pts=[];
+  for(let i=0;i<n;i++)pts.push([30+i*(240/(n-1)),40+r()*90]);
+  let path="M"+pts.map(q=>q[0].toFixed(0)+" "+q[1].toFixed(0)).join(" L");
+  const stops=pts.map((q,i)=>`<circle cx="${q[0].toFixed(0)}" cy="${q[1].toFixed(0)}" r="${i===n-1?11:7}" fill="${i===n-1?"var(--red)":"var(--bg)"}" stroke="var(--ink)" stroke-width="4"/>`).join("");
+  return `<svg viewBox="0 0 300 188" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="0" y="150" width="300" height="38" fill="var(--ink)"/><path d="${path}" fill="none" stroke="var(--ink)" stroke-width="6" stroke-linejoin="round"/>${stops}<text x="16" y="176" fill="var(--bg)" font-size="20" font-weight="800" font-family="Archivo,Arial">${LINE[p.type]}</text><text x="284" y="176" fill="var(--bg)" font-size="14" text-anchor="end" font-family="Archivo,Arial">${esc(TYPES[p.type])}</text></svg>`;
+}
+const stars=r=>"★".repeat(Math.round(r))+"☆".repeat(5-Math.round(r));
+
+/* Startbereich */
+$("facts").innerHTML=`<div><b class="num">${P.length}</b><span>Produkte</span></div><div><b class="num">${P.filter(p=>p.model==="frei").length}</b><span>kostenlos</span></div><div><b class="num">${P.filter(p=>p.access==="niedrig").length}</b><span>mit niedrigen Rechten</span></div>`;
+$("board").innerHTML=P.filter(p=>p.isNew).slice(0,5).map(p=>`<button class="dep" data-open="${p.id}"><span class="ln">${LINE[p.type]}</span><span><span class="dn">${esc(p.name)}</span><span class="dm">${esc(p.vendor)} · Zugriff ${ACC[p.access]}</span></span><span class="price">${priceHTML(p)}</span></button>`).join("");
+const tick=()=>{$("clock").textContent=new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})};tick();setInterval(tick,30000);
+
+/* Filter aufbauen */
+function renderCats(){
+  const counts=t=>t==="alle"?P.length:P.filter(p=>p.type===t).length;
+  $("cats").innerHTML=["alle",...Object.keys(TYPES)].map(t=>`<button data-type="${t}" aria-pressed="${S.type===t}">${t==="alle"?"Alle":TYPES[t]} <span class="note">${counts(t)}</span></button>`).join("");
+}
+const box=(name,val,label,n)=>`<label><input type="checkbox" data-f="${name}" value="${esc(val)}"> ${esc(label)} <span class="n">${n}</span></label>`;
+$("fArea").innerHTML=AREAS.map(a=>box("areas",a,a,P.filter(p=>p.area===a).length)).join("");
+$("fModel").innerHTML=Object.keys(MODELS).map(m=>box("models",m,MODELS[m],P.filter(p=>p.model===m).length)).join("");
+$("fEnv").innerHTML=ENVS.map(e=>box("envs",e,e,P.filter(p=>p.env.includes(e)).length)).join("");
+$("fAccess").innerHTML=Object.keys(ACC).map(a=>box("acc",a,ACC[a],P.filter(p=>p.access===a).length)).join("");
+$("fRating").innerHTML=[[0,"Alle"],[4.5,"4,5 ★ und besser"],[4,"4 ★ und besser"]].map(([v,l])=>`<label><input type="radio" name="rating" value="${v}" ${v===0?"checked":""}> ${l}</label>`).join("");
+
+/* Katalog */
+function filtered(){
+  const q=S.q.trim().toLowerCase();
+  let r=P.filter(p=>(S.type==="alle"||p.type===S.type)
+    &&(!S.areas.size||S.areas.has(p.area))&&(!S.models.size||S.models.has(p.model))
+    &&(!S.envs.size||p.env.some(e=>S.envs.has(e)))&&(!S.acc.size||S.acc.has(p.access))
+    &&p.rating>=S.rating&&p.price<=S.max
+    &&(!q||[p.name,p.desc,p.vendor,p.area,TYPES[p.type],...p.feat].join(" ").toLowerCase().includes(q)));
+  const f={pop:(a,b)=>b.reviews-a.reviews,new:(a,b)=>b.isNew-a.isNew||a.order-b.order,asc:(a,b)=>a.price-b.price,desc:(a,b)=>b.price-a.price,rate:(a,b)=>b.rating-a.rating}[S.sort];
+  return r.sort(f);
+}
+function render(){
+  renderCats();
+  const r=filtered();
+  $("rtitle").textContent=(S.type==="alle"?"Alle Produkte":TYPES[S.type])+" ("+r.length+")";
+  $("maxv").textContent=S.max>=250?"beliebig":eur.format(S.max);
+  const chips=[];
+  if(S.q)chips.push(["q","",`Suche: „${S.q}“`]);
+  for(const k of ["areas","models","envs","acc"])for(const v of S[k])chips.push([k,v,k==="models"?MODELS[v]:k==="acc"?"Zugriff "+ACC[v]:v]);
+  if(S.rating)chips.push(["rating","",`ab ${String(S.rating).replace(".",",")} ★`]);
+  if(S.max<250)chips.push(["max","",`bis ${eur.format(S.max)}`]);
+  $("chips").innerHTML=chips.map(([k,v,l])=>`<button class="chip" data-chip="${k}" data-v="${esc(v)}" aria-label="Filter entfernen: ${esc(l)}">${esc(l)} ×</button>`).join("");
+  $("grid").innerHTML=r.length?r.map(p=>`<article class="card">
+    ${p.best?'<span class="badge">Bestseller</span>':p.isNew?'<span class="badge">Neu</span>':""}
+    <button class="cover" data-open="${p.id}" aria-label="Details zu ${esc(p.name)}">${cover(p)}</button>
+    <div class="meta"><span>${esc(p.vendor)}</span><span class="stars" aria-label="${p.rating} von 5 Sternen">${stars(p.rating)} ${String(p.rating).replace(".",",")} (${p.reviews})</span></div>
+    <h3><button data-open="${p.id}">${esc(p.name)}</button></h3>
+    <p>${esc(p.desc)}</p>
+    <div class="tags"><span class="tag">${esc(p.area)}</span>${p.env.map(e=>`<span class="tag">${esc(e)}</span>`).join("")}<span class="tag acc-${p.access}">Zugriff ${ACC[p.access]}</span></div>
+    <div class="buy"><span class="price">${priceHTML(p)}</span><button class="add ${cart[p.id]?"in":""}" data-add="${p.id}">${cart[p.id]?"Im Warenkorb ("+cart[p.id]+")":"In den Warenkorb"}</button></div>
+  </article>`).join(""):`<div class="empty"><h3>Keine Treffer</h3><p class="note" id="emptyMsg"></p><button class="reset" style="max-width:280px" data-resetall>Filter und Suche zurücksetzen</button></div>`;
+  if(!r.length)$("emptyMsg").textContent=S.q?`Für „${S.q}“ mit diesen Filtern gibt es kein Produkt.`:"Mit diesen Filtern gibt es kein Produkt.";
+  $("ftoggle").textContent="Filter"+(chips.length?" ("+chips.length+")":"");
+}
+function resetAll(){
+  Object.assign(S,{q:"",type:"alle",rating:0,max:250});["areas","models","envs","acc"].forEach(k=>S[k].clear());
+  $("q").value="";$("maxp").value=250;document.querySelectorAll("#filters input[type=checkbox]").forEach(c=>c.checked=false);
+  document.querySelector('#filters input[name=rating][value="0"]').checked=true;render();
+}
+
+/* Warenkorb */
+function save(){store.set("aimn-cart",cart);const n=Object.values(cart).reduce((a,b)=>a+b,0);$("cnt").textContent=n}
+function totals(){
+  const items=Object.entries(cart).map(([id,q])=>({p:byId[id],q}));
+  const sub=items.reduce((a,i)=>a+i.p.price*i.q,0);
+  const disc=coupon?Math.round(sub*0.10*100)/100:0;
+  const total=Math.max(0,sub-disc);
+  return {items,sub,disc,total,vat:total-total/1.19,abo:items.some(i=>i.p.model==="abo")};
+}
+function add(id,q=1){
+  const cur=cart[id]||0;if(cur+q>10){toast("Höchstens 10 Lizenzen je Produkt");return}
+  cart[id]=cur+q;save();render();renderCart();toast(`„${byId[id].name}“ liegt im Warenkorb`);
+}
+function setQty(id,q){if(q<1)delete cart[id];else cart[id]=Math.min(10,q);save();render();renderCart()}
+function sumTable(t){return `<table class="sum"><tr><td>Zwischensumme</td><td class="price">${eur.format(t.sub)}</td></tr>${t.disc?`<tr><td>Gutschein DEMO10 (−10 %)</td><td class="price">−${eur.format(t.disc)}</td></tr>`:""}<tr><td>Lieferung (digital)</td><td class="price">${eur.format(0)}</td></tr><tr class="tot"><td>Heute fällig</td><td class="price">${eur.format(t.total)}</td></tr><tr><td class="note">enthält 19 % MwSt.</td><td class="note price">${eur.format(t.vat)}</td></tr></table>${t.abo?'<p class="note">Abos werden in diesem Demo-Shop nur simuliert; danach fiele der Monatspreis monatlich an.</p>':""}`}
+function renderCart(){
+  const t=totals();
+  if(!t.items.length){$("cBody").innerHTML=`<p>Dein Warenkorb ist leer.</p><button class="ghost" data-close>Weiter einkaufen</button>`;return}
+  $("cBody").innerHTML=t.items.map(({p,q})=>`<div class="line"><button class="cover" data-open="${p.id}" aria-label="Details zu ${esc(p.name)}">${cover(p)}</button><div><h4>${esc(p.name)}</h4><span class="note">${MODELS[p.model]} · ${q} ${q>1?"Lizenzen":"Lizenz"}</span><div class="row"><span class="qty"><button data-qty="${p.id}" data-d="-1" aria-label="Eine Lizenz weniger">−</button><span>${q}</span><button data-qty="${p.id}" data-d="1" aria-label="Eine Lizenz mehr">+</button></span><button class="rm" data-rm="${p.id}">Entfernen</button></div></div><span class="price"><b>${eur.format(p.price*q)}</b></span></div>`).join("")
+  +`<div class="coupon"><input id="cpn" placeholder="Gutscheincode" aria-label="Gutscheincode" maxlength="20" value="${coupon?"DEMO10":""}"><button id="cpnBtn" type="button">${coupon?"Entfernen":"Einlösen"}</button></div><span class="err" id="cpnErr"></span>`
+  +sumTable(t)+`<button class="cta" id="toCheckout">Zur Kasse</button><button class="ghost" data-close>Weiter einkaufen</button>`;
+}
+
+/* Überlagerungen */
+let lastFocus=null;
+function openPanel(id){closeAll(true);lastFocus=document.activeElement;$("ov").classList.add("open");$(id).classList.add("open");$(id).querySelector(".x").focus()}
+function closeAll(keep){document.querySelectorAll(".panel.open").forEach(p=>p.classList.remove("open"));$("ov").classList.remove("open");if(location.hash.startsWith("#produkt-"))history.replaceState(null,"",location.pathname+location.search);if(!keep&&lastFocus&&lastFocus.focus)lastFocus.focus()}
+function showDetail(id){
+  const p=byId[id];if(!p)return;
+  $("dTitle").textContent=p.name;
+  const related=P.filter(x=>x.id!==p.id&&(x.area===p.area)).slice(0,3);
+  $("dBody").innerHTML=`<div class="detail"><div><div class="cover" style="cursor:default">${cover(p)}</div>
+  <table class="spec"><tr><td>Art</td><td>${TYPES[p.type]}</td></tr><tr><td>Anbieter (fiktiv)</td><td>${esc(p.vendor)}</td></tr><tr><td>Einsatzbereich</td><td>${esc(p.area)}</td></tr><tr><td>Läuft mit</td><td>${p.env.map(esc).join(", ")}</td></tr><tr><td>Zugriffsrechte</td><td>${ACC[p.access]}</td></tr><tr><td>Preismodell</td><td>${MODELS[p.model]}</td></tr><tr><td>Bewertung</td><td>${stars(p.rating)} ${String(p.rating).replace(".",",")} aus ${p.reviews}</td></tr></table></div>
+  <div><p>${esc(p.desc)}</p><h3 style="font-size:17px">Das bekommst du</h3><ul>${p.feat.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
+  <div class="warn">${p.access==="hoch"?"Hohe Zugriffsrechte: Dieses Werkzeug braucht weitreichenden Zugriff auf Daten oder Systeme. Vor dem Einsatz Datenschutz und Freigaben klären.":p.access==="mittel"?"Mittlere Zugriffsrechte: Liest Inhalte wie Mails oder Dokumente, handelt aber nur nach Freigabe.":"Niedrige Zugriffsrechte: Arbeitet nur mit Daten, die du ausdrücklich übergibst."}</div>
+  <p class="price" style="font-size:32px;font-weight:800;margin:8px 0 12px">${priceHTML(p)}</p>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="qty"><button id="dm" aria-label="Weniger">−</button><span id="dq">1</span><button id="dp" aria-label="Mehr">+</button></span><button class="add" id="dAdd" style="flex:1">In den Warenkorb</button></div>
+  ${related.length?`<h3 style="font-size:17px;margin-top:24px">Passt dazu</h3>${related.map(x=>`<button class="dep" style="border-color:var(--line)" data-open="${x.id}"><span class="ln" style="background:var(--ink);color:var(--bg)">${LINE[x.type]}</span><span><span class="dn">${esc(x.name)}</span><span class="dm" style="color:var(--mute)">${TYPES[x.type]}</span></span><span class="price" style="font-size:18px">${priceHTML(x)}</span></button>`).join("")}`:""}</div></div>`;
+  let dq=1;const upd=()=>$("dq").textContent=dq;
+  $("dm").onclick=()=>{dq=Math.max(1,dq-1);upd()};$("dp").onclick=()=>{dq=Math.min(10,dq+1);upd()};
+  $("dAdd").onclick=()=>{add(p.id,dq);closeAll()};
+  openPanel("detail");
+  if(location.hash!=="#produkt-"+p.id)history.replaceState(null,"","#produkt-"+p.id);
+}
+
+/* Kasse */
+const K={step:1,data:{},pay:"rechnung"};
+const FIELDS=[["first","Vorname","given-name"],["last","Nachname","family-name"],["email","E-Mail","email","full"],["company","Firma (optional)","organization","full"],["street","Straße und Hausnummer","street-address","full"],["zip","PLZ","postal-code"],["city","Ort","address-level2"]];
+function validate(d){
+  const e={};
+  if(!/^[\p{L} .'-]{2,40}$/u.test(d.first||""))e.first="Bitte Vornamen angeben (2–40 Buchstaben).";
+  if(!/^[\p{L} .'-]{2,40}$/u.test(d.last||""))e.last="Bitte Nachnamen angeben.";
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email||""))e.email="Bitte eine gültige E-Mail-Adresse angeben.";
+  if((d.company||"").length>60)e.company="Höchstens 60 Zeichen.";
+  if(!/^.{3,60}$/.test(d.street||""))e.street="Bitte Straße und Hausnummer angeben.";
+  if(!/^\d{5}$/.test(d.zip||""))e.zip="PLZ hat 5 Ziffern.";
+  if(!/^[\p{L} .'-]{2,40}$/u.test(d.city||""))e.city="Bitte Ort angeben.";
+  return e;
+}
+const luhn=n=>{let s=0,alt=false;for(let i=n.length-1;i>=0;i--){let d=+n[i];if(alt){d*=2;if(d>9)d-=9}s+=d;alt=!alt}return s%10===0};
+function stepsHTML(){return `<div class="steps">${["Adresse","Zahlung","Prüfen","Fertig"].map((s,i)=>`<span class="${K.step===i+1?"on":""}">${i+1}. ${s}</span>`).join("")}</div>`}
+function renderCheckout(){
+  const t=totals();
+  const side=`<div><h3 style="font-size:17px;margin-bottom:8px">Deine Bestellung</h3>${t.items.map(({p,q})=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px"><span>${q} × ${esc(p.name)}</span><span class="price">${eur.format(p.price*q)}</span></div>`).join("")}${sumTable(t)}</div>`;
+  let main="";
+  if(K.step===1){
+    main=`<div class="warn">Bitte nur erfundene Testdaten eingeben, z. B. Max Mustermann, max@beispiel.de.</div><form class="f" id="addr" novalidate>${FIELDS.map(([k,l,ac,full])=>`<div class="${full?"full":""}"><label for="k_${k}">${l}${k==="company"?"":" *"}</label><input id="k_${k}" name="${k}" autocomplete="${ac}" ${k==="email"?'type="email"':k==="zip"?'inputmode="numeric" maxlength="5"':'maxlength="60"'} value="${esc(K.data[k]||"")}"><span class="err" id="e_${k}"></span></div>`).join("")}<div class="full"><button class="cta" type="submit">Weiter zur Zahlung</button></div></form>`;
+  }else if(K.step===2){
+    main=`<div class="warn">Simulation: Es wird keine Zahlung ausgeführt und nichts übertragen.</div><form id="payf" novalidate><div class="pay">
+    <label><input type="radio" name="pay" value="rechnung" ${K.pay==="rechnung"?"checked":""}> Kauf auf Rechnung (Demo)</label>
+    <label><input type="radio" name="pay" value="karte" ${K.pay==="karte"?"checked":""}> Kreditkarte (Demo, nur Testkarte)</label>
+    <label><input type="radio" name="pay" value="wallet" ${K.pay==="wallet"?"checked":""}> AIMN Demo-Wallet</label></div>
+    <div id="cardf" class="f" style="margin-top:14px;${K.pay==="karte"?"":"display:none"}">${K.last4?'<p class="note full" style="margin:0">Kartendaten werden nicht zwischengespeichert. Bitte erneut eingeben.</p>':""}<div class="full"><label for="k_card">Kartennummer *</label><input id="k_card" inputmode="numeric" autocomplete="off" maxlength="23" placeholder="4242 4242 4242 4242"><span class="err" id="e_card"></span></div><div><label for="k_exp">Gültig bis (MM/JJ) *</label><input id="k_exp" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="12/29"><span class="err" id="e_exp"></span></div><div><label for="k_cvc">Prüfziffer *</label><input id="k_cvc" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="123"><span class="err" id="e_cvc"></span></div></div>
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button type="button" class="ghost" id="back" style="flex:1;margin:0">Zurück</button><button class="cta" type="submit" style="flex:2">Weiter zur Prüfung</button></div></form>`;
+  }else if(K.step===3){
+    const d=K.data;
+    main=`<h3 style="font-size:17px">Lieferadresse</h3><p>${esc(d.first)} ${esc(d.last)}${d.company?"<br>"+esc(d.company):""}<br>${esc(d.street)}<br>${esc(d.zip)} ${esc(d.city)}<br>${esc(d.email)}</p><h3 style="font-size:17px">Zahlung</h3><p>${K.pay==="karte"?"Testkarte, endet auf "+esc(K.last4):K.pay==="wallet"?"AIMN Demo-Wallet":"Kauf auf Rechnung"}</p>
+    <label class="check"><input type="checkbox" id="agb"> Ich habe die (fiktiven) AGB und die Datenschutzhinweise gelesen. Mir ist klar, dass dies eine Demo ist.</label><span class="err" id="e_agb"></span>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="ghost" id="back" style="flex:1;margin:0">Zurück</button><button class="cta" id="place" style="flex:2">Zahlungspflichtig bestellen (Demo)</button></div>`;
+  }else{
+    $("kBody").innerHTML=stepsHTML()+`<div class="done"><p class="note">Bestellung simuliert</p><p class="big" style="font-weight:800;font-stretch:112%">Danke, ${esc(K.data.first)}!</p><p>Deine Demo-Bestellnummer: <b class="num">${K.order}</b><br>Gesamt: <b class="price">${eur.format(K.paid)}</b>. Es wurde keine echte Zahlung ausgelöst und keine Mail versendet.</p><button class="cta" id="again" style="max-width:320px">Weiter einkaufen</button></div>`;
+    return;
+  }
+  $("kBody").innerHTML=stepsHTML()+`<div class="co"><div>${main}</div>${side}</div>`;
+}
+function startCheckout(){if(!Object.keys(cart).length)return;K.step=1;renderCheckout();openPanel("checkout")}
+
+/* Ereignisse */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,a,[data-open]");if(!t)return;
+  if(t.dataset.open){e.preventDefault();showDetail(t.dataset.open);return}
+  if(t.dataset.add){add(t.dataset.add);return}
+  if(t.dataset.type){S.type=t.dataset.type;render();return}
+  if(t.dataset.chip){const k=t.dataset.chip,v=t.dataset.v;
+    if(k==="q"){S.q="";$("q").value=""}else if(k==="rating"){S.rating=0;document.querySelector('#filters input[name=rating][value="0"]').checked=true}else if(k==="max"){S.max=250;$("maxp").value=250}
+    else{S[k].delete(v);document.querySelectorAll(`#filters input[data-f="${k}"]`).forEach(c=>{if(c.value===v)c.checked=false})}
+    render();return}
+  if(t.hasAttribute("data-resetall")){resetAll();return}
+  if(t.hasAttribute("data-close")){closeAll();return}
+  if(t.dataset.qty){setQty(t.dataset.qty,(cart[t.dataset.qty]||0)+ +t.dataset.d);return}
+  if(t.dataset.rm){const n=byId[t.dataset.rm].name;setQty(t.dataset.rm,0);toast(`„${n}“ entfernt`);return}
+  switch(t.id){
+    case "home":e.preventDefault();closeAll();resetAll();window.scrollTo({top:0});break;
+    case "openCart":renderCart();openPanel("cart");break;
+    case "toCheckout":startCheckout();break;
+    case "cpnBtn":{if(coupon){coupon=null;renderCart();break}const v=$("cpn").value.trim().toUpperCase();if(v==="DEMO10"){coupon="DEMO10";renderCart();toast("Gutschein eingelöst: 10 % Rabatt")}else{$("cpnErr").textContent="Dieser Code ist ungültig. Tipp: DEMO10"}break}
+    case "reset":resetAll();break;
+    case "ftoggle":{const f=$("filters"),o=f.classList.toggle("show");t.setAttribute("aria-expanded",o);break}
+    case "back":K.step--;renderCheckout();break;
+    case "place":{if(!$("agb").checked){$("e_agb").textContent="Bitte bestätigen.";break}
+      const tt=totals();K.paid=tt.total;K.order="AIMN-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+String(Math.floor(Math.random()*9000)+1000);
+      t.disabled=true;t.textContent="Zahlung wird simuliert …";
+      setTimeout(()=>{cart={};coupon=null;save();render();K.step=4;K.last4="";renderCheckout()},900);break}
+    case "again":closeAll();break;
+  }
+});
+$("ov").addEventListener("click",()=>closeAll());
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.querySelector(".panel.open"))closeAll()});
+document.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(e.target.id==="sform"){S.q=$("q").value.slice(0,60);render();$("katalog").scrollIntoView({behavior:"smooth"});return}
+  if(e.target.id==="addr"){
+    const d={};FIELDS.forEach(([k])=>d[k]=$("k_"+k).value.trim());
+    const er=validate(d);FIELDS.forEach(([k])=>{$("e_"+k).textContent=er[k]||"";$("k_"+k).setAttribute("aria-invalid",!!er[k])});
+    K.data=d;if(Object.keys(er).length){$("k_"+Object.keys(er)[0]).focus();return}
+    K.step=2;renderCheckout();return}
+  if(e.target.id==="payf"){
+    if(K.pay==="karte"){
+      const n=$("k_card").value.replace(/\s/g,""),x=$("k_exp").value.trim(),c=$("k_cvc").value.trim();let ok=true;
+      const m=x.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);const now=new Date();const future=m&&(2000+ +m[2]>now.getFullYear()||(2000+ +m[2]===now.getFullYear()&&+m[1]>=now.getMonth()+1));
+      const set=(id,msg)=>{$("e_"+id).textContent=msg;$("k_"+id).setAttribute("aria-invalid",!!msg);if(msg)ok=false};
+      set("card",!/^\d{16}$/.test(n)||!luhn(n)?"Ungültige Nummer.":n!=="4242424242424242"?"Nur die Testkarte 4242 4242 4242 4242 ist erlaubt.":"");
+      set("exp",future?"":"Datum im Format MM/JJ, in der Zukunft.");
+      set("cvc",/^\d{3,4}$/.test(c)?"":"3 oder 4 Ziffern.");
+      if(!ok)return;K.last4=n.slice(-4);
+    }
+    K.step=3;renderCheckout();return}
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.f){t.checked?S[t.dataset.f].add(t.value):S[t.dataset.f].delete(t.value);render()}
+  else if(t.name==="rating"){S.rating=+t.value;render()}
+  else if(t.name==="pay"){K.pay=t.value;$("cardf").style.display=K.pay==="karte"?"":"none"}
+  else if(t.id==="sort"){S.sort=t.value;render()}
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="maxp"){S.max=+e.target.value;render()}
+  if(e.target.id==="q"){S.q=e.target.value.slice(0,60);render()}
+  if(e.target.id==="k_card"){e.target.value=e.target.value.replace(/\D/g,"").slice(0,16).replace(/(\d{4})(?=\d)/g,"$1 ")}
+});
+let tt;function toast(m){const el=$("toast");el.textContent=m;el.classList.remove("show");void el.offsetWidth;el.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("show"),2400)}
+function route(){const m=location.hash.match(/^#produkt-([a-z0-9]+)$/);if(m&&byId[m[1]])showDetail(m[1])}
+window.addEventListener("hashchange",route);
+save();render();route();
+}
+</script>
+</body>
+</html>
