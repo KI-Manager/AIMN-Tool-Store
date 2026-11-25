@@ -32,7 +32,7 @@ const P=[
 ["starter","Bundle: KI-Manager Starter","bundle","Governance",99,"einmal",["Browser","No-Code"],"niedrig",4.9,64,"AIMN Redaktion","KI-Richtlinie, Risiko-Register und Prompt-Paket KI-Manager zusammen zum Vorteilspreis.",["Enthält 3 Produkte","Sparen gegenüber Einzelkauf","Einführungsfahrplan für 90 Tage"],1,1],
 ["office","Bundle: Büro-Automatisierung","bundle","Büro & Produktivität",34,"abo",["No-Code","Browser"],"mittel",4.4,51,"Klarwerk","Postfach-Agent, Rechnungseingang und Onboarding-Workflow in einem Monatspaket.",["Enthält 3 Produkte","Gemeinsame Einrichtungshilfe","Monatlich kündbar (Demo)"],0,0]
 ].map((a,i)=>({id:a[0],name:a[1],type:a[2],area:a[3],price:a[4],model:a[5],env:a[6],access:a[7],rating:a[8],reviews:a[9],vendor:a[10],desc:a[11],feat:a[12],isNew:!!a[13],best:!!a[14],order:i}));
-const byId=Object.fromEntries(P.map(p=>[p.id,p]));
+const byId=Object.assign(Object.create(null),Object.fromEntries(P.map(p=>[p.id,p])));
 
 /* Beispielausgaben je Produkt: zeigen, was das Werkzeug tatsächlich liefert */
 const X={
@@ -122,8 +122,8 @@ function dist(p){const r=p.rating,f=[5,4,3,2,1].map(s=>Math.max(0,1-Math.abs(r-s
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let cart=store.get("aimn-cart",{});
 for(const k of Object.keys(cart)){if(!byId[k]||!(cart[k]>=1))delete cart[k];else cart[k]=Math.min(10,Math.floor(cart[k]))}
-let favs=store.get("aimn-fav",[]).filter(id=>byId[id]);
-let recent=store.get("aimn-recent",[]).filter(id=>byId[id]);
+let favs=store.get("aimn-fav",[]).filter(id=>typeof id==="string"&&byId[id]);
+let recent=store.get("aimn-recent",[]).filter(id=>typeof id==="string"&&byId[id]);
 let coupon=null;
 const S={q:"",type:"alle",areas:new Set(),models:new Set(),envs:new Set(),acc:new Set(),rating:0,max:250,sort:"pop"};
 
