@@ -405,3 +405,31 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 @media(max-width:600px){.hbar{position:relative}.thm{position:static}.thmenu{top:62px;right:max(4vw,16px)}.app.lg{width:56px;height:56px;border-radius:14px}.logo span,.search kbd{display:none}.hbar{gap:10px}.hact{margin-left:auto}.search{order:3;flex-basis:100%}.grid{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}.f{grid-template-columns:minmax(0,1fr)}.seats{grid-template-columns:repeat(5,minmax(0,1fr))}.feature .pv{min-height:0}.bigsearch .btn{padding:0 12px}footer .fc{grid-template-columns:1fr}.util .wrap span:last-child{display:none}.rv-sum{grid-template-columns:minmax(0,1fr)}.thumbs button{font-size:13px;padding:6px}}
 @media(max-width:600px){.hact{order:1}.menubtn{order:2;padding:0 12px}.search{order:3;flex:1 1 0;min-width:0}}
 @media(min-width:601px) and (max-width:1020px){.search{flex-basis:150px;min-width:0}}
+
+/* Arbeitspaket A: Karten, Listen und Produktseiten mit echten Links statt Schaltflächen */
+.thumb{text-decoration:none;color:inherit}
+.ch h3 a{color:inherit;text-decoration:none}
+.ch h3 a:hover{text-decoration:underline;text-underline-offset:3px}
+.line h4 a{color:inherit;text-decoration:none}
+.line h4 a:hover{text-decoration:underline}
+.recent a{flex:none;display:flex;align-items:center;gap:10px;border:1px solid var(--field);background:var(--bg);border-radius:var(--r);padding:8px 14px 8px 8px;text-align:left;color:inherit;text-decoration:none}
+.recent a:hover{border-color:var(--ink2)}
+.pimg{margin:0 0 22px}
+.pimg img{display:block;width:100%;max-width:480px;height:auto;aspect-ratio:8/5;border-radius:var(--r);border:1px solid var(--line)}
+.pimg figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+.psec ul.feat a{color:var(--tq)}
+
+/* Mobil ab 320 px: Ansichts-Tasten und Gesamtzeile dürfen umbrechen (Abo-Preise sind breiter) */
+.thumbs{flex-wrap:wrap}
+.thumbs button{flex:1 1 110px;min-width:0}
+.total{flex-wrap:wrap;gap:4px 12px}
+.total b{margin-left:auto;text-align:right}
+.phead>div{min-width:0}
+.phead h1{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+
+/* Arbeitspaket B: Statuszeile im Warenkorb, Mengenknöpfe an den Grenzen */
+.cstatus{margin:0;padding:10px 20px 0;color:var(--ink2);font-weight:600}
+.cstatus:empty{display:none}
+.qty button[aria-disabled=true]{opacity:.4;cursor:not-allowed}
+.qty button[aria-disabled=true]:hover{background:none}
+.line .price{white-space:nowrap}
