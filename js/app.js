@@ -93,6 +93,7 @@ function preview(p,view="out"){
 /* Gemeinsamer Rahmen: Header, Navigation, Footer, Fenster und Symbole kommen aus dieser einen Stelle auf jede Seite */
 const BASE=document.body.dataset.base||"";            /* "" auf der Startseite, "../" auf Produktseiten */
 const HOME=!!document.getElementById("homeView");     /* true nur auf der Startseite */
+const CARTPAGE=!!document.getElementById("cartPage"); /* true nur auf warenkorb.html */
 const H0=HOME?"":BASE+"index.html";                   /* Präfix für Links zu Bereichen der Startseite */
 const pageUrl=id=>`${BASE}produkte/${id}.html`;
 function buildShell(){
@@ -182,15 +183,16 @@ buildShell();
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},remove(k){try{localStorage.removeItem(k)}catch(e){}}};
 /* Warenkorb im LocalStorage: nur Produkt-ID und Menge (1 bis 10), keine personenbezogenen Daten.
    Es wird erst beim Hinzufügen eines Artikels geschrieben und gelöscht, sobald der Warenkorb leer ist. */
-let cart={},favs=[],recent=[];
+let cart={},favs=[],recent=[],coupon=null;
 function loadState(){
   cart=store.get("aimn-cart",{});if(!cart||typeof cart!=="object"||Array.isArray(cart))cart={};
   for(const k of Object.keys(cart)){if(!byId[k]||!(cart[k]>=1))delete cart[k];else cart[k]=Math.min(10,Math.floor(cart[k]))}
+  /* Gutschein: nur der feste Demo-Code, nur solange der Warenkorb nicht leer ist */
+  coupon=Object.keys(cart).length&&store.get("aimn-coupon",null)==="DEMO10"?"DEMO10":null;
   const ids=k=>{const l=store.get(k,[]);return (Array.isArray(l)?l:[]).filter(id=>typeof id==="string"&&byId[id])};
   favs=ids("aimn-fav");recent=ids("aimn-recent");
 }
 loadState();
-let coupon=null;
 const S={q:"",type:"alle",areas:new Set(),models:new Set(),envs:new Set(),acc:new Set(),max:250,sort:"order"};
 
 /* Startseite */
@@ -290,7 +292,8 @@ function cartCount(){const n=Object.values(cart).reduce((a,b)=>a+b,0);$("cnt").t
 function favCount(){$("favCnt").textContent=favs.length||"";$("favCnt").dataset.n=favs.length;
   $("openFav").setAttribute("aria-label",favs.length?`Merkliste öffnen, ${favs.length} gemerkt`:"Merkliste öffnen")}
 /* Speichern: nur bei Änderungen durch Nutzende; ein leerer Warenkorb entfernt den Eintrag ganz */
-function save(){if(Object.keys(cart).length)store.set("aimn-cart",cart);else store.remove("aimn-cart");cartCount()}
+function save(){const has=Object.keys(cart).length;if(has)store.set("aimn-cart",cart);else{store.remove("aimn-cart");coupon=null}
+  if(coupon)store.set("aimn-coupon",coupon);else store.remove("aimn-coupon");cartCount()}
 function saveFav(){if(favs.length)store.set("aimn-fav",favs);else store.remove("aimn-fav");favCount()}
 /* Rechnung in ganzen Cent: Zeilensumme, 10 % Gutschein (kaufmännisch gerundet), enthaltene MwSt. 19 % */
 function totals(){const items=Object.entries(cart).map(([id,q])=>({p:byId[id],q,line:byId[id].cents*q}));
@@ -302,9 +305,11 @@ function totals(){const items=Object.entries(cart).map(([id,q])=>({p:byId[id],q,
 const unitText=p=>fmt(p.cents)+(p.model==="abo"?" pro Monat":"")+" je Platz";
 const platz=n=>`${n} ${n>1?"Plätze":"Platz"}`;
 /* Statusmeldung im Warenkorb-Fenster: sichtbar und per Screenreader (role="status") */
-function cartStatus(m){const el=$("cStatus");el.textContent="";setTimeout(()=>{el.textContent=m},30)}
+function cartStatus(m){const els=[$("cStatus"),$("cpStatus")].filter(Boolean);els.forEach(el=>{el.textContent=""});setTimeout(()=>{els.forEach(el=>{el.textContent=m})},30)}
+/* Warenkorb zeigen: auf der Warenkorb-Seite ist er schon da, sonst öffnet sich das Fenster */
+function showCart(){renderCart();if(CARTPAGE){$("dTitle").focus();return}$("cStatus").textContent="";openPanel("cart")}
 let undo=null;
-function add(id,q=1){const cur=cart[id]||0;if(cur+q>10){toast("Höchstens 10 Plätze je Werkzeug");return}cart[id]=cur+q;save();refresh();toast(`„${byId[id].name}“ liegt im Warenkorb (${platz(cart[id])})`,null,"Ansehen",()=>{renderCart();openPanel("cart")})}
+function add(id,q=1){const cur=cart[id]||0;if(cur+q>10){toast("Höchstens 10 Plätze je Werkzeug");return}cart[id]=cur+q;save();refresh();toast(`„${byId[id].name}“ liegt im Warenkorb (${platz(cart[id])})`,null,"Ansehen",showCart)}
 function setQty(id,q){
   if(q>10){cartStatus("Höchstens 10 Plätze je Werkzeug.");return}
   if(q<1){cartStatus("Mindestens 1 Platz. Zum Entfernen „Entfernen“ wählen.");return}
@@ -312,17 +317,20 @@ function setQty(id,q){
   cartStatus(`Menge geändert: ${byId[id].name}, ${platz(q)}, ${fmt(byId[id].cents*q)}. Gesamtsumme ${fmt(totals().total)}.`)}
 function removeItem(id){delete cart[id];save();refresh()}
 function toggleFav(id){const on=favs.includes(id);favs=on?favs.filter(x=>x!==id):[id,...favs];saveFav();refresh();toast(on?"Von der Merkliste entfernt":"Auf der Merkliste gespeichert, ohne Konto")}
-function focusKey(el){if(!el||el===document.body)return null;const scope=el.closest("#product,#grid,#feature,#cBody,#fBody");if(!scope)return el.id?"#"+el.id:null;for(const a of ["fav","add","seat","gview","qty","rm"]){if(el.dataset[a]!==undefined)return `#${scope.id} [data-${a}="${CSS.escape(el.dataset[a])}"]${el.dataset.d?`[data-d="${el.dataset.d}"]`:""}`}return el.id?"#"+el.id:null}
+function focusKey(el){if(!el||el===document.body)return null;const scope=el.closest("#product,#grid,#feature,#cBody,#cpBody,#fBody");if(!scope)return el.id?"#"+el.id:null;for(const a of ["fav","add","seat","gview","qty","rm"]){if(el.dataset[a]!==undefined)return `#${scope.id} [data-${a}="${CSS.escape(el.dataset[a])}"]${el.dataset.d?`[data-d="${el.dataset.d}"]`:""}`}return el.id?"#"+el.id:null}
 function keepFocus(fn){const k=focusKey(document.activeElement);fn();const lost=!document.activeElement||document.activeElement===document.body||!document.activeElement.isConnected;if(k&&lost){const n=document.querySelector(k);if(n&&n.getClientRects().length)n.focus({preventScroll:true})}}
 function refresh(){keepFocus(refreshNow)}
-function refreshNow(){if(HOME){render();renderFeature()}syncPage();if($("cart").classList.contains("open"))renderCart();if($("favs").classList.contains("open"))renderFavs()}
+function refreshNow(){if(HOME){render();renderFeature()}syncPage();if(CARTPAGE||$("cart").classList.contains("open"))renderCart();if($("favs").classList.contains("open"))renderFavs()}
 function sumTable(t){return `<table class="sum"><tr><td>Zwischensumme</td><td class="price">${fmt(t.sub)}</td></tr>${t.disc?`<tr><td>Gutschein DEMO10 (−10 %)</td><td class="price">−${fmt(t.disc)}</td></tr>`:""}<tr><td>Lieferung</td><td>digital, kostenlos</td></tr><tr class="tot"><td>Gesamtsumme (heute fällig)</td><td class="price">${fmt(t.total)}</td></tr><tr><td class="note">enthält 19 % MwSt.</td><td class="note price">${fmt(t.vat)}</td></tr></table>${t.abo?'<p class="note">Abo-Preise gelten pro Platz und Monat. In der Summe ist der erste Monat enthalten; danach fiele der Abo-Preis monatlich an, hier nur simuliert.</p>':""}`}
+/* Eine Funktion für beide Ansichten: Auf warenkorb.html füllt sie die Seite (#cpBody), sonst das Fenster (#cBody).
+   So gibt es immer nur eine Ansicht mit diesen Bedienelementen und keine doppelten IDs. */
 function renderCart(){
-  const t=totals();
-  if(!t.items.length){$("cBody").innerHTML=`<div style="padding:32px 0;text-align:center"><p style="font-weight:600;margin:0 0 6px">Dein Warenkorb ist leer.</p><p class="note">Stöbere im Katalog oder starte mit einem kostenlosen Werkzeug.</p><button class="btn dark" data-close style="margin-top:8px">Weiter einkaufen</button></div>`;return}
-  $("cBody").innerHTML=t.items.map(({p,q,line})=>`<div class="line">${appIcon(p)}<div><h4><a href="${pageUrl(p.id)}">${esc(p.name)}</a></h4><span class="note">${MODELS[p.model]} · Einzelpreis ${unitText(p)} × ${platz(q)}</span><div class="row"><span class="qty"><button data-qty="${p.id}" data-d="-1"${q<=1?' aria-disabled="true"':""} aria-label="Ein Platz weniger (mindestens 1)">−</button><span>${q}</span><button data-qty="${p.id}" data-d="1"${q>=10?' aria-disabled="true"':""} aria-label="Ein Platz mehr (höchstens 10)">+</button></span><button class="rm" data-rm="${p.id}">Entfernen</button></div></div><b class="price"><span class="sr">Zeilensumme </span>${fmt(line)}</b></div>`).join("")
+  const t=totals(),box=CARTPAGE?$("cpBody"):$("cBody");
+  const more=CARTPAGE?`<a class="btn ghost" href="${BASE}index.html#katalog">Weiter einkaufen</a>`:`<button class="btn ghost" data-close>Weiter einkaufen</button>`;
+  if(!t.items.length){box.innerHTML=`<div style="padding:32px 0;text-align:center"><p style="font-weight:600;margin:0 0 6px">Dein Warenkorb ist leer.</p><p class="note">Stöbere im Katalog oder starte mit einem kostenlosen Werkzeug.</p><div style="margin-top:8px">${more.replace('btn ghost','btn dark')}</div></div>`;return}
+  box.innerHTML=t.items.map(({p,q,line})=>`<div class="line">${appIcon(p)}<div><h4><a href="${pageUrl(p.id)}">${esc(p.name)}</a></h4><span class="note">${MODELS[p.model]} · Einzelpreis ${unitText(p)} × ${platz(q)}</span><div class="row"><span class="qty"><button data-qty="${p.id}" data-d="-1"${q<=1?' aria-disabled="true"':""} aria-label="Ein Platz weniger (mindestens 1)">−</button><span>${q}</span><button data-qty="${p.id}" data-d="1"${q>=10?' aria-disabled="true"':""} aria-label="Ein Platz mehr (höchstens 10)">+</button></span><button class="rm" data-rm="${p.id}">Entfernen</button></div></div><b class="price"><span class="sr">Zeilensumme </span>${fmt(line)}</b></div>`).join("")
   +`<div class="coupon"><label class="sr" for="cpn">Gutscheincode</label><input id="cpn" aria-describedby="cpnErr" placeholder="Gutscheincode" maxlength="20" value="${coupon?"DEMO10":""}" ${coupon?"disabled":""}><button class="btn" id="cpnBtn" type="button">${coupon?"Entfernen":"Einlösen"}</button></div><span class="err" id="cpnErr" aria-live="polite"></span>`
-  +sumTable(t)+`<button class="btn buy cta" id="toCheckout">Zur Kasse</button><button class="btn ghost" data-close>Weiter einkaufen</button>`;
+  +sumTable(t)+`<button class="btn buy cta" id="toCheckout">Zur Kasse</button>${more}`+(CARTPAGE?"":`<a class="btn ghost" href="${BASE}warenkorb.html">Warenkorb als eigene Seite öffnen</a>`);
 }
 function renderFavs(){
   $("fBody").innerHTML=favs.length?favs.map(id=>{const p=byId[id];return `<div class="line">${appIcon(p)}<div><h4><a href="${pageUrl(id)}">${esc(p.name)}</a></h4><span class="note">${priceHTML(p)}</span><div class="row"><button class="btn" data-add="${id}" style="min-height:40px">${cart[id]?"Noch einmal hinzufügen":"In den Warenkorb"}</button><button class="rm" data-fav="${id}">Entfernen</button></div></div><span></span></div>`}).join("")+`<p class="note">Deine Merkliste wird nur in diesem Browser gespeichert. Ein Konto ist nicht nötig.</p>`
@@ -391,18 +399,18 @@ document.addEventListener("click",e=>{
   if(ds.coll){resetAll();const c=COLL.find(x=>x.k===ds.coll);const [k,v]=Object.entries(c.f)[0];S[k].add(v);syncFilterInputs();render();$("katalog").scrollIntoView({behavior:motion()});return}
   if(ds.chip){const k=ds.chip,v=ds.v;if(k==="q")S.q="";else if(k==="max")S.max=250;else S[k].delete(v);syncFilterInputs();render();return}
   if(t.hasAttribute("data-resetall")){resetAll();return}
-  if(t.hasAttribute("data-cartlink")){e.preventDefault();renderCart();openPanel("cart");return}
+  if(t.hasAttribute("data-cartlink")){e.preventDefault();showCart();return}
   if(t.hasAttribute("data-close")){if(t.tagName==="A")e.preventDefault();closePanels();return}
   if(ds.qty){setQty(ds.qty,(cart[ds.qty]||0)+ +ds.d);return}
   if(ds.rm){const id=ds.rm,q=cart[id],n=byId[id].name;removeItem(id);toast(`„${n}“ entfernt`,null,"Rückgängig",()=>{cart[id]=q;save();refresh()});return}
   if(ds.goto){K.step=+ds.goto;renderCheckout();focusStep();return}
   switch(t.id){
     case "home":if(!HOME)break;e.preventDefault();closePanels();resetAll();history.pushState(null,"",location.pathname+location.search);route();window.scrollTo(0,0);break;
-    case "openCart":renderCart();$("cStatus").textContent="";openPanel("cart");break;
+    case "openCart":showCart();break;
     case "openFav":renderFavs();openPanel("favs");break;
     case "toCheckout":startCheckout();break;
     case "dAdd":{add(PRODUCT.dataset.id,seats);break}
-    case "cpnBtn":{if(coupon){coupon=null;renderCart();break}const v=$("cpn").value.trim().toUpperCase();if(v==="DEMO10"){coupon="DEMO10";renderCart();toast("Gutschein eingelöst: 10 % Rabatt")}else{$("cpnErr").textContent="Dieser Code ist ungültig. Zum Testen: DEMO10"}break}
+    case "cpnBtn":{if(coupon){coupon=null;save();renderCart();break}const v=$("cpn").value.trim().toUpperCase();if(v==="DEMO10"){coupon="DEMO10";save();renderCart();toast("Gutschein eingelöst: 10 % Rabatt")}else{$("cpnErr").textContent="Dieser Code ist ungültig. Zum Testen: DEMO10"}break}
     case "reset":resetAll();break;
     case "ftoggle":{const o=$("filters").classList.toggle("show");t.setAttribute("aria-expanded",o);break}
     case "back":K.step=K.step===3&&free()?1:K.step-1;renderCheckout();focusStep();break;
@@ -489,7 +497,7 @@ $("thBtn").addEventListener("click",e=>{e.stopPropagation();thMenu($("thMenu").h
 $("thMenu").addEventListener("click",e=>{const b=e.target.closest("[data-theme-pick]");if(!b)return;e.stopPropagation();applyTheme(b.dataset.themePick,true);thMenu(false);$("thBtn").focus()});
 document.addEventListener("click",e=>{if(!$("thMenu").hidden&&!e.target.closest(".thm"))thMenu(false)},true);
 if(mq){const h=()=>{if(document.documentElement.dataset.pref==="system")applyTheme("system",false)};mq.addEventListener?mq.addEventListener("change",h):mq.addListener(h)}
-window.addEventListener("storage",e=>{if(e.key==="aimn-theme")applyTheme(e.newValue,false);if(e.key===null||e.key==="aimn-cart"||e.key==="aimn-fav"){loadState();cartCount();favCount();refreshNow()}});
+window.addEventListener("storage",e=>{if(e.key==="aimn-theme")applyTheme(e.newValue,false);if(e.key===null||e.key==="aimn-cart"||e.key==="aimn-fav"||e.key==="aimn-coupon"){loadState();cartCount();favCount();refreshNow()}});
 /* "Zurück"/"Vorwärts" aus dem Browser-Zwischenspeicher: Warenkorb und Merkliste neu aus dem Speicher lesen */
 window.addEventListener("pageshow",e=>{if(e.persisted){loadState();cartCount();favCount();refreshNow();if(HOME)renderRecent()}});
 applyTheme(document.documentElement.dataset.pref,false);
@@ -499,5 +507,5 @@ if(HOME){const ps=new URLSearchParams(location.search);const q0=(ps.get("q")||""
   const t0=ps.get("typ");if(t0&&Object.hasOwn(TYPES,t0))S.type=t0}
 /* Produktseite: Ansicht merken ("zuletzt angesehen") */
 if(PRODUCT&&byId[PRODUCT.dataset.id]){const id=PRODUCT.dataset.id;recent=[id,...recent.filter(x=>x!==id)].slice(0,6);store.set("aimn-recent",recent)}
-cartCount();favCount();if(HOME)render();route();syncPage();
+cartCount();favCount();if(HOME)render();if(CARTPAGE)renderCart();route();syncPage();
 }

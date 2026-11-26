@@ -433,3 +433,10 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 .qty button[aria-disabled=true]{opacity:.4;cursor:not-allowed}
 .qty button[aria-disabled=true]:hover{background:none}
 .line .price{white-space:nowrap}
+
+/* Warenkorb-Seite (warenkorb.html): dieselben Bausteine wie im Fenster, nur breiter und mittig */
+.cartpage{max-width:760px;padding-top:28px;padding-bottom:56px}
+.cartpage h1{font-size:clamp(28px,3.4vw,40px);margin-bottom:8px}
+.cartpage #cpBody .cta,.cartpage #cpBody .btn.ghost{margin-top:10px}
+.cartpage #cpBody a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.drawer .db a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px}
