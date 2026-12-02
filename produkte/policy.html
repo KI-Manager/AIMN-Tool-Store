@@ -3,28 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://chggwbvdebziwftzsfcl.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>KI-Richtlinie Vorlage · AIMN Tool Store</title>
 <meta name="description" content="Anpassbare Vorlage für eine unternehmensweite KI-Nutzungsrichtlinie mit Erläuterungen je Abschnitt.">
 <meta name="color-scheme" content="light dark">
 <script src="../js/theme-init.js"></script>
 <link rel="icon" type="image/png" href="../img/favicon.png">
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/vendor/supabase-2.119.0.js" defer></script>
+<script src="../js/supabase-config.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
 <body data-base="../">
 <main id="start" data-bg>
 <div id="product" class="wrap" data-id="policy" data-price-cents="5900" data-model="einmal">
-  <nav class="crumbs" aria-label="Brotkrumen"><a href="../index.html#katalog">Katalog</a><span>/</span><a href="../index.html?typ=kit#katalog">Vorlagen</a><span>/</span><span aria-current="page">KI-Richtlinie Vorlage</span></nav>
+  <nav class="crumbs" aria-label="Brotkrumen"><a href="../index.html#katalog">Katalog</a><span>/</span><a data-db="typelink" href="../index.html?typ=kit#katalog">Vorlagen</a><span>/</span><span aria-current="page" data-db="name">KI-Richtlinie Vorlage</span></nav>
   <div class="ptop">
     <div>
-      <div class="phead"><span class="app lg" style="background:#0e1f2c" aria-hidden="true"><svg><use href="#t-kit"/></svg></span><div><h1 id="dTitle" tabindex="-1">KI-Richtlinie Vorlage</h1><div class="by">von AIMN Redaktion<svg class="ico"><use href="#i-badge"/></svg> Anbieter · Vorlage</div><div class="meta" style="margin-top:8px"><span class="acc niedrig">Zugriff niedrig</span></div></div></div>
+      <div class="phead"><span class="app lg" data-db="icon" style="background:#0e1f2c" aria-hidden="true"><svg><use href="#t-kit"/></svg></span><div><h1 id="dTitle" tabindex="-1" data-db="name">KI-Richtlinie Vorlage</h1><div class="by">von <span data-db="vendor">AIMN Redaktion</span><svg class="ico"><use href="#i-badge"/></svg> Anbieter · <span data-db="type1">Vorlage</span></div><div class="meta" style="margin-top:8px"><span data-db="access" class="acc niedrig">Zugriff niedrig</span></div></div></div>
       <figure class="pimg"><img src="../img/produkt-policy.svg" width="240" height="150" alt="Symbolbild: Vorlage „KI-Richtlinie Vorlage“ (Illustration, kein Produktfoto)"><figcaption>Symbolbild, kein Produktfoto</figcaption></figure>
       <div class="gal"><div class="main" id="gmain"><div data-view="out"><div class="pv"><div class="in">Inhalt <b>4 von 14 Abschnitten</b></div><div class="doc"><b>1. Geltungsbereich</b><em style="width:85%"></em><b>2. Erlaubte und verbotene Nutzung</b><em style="width:90%"></em><b>3. Umgang mit personenbezogenen Daten</b><em style="width:80%"></em><b>4. Freigabe neuer Werkzeuge</b><em style="width:71%"></em></div></div></div><div data-view="setup" hidden><div class="pv"><div class="in"><svg class="ico"><use href="#i-clock"/></svg><b>Einrichtung in etwa 30 Minuten</b></div><div class="steps"><div class="st"><span>1</span>Vorlage herunterladen</div><div class="st"><span>2</span>Anpassen</div><div class="st"><span>3</span>Abstimmen</div></div></div></div><div data-view="rights" hidden><div class="pv"><div class="in"><svg class="ico"><use href="#i-shield"/></svg><b>Berechtigungen von KI-Richtlinie Vorlage</b></div><ul><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Liest:</b> nur Daten, die du übergibst</span></li><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Schreibt:</b> nur in eigene Ausgabedateien</span></li><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Sendet nach außen:</b> nie</span></li><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Speichert:</b> nichts nach Abschluss</span></li></ul></div></div></div>
         <div class="thumbs" role="group" aria-label="Ansichten"><button data-gview="out" aria-pressed="true">Vorschau</button><button data-gview="setup" aria-pressed="false">Einrichtung</button><button data-gview="rights" aria-pressed="false">Berechtigungen</button></div></div>
     </div>
     <aside class="buybox" aria-label="Kaufen">
-      <div class="price">59,00 €</div>
-      <div class="note">einmalig pro Platz, inkl. 19 % MwSt.</div>
+      <div class="price" data-db="price">59,00 €</div>
+      <div class="note" data-db="pricenote">einmalig pro Platz, inkl. 19 % MwSt.</div>
       <h3>Anzahl Plätze</h3>
       <div class="seats" role="group" aria-label="Anzahl Plätze"><button data-seat="1" aria-pressed="true">1</button><button data-seat="2" aria-pressed="false">2</button><button data-seat="3" aria-pressed="false">3</button><button data-seat="5" aria-pressed="false">5</button><button data-seat="10" aria-pressed="false">10</button></div>
       <div class="total"><span>Gesamt für <span id="seatN">1</span> <span id="seatW">Platz</span></span><b class="price" id="seatTot">59,00 €</b></div>
@@ -36,15 +39,15 @@
   <div class="pbody">
     <div>
       <nav class="pnav" aria-label="Abschnitte"><a href="#ueberblick">Überblick</a><a href="#einrichtung">Einrichtung</a><a href="#rechte">Rechte und Datenschutz</a></nav>
-      <section class="psec" id="ueberblick"><h2>Überblick</h2><p>Anpassbare Vorlage für eine unternehmensweite KI-Nutzungsrichtlinie mit Erläuterungen je Abschnitt.</p><ul class="feat"><li>Vorlage mit 14 Abschnitten</li><li>Erläuterungen für die Abstimmung</li><li>Checkliste zur Einführung</li></ul></section>
+      <section class="psec" id="ueberblick"><h2>Überblick</h2><p data-db="desc">Anpassbare Vorlage für eine unternehmensweite KI-Nutzungsrichtlinie mit Erläuterungen je Abschnitt.</p><ul class="feat"><li>Vorlage mit 14 Abschnitten</li><li>Erläuterungen für die Abstimmung</li><li>Checkliste zur Einführung</li></ul></section>
       <section class="psec" id="einrichtung"><h2>Einrichtung in etwa 30 Minuten</h2><ol class="setup"><li><div><b>Vorlage herunterladen</b><span>Als Dokument oder Tabelle.</span></div></li><li><div><b>Anpassen</b><span>Abschnitte an dein Unternehmen anpassen.</span></div></li><li><div><b>Abstimmen</b><span>Mit Datenschutz, IT und Leitung besprechen.</span></div></li></ol></section>
       <section class="psec" id="rechte" style="border:0"><h2>Rechte und Datenschutz</h2><p>Dieses Werkzeug arbeitet nur mit Daten, die du ihm ausdrücklich übergibst.</p>
         <div style="overflow-x:auto"><table class="perm"><thead><tr><th>Bereich</th><th>Was passiert</th></tr></thead><tbody><tr><td><b>Liest</b></td><td class="no">nur Daten, die du übergibst</td></tr><tr><td><b>Schreibt</b></td><td class="no">nur in eigene Ausgabedateien</td></tr><tr><td><b>Sendet nach außen</b></td><td class="no">nie</td></tr><tr><td><b>Speichert</b></td><td class="no">nichts nach Abschluss</td></tr></tbody></table></div></section>
     </div>
     <div class="side">
-      <div class="vendor"><div style="display:flex;gap:12px;align-items:center"><span class="app" style="background:var(--soft2);color:var(--ink);font-weight:800">AR</span><div><b>AIMN Redaktion</b><div class="by"><svg class="ico"><use href="#i-badge"/></svg> Anbieter</div></div></div><p>3 Werkzeuge im Store.</p><a class="btn" href="../index.html?q=AIMN%20Redaktion#katalog" style="width:100%">Alle von AIMN Redaktion</a></div>
+      <div class="vendor"><div style="display:flex;gap:12px;align-items:center"><span class="app" style="background:var(--soft2);color:var(--ink);font-weight:800" data-db="vendorini">AR</span><div><b data-db="vendor">AIMN Redaktion</b><div class="by"><svg class="ico"><use href="#i-badge"/></svg> Anbieter</div></div></div><p data-db="vendorcount">3 Werkzeuge im Store.</p><a class="btn" data-db="vendorlink" href="../index.html?q=AIMN%20Redaktion#katalog" style="width:100%">Alle von AIMN Redaktion</a></div>
       <h2>Technische Daten</h2>
-      <table class="facts"><tr><td>Art</td><td>Vorlage</td></tr><tr><td>Einsatzbereich</td><td>Governance</td></tr><tr><td>Läuft mit</td><td>Browser</td></tr><tr><td>Preismodell</td><td>Einmalkauf</td></tr><tr><td>Zugriffsrechte</td><td>Niedrig</td></tr><tr><td>Anbieter</td><td>AIMN Redaktion</td></tr><tr><td>Sprache</td><td>Deutsch</td></tr></table>
+      <table class="facts"><tr><td>Art</td><td data-db="f-type">Vorlage</td></tr><tr><td>Einsatzbereich</td><td data-db="f-area">Governance</td></tr><tr><td>Läuft mit</td><td data-db="f-env">Browser</td></tr><tr><td>Preismodell</td><td data-db="f-model">Einmalkauf</td></tr><tr><td>Zugriffsrechte</td><td data-db="f-access">Niedrig</td></tr><tr><td>Anbieter</td><td data-db="f-vendor">AIMN Redaktion</td></tr><tr><td>Sprache</td><td data-db="f-lang">Deutsch</td></tr></table>
     </div>
   </div>
   <p style="margin:8px 0 0"><a class="btn" href="../index.html#katalog">← Zur Produktübersicht</a></p>

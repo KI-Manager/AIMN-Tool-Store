@@ -440,3 +440,12 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 .cartpage #cpBody .cta,.cartpage #cpBody .btn.ghost{margin-top:10px}
 .cartpage #cpBody a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .drawer .db a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px}
+
+/* Datenbank nicht erreichbar: Hinweisleiste unter dem Kopf (aus js/app.js, buildShell) */
+.dbbar{background:var(--amberS);color:var(--amber);border-bottom:1px solid var(--line)}
+.dbbar .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.dbbar p{margin:0;flex:1 1 320px;font-size:15px;font-weight:600}
+.dbbar .btn{min-height:40px}
+/* Produkt im Warenkorb, das laut Datenbank nicht mehr aktiv ist */
+.line.gone h4{color:var(--mute)}
+.line.gone .app{opacity:.5}

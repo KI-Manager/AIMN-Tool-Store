@@ -6,7 +6,8 @@ const ACOL={"Marketing":"#c2571a","Vertrieb":"#1f5fa8","Entwicklung":"#334155","
 const MODELS={frei:"Kostenlos",einmal:"Einmalkauf",abo:"Abo (monatlich)"};
 const ENVS=["No-Code","Browser","Python","Docker"];
 const ACC={niedrig:"Niedrig",mittel:"Mittel",hoch:"Hoch"};
-const P=[
+/* Katalog: Diese Werte sind der Rückfall. Beim Seitenaufruf überschreibt loadCatalog() sie mit den Daten aus der Datenbank (Supabase, Tabelle products). */
+const ALL=[
 ["meeting","Meeting-Protokoll-Agent","agent","Büro & Produktivität",0,"frei",["Browser","Python"],"mittel","Nordlicht Labs","Macht aus einem Besprechungstranskript strukturierte Notizen, Entscheidungen und Aufgaben mit Verantwortlichen.",["Erkennt Entscheidungen und offene Punkte","Aufgaben mit Fälligkeit und Person","Export als Markdown und Tabelle"]],
 ["inbox","Postfach-Sortier-Agent","agent","Büro & Produktivität",6,"abo",["Browser"],"mittel","Klarwerk","Sortiert eingehende Mails in Antworten, Ablegen und Delegieren und schreibt Antwortentwürfe.",["Regeln in Alltagssprache","Entwürfe statt automatischer Versand","Tageszusammenfassung"]],
 ["review","Code-Review-Agent","agent","Entwicklung",19,"einmal",["Docker","Python"],"niedrig","Bitwerft","Prüft Code-Änderungen auf Fehler und riskante Stellen und schreibt konkrete Review-Kommentare.",["Liest nur, schreibt nie in das Repository","Kommentare mit Begründung","Eigene Prüfregeln möglich"]],
@@ -31,8 +32,10 @@ const P=[
 ["roi","ROI-Rechner KI-Einführung","kit","Recherche",0,"frei",["Browser"],"niedrig","Zahlwerk","Rechenvorlage für Zeitersparnis, Kosten und Amortisation eines KI-Projekts.",["Szenarien vorsichtig, mittel, optimistisch","Annahmen sichtbar","Grafik für Präsentationen"]],
 ["starter","Bundle: KI-Manager Starter","bundle","Governance",99,"einmal",["Browser","No-Code"],"niedrig","AIMN Redaktion","KI-Richtlinie, Risiko-Register und Prompt-Paket KI-Manager zusammen zum Vorteilspreis.",["Enthält 3 Produkte","Sparen gegenüber Einzelkauf","Einführungsfahrplan für 90 Tage"]],
 ["office","Bundle: Büro-Automatisierung","bundle","Büro & Produktivität",34,"abo",["No-Code","Browser"],"mittel","Klarwerk","Postfach-Agent, Rechnungseingang und Onboarding-Workflow in einem Monatspaket.",["Enthält 3 Produkte","Gemeinsame Einrichtungshilfe","Monatlich kündbar (Demo)"]]
-].map((a,i)=>({id:a[0],name:a[1],type:a[2],area:a[3],cents:a[4]*100,model:a[5],env:a[6],access:a[7],vendor:a[8],desc:a[9],feat:a[10],order:i}));
-const byId=Object.assign(Object.create(null),Object.fromEntries(P.map(p=>[p.id,p])));
+].map((a,i)=>({id:a[0],name:a[1],type:a[2],pv:a[2],area:a[3],cents:a[4]*100,model:a[5],env:a[6],access:a[7],vendor:a[8],desc:a[9],feat:a[10],lang:"Deutsch",order:i,off:false}));
+/* byId kennt alle Produkte (auch nicht mehr aktive, z. B. für den Warenkorb); P enthält nur die sichtbaren, sortiert */
+const byId=Object.assign(Object.create(null),Object.fromEntries(ALL.map(p=>[p.id,p])));
+let P=ALL.slice();
 
 /* Beispielausgaben je Produkt: zeigen, was das Werkzeug tatsächlich liefert */
 const X={
@@ -73,15 +76,15 @@ const seed=id=>[...id].reduce((a,c)=>(a*31+c.charCodeAt(0))%100003,7);
 const priceHTML=p=>p.model==="frei"?"Kostenlos":fmt(p.cents)+(p.model==="abo"?" <small>/ Monat</small>":"");
 const accHTML=a=>`<span class="acc ${a}">Zugriff ${ACC[a].toLowerCase()}</span>`;
 const appIcon=(p,s="")=>`<span class="app ${s}" style="background:${ACOL[p.area]}" aria-hidden="true"><svg><use href="#t-${p.type}"/></svg></span>`;
-const bundleSave=p=>{if(p.type!=="bundle")return 0;const items=X[p.id].map(i=>byId[i]);if(items.some(i=>i.model!==p.model))return 0;return items.reduce((a,i)=>a+i.cents,0)-p.cents};
+const bundleSave=p=>{if(p.pv!=="bundle")return 0;const items=X[p.id].map(i=>byId[i]);if(items.some(i=>i.off||i.model!==p.model))return 0;return items.reduce((a,i)=>a+i.cents,0)-p.cents};
 
 /* Vorschau: was das Werkzeug liefert */
 function preview(p,view="out"){
   const x=X[p.id];
-  if(p.type==="agent")return `<div class="pv"><div class="in">Eingabe <b>${esc(x[0])}</b></div><ul>${x.slice(1).map(l=>`<li><i></i><span>${esc(l)}</span></li>`).join("")}</ul></div>`;
-  if(p.type==="flow")return `<div class="pv"><div class="in">Ablauf <b>${x.length} Schritte, automatisch</b></div><div class="steps">${x.map((s,i)=>`<div class="st"><span>${i+1}</span>${esc(s)}</div>`).join("")}</div></div>`;
-  if(p.type==="prompt")return `<div class="pv"><div class="in">Beispiel-Prompt <b>1 von ${p.feat[0].match(/\d+/)[0]}</b></div><blockquote>${x.map(s=>s.startsWith("{")?`<mark>${esc(s)}</mark>`:esc(s)).join("")}</blockquote></div>`;
-  if(p.type==="kit"){
+  if(p.pv==="agent")return `<div class="pv"><div class="in">Eingabe <b>${esc(x[0])}</b></div><ul>${x.slice(1).map(l=>`<li><i></i><span>${esc(l)}</span></li>`).join("")}</ul></div>`;
+  if(p.pv==="flow")return `<div class="pv"><div class="in">Ablauf <b>${x.length} Schritte, automatisch</b></div><div class="steps">${x.map((s,i)=>`<div class="st"><span>${i+1}</span>${esc(s)}</div>`).join("")}</div></div>`;
+  if(p.pv==="prompt")return `<div class="pv"><div class="in">Beispiel-Prompt <b>1 von ${p.feat[0].match(/\d+/)[0]}</b></div><blockquote>${x.map(s=>s.startsWith("{")?`<mark>${esc(s)}</mark>`:esc(s)).join("")}</blockquote></div>`;
+  if(p.pv==="kit"){
     if(p.id==="roi")return `<div class="pv"><div class="in">Szenario <b>mittel</b></div><div class="kv">${[0,2,4].map(i=>`<span>${esc(x[i])}</span><b>${esc(x[i+1])}</b>`).join("")}</div></div>`;
     if(p.id==="risk")return `<div class="pv"><div class="in">Register <b>Beispielzeile 1 von 10</b></div><div class="kv">${[["Anwendungsfall",x[0]],["Risiko",x[1]],["Nutzen",x[2]],["Bewertung",x[3]]].map(([a,b])=>`<span>${a}</span><b>${esc(b)}</b>`).join("")}</div></div>`;
     return `<div class="pv"><div class="in">Inhalt <b>4 von 14 Abschnitten</b></div><div class="doc">${x.map(s=>`<b>${esc(s)}</b><em style="width:${70+seed(s)%30}%"></em>`).join("")}</div></div>`;
@@ -150,6 +153,7 @@ const top=`
     </div>
   </div>
 </header>
+<div class="dbbar" id="dbBar" data-bg hidden><div class="wrap"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><p id="dbMsg" role="status" aria-live="polite"></p><button class="btn" id="dbRetry" type="button">Erneut versuchen</button></div></div>
 `;
 const bottom=`
 <footer data-bg>
@@ -159,7 +163,7 @@ const bottom=`
         <form class="news" id="news"><label class="sr" for="nmail">E-Mail für Neuigkeiten</label><input id="nmail" type="email" placeholder="E-Mail für Neuigkeiten"><button class="btn buy" type="submit">Eintragen</button></form><p class="note" id="newsMsg" style="color:#a9bcc3;min-height:1.4em"></p></div>
       <div><h4>Store</h4><p><a href="${H0}#katalog">Alle Werkzeuge</a></p><p><a href="${H0}#sammlungen">Sammlungen</a></p><p><a href="${H0}#pruefung">So prüfen wir</a></p><p><a href="#impressum">Impressum</a></p></div>
       <div><h4>Hilfe (fiktiv)</h4><p>Widerruf: 14 Tage bei Einmalkäufen</p><p>Abos monatlich kündbar</p><p>hallo@aimn-demo.example</p></div>
-      <div><h4>Datenschutz</h4><p>Gespeichert werden nur Warenkorb, Merkliste und zuletzt angesehene Produkte, lokal in deinem Browser. Eingaben in der Kasse verlassen die Seite nicht.</p></div>
+      <div><h4>Datenschutz</h4><p>Gespeichert werden nur Warenkorb, Merkliste und zuletzt angesehene Produkte, lokal in deinem Browser. Eingaben in der Kasse verlassen die Seite nicht.</p><p>Produktdaten werden beim Seitenaufruf aus unserer Datenbank bei Supabase (Serverstandort Frankfurt, EU) geladen. Dabei wird technisch deine IP-Adresse übertragen.</p></div>
       <div id="impressum"><h4>Impressum</h4><p>Platzhalter, alle Angaben sind erfunden: AIMN Demo GmbH (fiktiv), Musterstraße 1, 12345 Beispielstadt. Vertreten durch Erika Mustermann (fiktiv). Kontakt: hallo@aimn-demo.example</p></div>
     </div>
     <div class="bottom"><span>© 2026 AIMN · Musterstraße 1, 12345 Beispielstadt (fiktiv)</span><span>AIMN Tool Store V2.2 · Barrierefreiheit</span></div>
@@ -184,6 +188,8 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 /* Warenkorb im LocalStorage: nur Produkt-ID und Menge (1 bis 10), keine personenbezogenen Daten.
    Es wird erst beim Hinzufügen eines Artikels geschrieben und gelöscht, sobald der Warenkorb leer ist. */
 let cart={},favs=[],recent=[],coupon=null;
+/* Stand der Datenbank: "laden", "ok" (Preise aus der Datenbank) oder "fehler" (Rückfallwerte, Kaufen gesperrt) */
+let dbState="laden";
 function loadState(){
   cart=store.get("aimn-cart",{});if(!cart||typeof cart!=="object"||Array.isArray(cart))cart={};
   for(const k of Object.keys(cart)){if(!byId[k]||!(cart[k]>=1))delete cart[k];else cart[k]=Math.min(10,Math.floor(cart[k]))}
@@ -198,31 +204,37 @@ const S={q:"",type:"alle",areas:new Set(),models:new Set(),envs:new Set(),acc:ne
 /* Startseite */
 const POP=["Protokoll","Richtlinie","Kundenservice","Rechnungen","Kostenlos"];
 HOME&&$("popular").insertAdjacentHTML("beforeend",POP.map(w=>`<button type="button" data-pop="${w}">${w}</button>`).join(""));
-HOME&&($("proof").innerHTML=[["badge",`${P.length} geprüfte Werkzeuge`],["shield","Rechte vor dem Kauf sichtbar"],["undo","14 Tage Widerruf (fiktiv)"]].map(([i,t])=>`<span>${ico(i)}${t}</span>`).join(""));
-function renderFeature(){const p=byId.meeting;$("feature").innerHTML=`<div class="fh">${appIcon(p)}<div><b>${esc(p.name)}</b><small>Auswahl der Redaktion · ${esc(p.vendor)}</small></div><a class="btn" href="${pageUrl(p.id)}">Ansehen</a></div>${preview(p)}<div class="ff"><span class="meta">${accHTML(p.access)}</span><span class="price">${priceHTML(p)}</span><button class="add ${cart[p.id]?"in":""}" data-add="${p.id}">${cart[p.id]?"Im Warenkorb":"In den Warenkorb"}</button></div>`}
-HOME&&renderFeature();
+/* Kaufen nur, wenn die Preise aus der Datenbank geladen sind und das Produkt aktiv ist */
+const canBuy=id=>dbState==="ok"&&!!byId[id]&&!byId[id].off;
+const dis=id=>canBuy(id)?"":" disabled";
+function renderFeature(){const p=byId.meeting.off?P[0]:byId.meeting;$("feature").hidden=!p;if(!p)return;$("feature").innerHTML=`<div class="fh">${appIcon(p)}<div><b>${esc(p.name)}</b><small>Auswahl der Redaktion · ${esc(p.vendor)}</small></div><a class="btn" href="${pageUrl(p.id)}">Ansehen</a></div>${preview(p)}<div class="ff"><span class="meta">${accHTML(p.access)}</span><span class="price">${priceHTML(p)}</span><button class="add ${cart[p.id]?"in":""}" data-add="${p.id}"${dis(p.id)}>${cart[p.id]?"Im Warenkorb":"In den Warenkorb"}</button></div>`}
 const COLL=[
  {k:"sicher",t:"Sicher starten",d:"Werkzeuge, die nur mit Daten arbeiten, die du ausdrücklich übergibst.",f:{acc:"niedrig"}},
  {k:"frei",t:"Kostenlos ausprobieren",d:"Ohne Kosten testen, ideal für einen ersten Pilot.",f:{models:"frei"}},
  {k:"gov",t:"Richtlinien und Governance",d:"Vorlagen und Prompts für eine geordnete KI-Einführung.",f:{areas:"Governance"}},
  {k:"buero",t:"Büro entlasten",d:"Postfach, Rechnungen, Protokolle und Onboarding automatisieren.",f:{areas:"Büro & Produktivität"}}];
-HOME&&($("colls").innerHTML=COLL.map(c=>{const [k,v]=Object.entries(c.f)[0];const items=P.filter(p=>k==="acc"?p.access===v:k==="models"?p.model===v:p.area===v);return `<button class="coll" data-coll="${c.k}"><h3>${c.t}</h3><p>${c.d}</p><span class="stack">${items.slice(0,4).map(p=>appIcon(p,"sm")).join("")}<small>${items.length} Werkzeuge</small></span></button>`}).join(""));
-function renderRecent(){$("recentSec").hidden=!recent.length;$("recent").innerHTML=recent.map(id=>{const p=byId[id];return `<a href="${pageUrl(id)}">${appIcon(p,"sm")}<span><b style="display:block;font-size:15px">${esc(p.name)}</b><span class="note">${priceHTML(p)}</span></span></a>`}).join("")}
+function renderRecent(){const l=recent.filter(id=>!byId[id].off);$("recentSec").hidden=!l.length;$("recent").innerHTML=l.map(id=>{const p=byId[id];return `<a href="${pageUrl(id)}">${appIcon(p,"sm")}<span><b style="display:block;font-size:15px">${esc(p.name)}</b><span class="note">${priceHTML(p)}</span></span></a>`}).join("")}
 
 /* Filter */
 function renderCats(){const c=t=>t==="alle"?P.length:P.filter(p=>p.type===t).length;$("cats").innerHTML=["alle",...Object.keys(TYPES)].map(t=>`<button data-type="${t}" aria-pressed="${S.type===t}">${t==="alle"?"Alle":TYPES[t]}<span class="n">${c(t)}</span></button>`).join("")}
 const box=(name,val,label,n)=>`<label><input type="checkbox" data-f="${name}" value="${esc(val)}"> ${esc(label)} <span class="n">${n}</span></label>`;
-HOME&&($("fArea").innerHTML=AREAS.map(a=>box("areas",a,a,P.filter(p=>p.area===a).length)).join(""));
-HOME&&($("fModel").innerHTML=Object.keys(MODELS).map(m=>box("models",m,MODELS[m],P.filter(p=>p.model===m).length)).join(""));
-HOME&&($("fEnv").innerHTML=ENVS.map(e=>box("envs",e,e,P.filter(p=>p.env.includes(e)).length)).join(""));
-HOME&&($("fAccess").innerHTML=Object.keys(ACC).map(a=>box("acc",a,ACC[a],P.filter(p=>p.access===a).length)).join(""));
+/* Startseite: Zahlen, Sammlungen und Filter aus dem aktuellen Katalog P (nach dem Laden der Datenbank erneut aufgerufen) */
+function renderHome(){
+  $("proof").innerHTML=[["badge",`${P.length} geprüfte Werkzeuge`],["shield","Rechte vor dem Kauf sichtbar"],["undo","14 Tage Widerruf (fiktiv)"]].map(([i,t])=>`<span>${ico(i)}${t}</span>`).join("");
+  $("colls").innerHTML=COLL.map(c=>{const [k,v]=Object.entries(c.f)[0];const items=P.filter(p=>k==="acc"?p.access===v:k==="models"?p.model===v:p.area===v);return `<button class="coll" data-coll="${c.k}"><h3>${c.t}</h3><p>${c.d}</p><span class="stack">${items.slice(0,4).map(p=>appIcon(p,"sm")).join("")}<small>${items.length} ${items.length===1?"Werkzeug":"Werkzeuge"}</small></span></button>`}).join("");
+  $("fArea").innerHTML=AREAS.map(a=>box("areas",a,a,P.filter(p=>p.area===a).length)).join("");
+  $("fModel").innerHTML=Object.keys(MODELS).map(m=>box("models",m,MODELS[m],P.filter(p=>p.model===m).length)).join("");
+  $("fEnv").innerHTML=ENVS.map(e=>box("envs",e,e,P.filter(p=>p.env.includes(e)).length)).join("");
+  $("fAccess").innerHTML=Object.keys(ACC).map(a=>box("acc",a,ACC[a],P.filter(p=>p.access===a).length)).join("");
+  syncFilterInputs();renderFeature();
+}
 function syncFilterInputs(){document.querySelectorAll("#filters input[data-f]").forEach(c=>c.checked=S[c.dataset.f].has(c.value));$("maxp").value=S.max;$("q").value=S.q}
 
 /* Katalog */
 function filtered(){
   const q=S.q.trim().toLowerCase();
   const r=P.filter(p=>(S.type==="alle"||p.type===S.type)&&(!S.areas.size||S.areas.has(p.area))&&(!S.models.size||S.models.has(p.model))&&(!S.envs.size||p.env.some(e=>S.envs.has(e)))&&(!S.acc.size||S.acc.has(p.access))&&p.cents<=S.max*100
-    &&(!q||[p.name,p.desc,p.vendor,p.area,TYPES[p.type],MODELS[p.model],...p.feat,...(p.type==="bundle"?[]:X[p.id])].join(" ").toLowerCase().includes(q)));
+    &&(!q||[p.name,p.desc,p.vendor,p.area,TYPES[p.type],MODELS[p.model],...p.feat,...(p.pv==="bundle"?[]:X[p.id])].join(" ").toLowerCase().includes(q)));
   const f={order:(a,b)=>a.order-b.order,asc:(a,b)=>a.cents-b.cents||a.order-b.order,desc:(a,b)=>b.cents-a.cents||a.order-b.order}[S.sort];
   return r.sort(f);
 }
@@ -231,7 +243,7 @@ const cardHTML=p=>`<article class="card">
   <div class="ch">${appIcon(p)}<div><h3><a href="${pageUrl(p.id)}">${esc(p.name)}</a></h3><span class="by">${esc(p.vendor)}${ico("badge")}</span></div><button class="fav" data-fav="${p.id}" aria-pressed="${favs.includes(p.id)}" aria-label="${esc(p.name)} merken">${ico("heart")}</button></div>
   <p>${esc(p.desc)}</p>
   <div class="meta">${accHTML(p.access)}</div>
-  <div class="buyrow"><span class="price">${priceHTML(p)}</span><button class="add ${cart[p.id]?"in":""}" data-add="${p.id}" aria-label="${esc(p.name)} in den Warenkorb legen${cart[p.id]?", bereits "+cart[p.id]+" im Warenkorb":""}">${cart[p.id]?`${ico("check")} Im Warenkorb`:"In den Warenkorb"}</button></div>
+  <div class="buyrow"><span class="price">${priceHTML(p)}</span><button class="add ${cart[p.id]?"in":""}" data-add="${p.id}"${dis(p.id)} aria-label="${esc(p.name)} in den Warenkorb legen${cart[p.id]?", bereits "+cart[p.id]+" im Warenkorb":""}">${cart[p.id]?`${ico("check")} Im Warenkorb`:"In den Warenkorb"}</button></div>
 </article>`;
 let lastSig=null,liveT;
 function announce(m){clearTimeout(liveT);liveT=setTimeout(()=>{$("live").textContent="";setTimeout(()=>$("live").textContent=m,30)},350)}
@@ -269,11 +281,11 @@ function showView(v){
 /* Zustand der Schaltflächen auf Produktseiten und in den Karten "Passt dazu" an Warenkorb und Merkliste angleichen */
 function syncPage(){
   document.querySelectorAll("#product button.add[data-add]").forEach(b=>{const id=b.dataset.add,p=byId[id],n=cart[id]||0;
-    b.classList.toggle("in",!!n);b.innerHTML=n?`${ico("check")} Im Warenkorb`:"In den Warenkorb";
+    b.classList.toggle("in",!!n);b.innerHTML=n?`${ico("check")} Im Warenkorb`:"In den Warenkorb";b.disabled=!canBuy(id);
     b.setAttribute("aria-label",`${p.name} in den Warenkorb legen${n?", bereits "+n+" im Warenkorb":""}`)});
   document.querySelectorAll("#product button.fav[data-fav]").forEach(b=>b.setAttribute("aria-pressed",favs.includes(b.dataset.fav)));
   if(PRODUCT){const id=PRODUCT.dataset.id,n=cart[id]||0;
-    $("dAdd").textContent=n?"Weitere hinzufügen":"In den Warenkorb";
+    $("dAdd").textContent=n?"Weitere hinzufügen":"In den Warenkorb";$("dAdd").disabled=!canBuy(id);
     const ic=$("inCart");ic.hidden=!n;ic.innerHTML=n?`${ico("check")} Bereits ${n} im Warenkorb · <a href="#" data-cartlink>ansehen</a>`:""}
 }
 /* Startseite: Sprungziele; alte Adressen (#produkt-ID) führen auf die neuen Produktseiten */
@@ -289,19 +301,23 @@ function route(){
 /* Zähler im Kopf (mit Text für Screenreader) – schreibt nichts in den Speicher */
 function cartCount(){const n=Object.values(cart).reduce((a,b)=>a+b,0);$("cnt").textContent=n;$("cnt").dataset.n=n;
   $("openCart").setAttribute("aria-label",n?`Warenkorb öffnen, ${n} ${n>1?"Plätze":"Platz"} enthalten`:"Warenkorb öffnen")}
-function favCount(){$("favCnt").textContent=favs.length||"";$("favCnt").dataset.n=favs.length;
-  $("openFav").setAttribute("aria-label",favs.length?`Merkliste öffnen, ${favs.length} gemerkt`:"Merkliste öffnen")}
+function favCount(){const n=favs.filter(id=>!byId[id].off).length;$("favCnt").textContent=n||"";$("favCnt").dataset.n=n;
+  $("openFav").setAttribute("aria-label",n?`Merkliste öffnen, ${n} gemerkt`:"Merkliste öffnen")}
 /* Speichern: nur bei Änderungen durch Nutzende; ein leerer Warenkorb entfernt den Eintrag ganz */
 function save(){const has=Object.keys(cart).length;if(has)store.set("aimn-cart",cart);else{store.remove("aimn-cart");coupon=null}
   if(coupon)store.set("aimn-coupon",coupon);else store.remove("aimn-coupon");cartCount()}
 function saveFav(){if(favs.length)store.set("aimn-fav",favs);else store.remove("aimn-fav");favCount()}
 /* Rechnung in ganzen Cent: Zeilensumme, 10 % Gutschein (kaufmännisch gerundet), enthaltene MwSt. 19 % */
-function totals(){const items=Object.entries(cart).map(([id,q])=>({p:byId[id],q,line:byId[id].cents*q}));
+/* Nicht mehr aktive Produkte (laut Datenbank) zählen nicht mit; sie stehen in "gone" und werden im Warenkorb als nicht erhältlich gezeigt */
+function totals(){const all=Object.entries(cart).map(([id,q])=>({p:byId[id],q,line:byId[id].cents*q}));
+  const items=all.filter(i=>!i.p.off),gone=all.filter(i=>i.p.off);
   const sub=items.reduce((a,i)=>a+i.line,0);
   const disc=coupon?Math.floor((sub+5)/10):0;
   const total=sub-disc;
   const vat=Math.round(total*19/119);
-  return {items,sub,disc,total,vat,abo:items.some(i=>i.p.model==="abo")}}
+  return {items,gone,sub,disc,total,vat,abo:items.some(i=>i.p.model==="abo")}}
+/* Zur Kasse nur mit Datenbankpreisen und ohne nicht mehr erhältliche Produkte */
+const canCheckout=t=>dbState==="ok"&&t.items.length>0&&!t.gone.length;
 const unitText=p=>fmt(p.cents)+(p.model==="abo"?" pro Monat":"")+" je Platz";
 const platz=n=>`${n} ${n>1?"Plätze":"Platz"}`;
 /* Statusmeldung im Warenkorb-Fenster: sichtbar und per Screenreader (role="status") */
@@ -309,7 +325,7 @@ function cartStatus(m){const els=[$("cStatus"),$("cpStatus")].filter(Boolean);el
 /* Warenkorb zeigen: auf der Warenkorb-Seite ist er schon da, sonst öffnet sich das Fenster */
 function showCart(){renderCart();if(CARTPAGE){$("dTitle").focus();return}$("cStatus").textContent="";openPanel("cart")}
 let undo=null;
-function add(id,q=1){const cur=cart[id]||0;if(cur+q>10){toast("Höchstens 10 Plätze je Werkzeug");return}cart[id]=cur+q;save();refresh();toast(`„${byId[id].name}“ liegt im Warenkorb (${platz(cart[id])})`,null,"Ansehen",showCart)}
+function add(id,q=1){if(!canBuy(id)){toast(dbState==="ok"?"Dieses Werkzeug ist derzeit nicht erhältlich.":"Gerade nicht möglich: Die aktuellen Preise sind noch nicht geladen.");return}const cur=cart[id]||0;if(cur+q>10){toast("Höchstens 10 Plätze je Werkzeug");return}cart[id]=cur+q;save();refresh();toast(`„${byId[id].name}“ liegt im Warenkorb (${platz(cart[id])})`,null,"Ansehen",showCart)}
 function setQty(id,q){
   if(q>10){cartStatus("Höchstens 10 Plätze je Werkzeug.");return}
   if(q<1){cartStatus("Mindestens 1 Platz. Zum Entfernen „Entfernen“ wählen.");return}
@@ -327,13 +343,16 @@ function sumTable(t){return `<table class="sum"><tr><td>Zwischensumme</td><td cl
 function renderCart(){
   const t=totals(),box=CARTPAGE?$("cpBody"):$("cBody");
   const more=CARTPAGE?`<a class="btn ghost" href="${BASE}index.html#katalog">Weiter einkaufen</a>`:`<button class="btn ghost" data-close>Weiter einkaufen</button>`;
-  if(!t.items.length){box.innerHTML=`<div style="padding:32px 0;text-align:center"><p style="font-weight:600;margin:0 0 6px">Dein Warenkorb ist leer.</p><p class="note">Stöbere im Katalog oder starte mit einem kostenlosen Werkzeug.</p><div style="margin-top:8px">${more.replace('btn ghost','btn dark')}</div></div>`;return}
+  if(!t.items.length&&!t.gone.length){box.innerHTML=`<div style="padding:32px 0;text-align:center"><p style="font-weight:600;margin:0 0 6px">Dein Warenkorb ist leer.</p><p class="note">Stöbere im Katalog oder starte mit einem kostenlosen Werkzeug.</p><div style="margin-top:8px">${more.replace('btn ghost','btn dark')}</div></div>`;return}
   box.innerHTML=t.items.map(({p,q,line})=>`<div class="line">${appIcon(p)}<div><h4><a href="${pageUrl(p.id)}">${esc(p.name)}</a></h4><span class="note">${MODELS[p.model]} · Einzelpreis ${unitText(p)} × ${platz(q)}</span><div class="row"><span class="qty"><button data-qty="${p.id}" data-d="-1"${q<=1?' aria-disabled="true"':""} aria-label="Ein Platz weniger (mindestens 1)">−</button><span>${q}</span><button data-qty="${p.id}" data-d="1"${q>=10?' aria-disabled="true"':""} aria-label="Ein Platz mehr (höchstens 10)">+</button></span><button class="rm" data-rm="${p.id}">Entfernen</button></div></div><b class="price"><span class="sr">Zeilensumme </span>${fmt(line)}</b></div>`).join("")
+  +t.gone.map(({p})=>`<div class="line gone">${appIcon(p)}<div><h4>${esc(p.name)}</h4><span class="note">Nicht mehr erhältlich, wird nicht berechnet. Bitte entfernen, um zur Kasse zu gehen.</span><div class="row"><button class="rm" data-rm="${p.id}">Entfernen</button></div></div><span></span></div>`).join("")
   +`<div class="coupon"><label class="sr" for="cpn">Gutscheincode</label><input id="cpn" aria-describedby="cpnErr" placeholder="Gutscheincode" maxlength="20" value="${coupon?"DEMO10":""}" ${coupon?"disabled":""}><button class="btn" id="cpnBtn" type="button">${coupon?"Entfernen":"Einlösen"}</button></div><span class="err" id="cpnErr" aria-live="polite"></span>`
-  +sumTable(t)+`<button class="btn buy cta" id="toCheckout">Zur Kasse</button>${more}`+(CARTPAGE?"":`<a class="btn ghost" href="${BASE}warenkorb.html">Warenkorb als eigene Seite öffnen</a>`);
+  +sumTable(t)+(dbState!=="ok"?`<p class="note">${dbState==="laden"?"Die aktuellen Preise werden geladen …":"Die Kasse ist gesperrt, bis die aktuellen Preise aus der Datenbank geladen sind."}</p>`:"")
+  +`<button class="btn buy cta" id="toCheckout"${canCheckout(t)?"":" disabled"}>Zur Kasse</button>${more}`+(CARTPAGE?"":`<a class="btn ghost" href="${BASE}warenkorb.html">Warenkorb als eigene Seite öffnen</a>`);
 }
 function renderFavs(){
-  $("fBody").innerHTML=favs.length?favs.map(id=>{const p=byId[id];return `<div class="line">${appIcon(p)}<div><h4><a href="${pageUrl(id)}">${esc(p.name)}</a></h4><span class="note">${priceHTML(p)}</span><div class="row"><button class="btn" data-add="${id}" style="min-height:40px">${cart[id]?"Noch einmal hinzufügen":"In den Warenkorb"}</button><button class="rm" data-fav="${id}">Entfernen</button></div></div><span></span></div>`}).join("")+`<p class="note">Deine Merkliste wird nur in diesem Browser gespeichert. Ein Konto ist nicht nötig.</p>`
+  const l=favs.filter(id=>!byId[id].off);
+  $("fBody").innerHTML=l.length?l.map(id=>{const p=byId[id];return `<div class="line">${appIcon(p)}<div><h4><a href="${pageUrl(id)}">${esc(p.name)}</a></h4><span class="note">${priceHTML(p)}</span><div class="row"><button class="btn" data-add="${id}" style="min-height:40px"${dis(id)}>${cart[id]?"Noch einmal hinzufügen":"In den Warenkorb"}</button><button class="rm" data-fav="${id}">Entfernen</button></div></div><span></span></div>`}).join("")+`<p class="note">Deine Merkliste wird nur in diesem Browser gespeichert. Ein Konto ist nicht nötig.</p>`
   :`<div style="padding:32px 0;text-align:center"><p style="font-weight:600;margin:0 0 6px">Noch nichts gemerkt.</p><p class="note">Tippe auf das Herz bei einem Werkzeug, um es hier zu sammeln.</p></div>`;
 }
 
@@ -384,7 +403,7 @@ function renderCheckout(){
   $("kBody").innerHTML=stepsHTML()+`<div class="co"><div>${main}</div>${side}</div>`;
 }
 function focusStep(){const h=document.querySelector("#kBody .kh");if(h)h.focus()}
-function startCheckout(){if(!Object.keys(cart).length)return;K.step=1;renderCheckout();openPanel("checkout")}
+function startCheckout(){if(!canCheckout(totals()))return;K.step=1;renderCheckout();openPanel("checkout")}
 
 /* Ereignisse */
 document.addEventListener("click",e=>{
@@ -414,7 +433,7 @@ document.addEventListener("click",e=>{
     case "reset":resetAll();break;
     case "ftoggle":{const o=$("filters").classList.toggle("show");t.setAttribute("aria-expanded",o);break}
     case "back":K.step=K.step===3&&free()?1:K.step-1;renderCheckout();focusStep();break;
-    case "place":{if(!$("agb").checked){$("e_agb").textContent="Bitte bestätige die Hinweise.";$("agb").focus();break}
+    case "place":{if(!canCheckout(totals())){$("e_agb").textContent="Bestellen ist gerade nicht möglich: Die aktuellen Preise sind nicht geladen.";break}if(!$("agb").checked){$("e_agb").textContent="Bitte bestätige die Hinweise.";$("agb").focus();break}
       K.paid=totals().total;K.order="AIMN-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+String(Math.floor(Math.random()*9000)+1000);
       t.disabled=true;t.textContent="Bestellung wird simuliert …";
       setTimeout(()=>{cart={};coupon=null;save();refresh();K.step=4;K.last4="";renderCheckout();focusStep();announce("Demo-Bestellung abgeschlossen. Es wurde nichts bezahlt. Dein Warenkorb ist jetzt leer.")},800);break}
@@ -507,5 +526,116 @@ if(HOME){const ps=new URLSearchParams(location.search);const q0=(ps.get("q")||""
   const t0=ps.get("typ");if(t0&&Object.hasOwn(TYPES,t0))S.type=t0}
 /* Produktseite: Ansicht merken ("zuletzt angesehen") */
 if(PRODUCT&&byId[PRODUCT.dataset.id]){const id=PRODUCT.dataset.id;recent=[id,...recent.filter(x=>x!==id)].slice(0,6);store.set("aimn-recent",recent)}
-cartCount();favCount();if(HOME)render();if(CARTPAGE)renderCart();route();syncPage();
+cartCount();favCount();if(HOME){renderHome();render()}if(CARTPAGE)renderCart();route();syncPage();
+
+/* ===== Datenbank (Supabase): Katalog laden =====
+   Werte aus der Datenbank werden geprüft und nur als Text eingesetzt (textContent oder esc()), nie als HTML.
+   Ohne Antwort bleiben die Rückfallwerte stehen, "In den Warenkorb" und die Kasse sind dann gesperrt. */
+const DB_TIMEOUT=8000;
+let db=null;
+/* Ein gemeinsamer Client für die ganze Website (später auch für Registrieren und Anmelden) */
+function dbClient(){
+  if(db)return db;
+  const c=window.AIMN_DB||{},url=String(c.url||""),key=String(c.key||"");
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)){console.warn("AIMN: Project URL fehlt oder ist ungültig (js/supabase-config.js).");return null}
+  if(!key.startsWith("sb_publishable_")){console.warn("AIMN: Erlaubt ist nur der Publishable Key (sb_publishable_…). Ein Secret Key gehört nie in die Website.");return null}
+  if(!window.supabase||typeof window.supabase.createClient!=="function"){console.warn("AIMN: supabase-js wurde nicht geladen.");return null}
+  db=window.supabase.createClient(url,key);
+  return db;
+}
+const str=(v,max)=>typeof v==="string"&&v.trim()!==""&&v.length<=max?v.trim():null;
+const oneOf=(v,list)=>list.includes(v)?v:null;
+ALL.forEach(p=>{p.env0=p.env.slice()});
+/* Datenbankzeilen auf den Katalog übertragen. Nur Produkte mit eigener Seite (bekannte ID); ungültige Werte -> Rückfallwert bleibt */
+function applyCatalog(rows){
+  const seen=new Set();
+  for(const r of rows){
+    if(!r||typeof r.id!=="string"||!byId[r.id])continue;
+    const p=byId[r.id];seen.add(r.id);
+    p.name=str(r.name,80)??p.name;
+    p.desc=str(r.description,400)??p.desc;
+    const model=oneOf(r.price_model,Object.keys(MODELS));
+    const cents=Number.isInteger(r.price_cents)&&r.price_cents>=0&&r.price_cents<=1000000?r.price_cents:null;
+    if(model&&cents!==null&&(model==="frei")===(cents===0)){p.model=model;p.cents=cents}
+    p.type=oneOf(r.type,Object.keys(TYPES))??p.type;
+    p.area=oneOf(r.area,AREAS)??p.area;
+    p.access=oneOf(r.access_level,Object.keys(ACC))??p.access;
+    p.vendor=str(r.vendors&&r.vendors.name,60)??p.vendor;
+    if(Array.isArray(r.product_environments)){
+      const e=[...new Set(r.product_environments.map(x=>x&&x.environments&&x.environments.name).filter(n=>ENVS.includes(n)))];
+      const rank=n=>{const i=p.env0.indexOf(n);return i<0?10+ENVS.indexOf(n):i};
+      if(e.length)p.env=e.sort((a,b)=>rank(a)-rank(b));
+    }
+    const l=r.details&&Array.isArray(r.details.languages)?r.details.languages.map(x=>str(x,30)).filter(Boolean):[];
+    if(l.length)p.lang=l.join(", ");
+    if(Number.isInteger(r.sort_order)&&r.sort_order>=0)p.order=r.sort_order;
+  }
+  ALL.forEach(p=>{p.off=!seen.has(p.id)});
+  P=ALL.filter(p=>!p.off).sort((a,b)=>a.order-b.order);
+}
+/* Produktseite: Felder mit data-db="…" aus dem Katalog füllen (nur textContent) */
+const RELATED=PRODUCT?[...document.querySelectorAll(".related [data-add]")].map(b=>b.dataset.add):[];
+const NOTE={frei:"Keine Kosten, keine Zahlungsdaten nötig",einmal:"einmalig pro Platz, inkl. 19 % MwSt.",abo:"pro Platz und Monat, monatlich kündbar"};
+const initials=s=>s.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+function applyProduct(){
+  const p=byId[PRODUCT.dataset.id];if(!p)return;
+  const all=k=>document.querySelectorAll(`#product [data-db="${k}"]`);
+  const put=(k,v)=>all(k).forEach(el=>{el.textContent=v});
+  put("name",p.name);document.title=`${p.name} · AIMN Tool Store`;
+  const md=document.querySelector('meta[name="description"]');if(md)md.setAttribute("content",p.desc);
+  put("desc",p.desc);put("vendor",p.vendor);put("type1",TYPE1[p.type]);put("vendorini",initials(p.vendor));
+  all("typelink").forEach(a=>{a.textContent=TYPES[p.type];a.href=`${BASE}index.html?typ=${p.type}#katalog`});
+  all("icon").forEach(el=>{el.style.background=ACOL[p.area];const u=el.querySelector("use");if(u)u.setAttribute("href","#t-"+p.type)});
+  all("access").forEach(el=>{el.className="acc "+p.access;el.textContent="Zugriff "+ACC[p.access].toLowerCase()});
+  all("price").forEach(el=>{el.textContent=p.model==="frei"?"Kostenlos":fmt(p.cents)+(p.model==="abo"?" ":"");if(p.model==="abo"){const s=document.createElement("small");s.textContent="/ Monat";el.append(s)}});
+  put("pricenote",NOTE[p.model]);
+  put("f-type",TYPE1[p.type]);put("f-area",p.area);put("f-env",p.env.join(", "));put("f-model",MODELS[p.model]);
+  put("f-access",ACC[p.access]);put("f-vendor",p.vendor);put("f-lang",p.lang);
+  const n=P.filter(x=>x.vendor===p.vendor).length;put("vendorcount",`${n} ${n===1?"Werkzeug":"Werkzeuge"} im Store.`);
+  all("vendorlink").forEach(a=>{a.textContent="Alle von "+p.vendor;a.href=`${BASE}index.html?q=${encodeURIComponent(p.vendor)}#katalog`});
+  /* "Passt dazu": aus dem Katalog neu zeichnen, nicht mehr aktive fallen weg */
+  const rel=document.querySelector(".related"),g=rel&&rel.querySelector(".grid");
+  if(g){const ids=RELATED.filter(id=>byId[id]&&!byId[id].off);g.innerHTML=ids.map(id=>cardHTML(byId[id])).join("");rel.hidden=!ids.length}
+  /* Produkt nicht mehr aktiv: sichtbarer Hinweis, Kaufen ist über canBuy() gesperrt */
+  let m=$("offMsg");
+  if(p.off){if(!m){m=document.createElement("p");m.id="offMsg";m.className="alert";m.setAttribute("role","status");document.querySelector("#product .buybox").prepend(m)}m.textContent="Dieses Werkzeug ist derzeit nicht erhältlich."}
+  else if(m)m.remove();
+}
+/* Stand der Datenbank setzen und alles neu zeichnen */
+function setDb(s){
+  dbState=s;
+  const bar=$("dbBar"),msg=$("dbMsg"),btn=$("dbRetry");
+  const wasRetry=!bar.hidden&&s==="ok";   /* Erfolg nach "Erneut versuchen" */
+  if(s==="fehler"){bar.hidden=false;btn.disabled=false;msg.textContent="";setTimeout(()=>{msg.textContent="Die aktuellen Produktdaten konnten gerade nicht geladen werden. Angezeigt werden gespeicherte Angaben, die veraltet sein können. Bis die Verbindung klappt, kann nichts in den Warenkorb gelegt werden."},30)}
+  else if(s==="laden"){if(!bar.hidden){btn.disabled=true;msg.textContent="Neuer Versuch läuft …"}}
+  else{bar.hidden=true;btn.disabled=false}
+  keepFocus(()=>{if(HOME){renderHome();renderRecent()}if(PRODUCT){applyProduct();updateSeats()}cartCount();favCount();refreshNow()});
+  /* Nach erfolgreichem neuen Versuch: Meldung ansagen und Fokus an den Seitenanfang (die Leiste ist verschwunden) */
+  if(wasRetry){announce("Die aktuellen Produktdaten sind geladen.");const h=$("homeH1")||$("dTitle");if(h)h.focus()}
+}
+let loadRun=0;
+async function loadCatalog(retry){
+  const run=++loadRun;
+  if(retry)setDb("laden");
+  try{
+    const c=dbClient();if(!c)throw new Error("Keine gültige Datenbank-Konfiguration");
+    const ctl=new AbortController();let timer;
+    const res=await Promise.race([
+      c.from("products")
+        .select("id,name,type,area,price_cents,price_model,access_level,description,details,sort_order,vendors(name),product_environments(environments(name))")
+        .eq("active",true).order("sort_order",{ascending:true}).abortSignal(ctl.signal),
+      new Promise((_,rej)=>{timer=setTimeout(()=>{ctl.abort();rej(new Error("Zeitüberschreitung"))},DB_TIMEOUT)})
+    ]).finally(()=>clearTimeout(timer));
+    if(res.error)throw res.error;
+    if(!Array.isArray(res.data))throw new Error("Unerwartete Antwort");
+    if(run!==loadRun)return;
+    applyCatalog(res.data);setDb("ok");
+  }catch(e){
+    if(run!==loadRun)return;
+    console.warn("AIMN: Produktdaten nicht geladen:",e&&e.message||e);
+    setDb("fehler");
+  }
+}
+$("dbRetry").addEventListener("click",()=>loadCatalog(true));
+loadCatalog(false);
 }

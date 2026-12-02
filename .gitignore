@@ -1,5 +1,7 @@
 # Schutz vertraulicher Daten (AIMN Tool Store)
-# Zugangsdaten gehören in eine .env-Datei, nie in den Code und nie auf GitHub.
+# Erlaubt im Repository: Supabase Project URL und Publishable Key (js/supabase-config.js).
+# Secret Key und Datenbank-Passwort NIE: nicht in die Website, nicht in eine .env, nicht ins Repository.
+# Die folgenden Regeln bleiben als Sicherheitsnetz, falls doch einmal eine solche Datei entsteht.
 
 # --- Umgebungsvariablen / Zugangsdaten ---
 .env

@@ -3,28 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://chggwbvdebziwftzsfcl.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Prompt-Paket KI-Manager · AIMN Tool Store</title>
 <meta name="description" content="120 erprobte Prompts für Use-Case-Bewertung, Risikoanalyse, Schulungsplanung und Stakeholder-Kommunikation.">
 <meta name="color-scheme" content="light dark">
 <script src="../js/theme-init.js"></script>
 <link rel="icon" type="image/png" href="../img/favicon.png">
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/vendor/supabase-2.119.0.js" defer></script>
+<script src="../js/supabase-config.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
 <body data-base="../">
 <main id="start" data-bg>
 <div id="product" class="wrap" data-id="pmanager" data-price-cents="1400" data-model="einmal">
-  <nav class="crumbs" aria-label="Brotkrumen"><a href="../index.html#katalog">Katalog</a><span>/</span><a href="../index.html?typ=prompt#katalog">Prompt-Pakete</a><span>/</span><span aria-current="page">Prompt-Paket KI-Manager</span></nav>
+  <nav class="crumbs" aria-label="Brotkrumen"><a href="../index.html#katalog">Katalog</a><span>/</span><a data-db="typelink" href="../index.html?typ=prompt#katalog">Prompt-Pakete</a><span>/</span><span aria-current="page" data-db="name">Prompt-Paket KI-Manager</span></nav>
   <div class="ptop">
     <div>
-      <div class="phead"><span class="app lg" style="background:#0e1f2c" aria-hidden="true"><svg><use href="#t-prompt"/></svg></span><div><h1 id="dTitle" tabindex="-1">Prompt-Paket KI-Manager</h1><div class="by">von AIMN Redaktion<svg class="ico"><use href="#i-badge"/></svg> Anbieter · Prompt-Paket</div><div class="meta" style="margin-top:8px"><span class="acc niedrig">Zugriff niedrig</span></div></div></div>
+      <div class="phead"><span class="app lg" data-db="icon" style="background:#0e1f2c" aria-hidden="true"><svg><use href="#t-prompt"/></svg></span><div><h1 id="dTitle" tabindex="-1" data-db="name">Prompt-Paket KI-Manager</h1><div class="by">von <span data-db="vendor">AIMN Redaktion</span><svg class="ico"><use href="#i-badge"/></svg> Anbieter · <span data-db="type1">Prompt-Paket</span></div><div class="meta" style="margin-top:8px"><span data-db="access" class="acc niedrig">Zugriff niedrig</span></div></div></div>
       <figure class="pimg"><img src="../img/produkt-pmanager.svg" width="240" height="150" alt="Symbolbild: Prompt-Paket „Prompt-Paket KI-Manager“ (Illustration, kein Produktfoto)"><figcaption>Symbolbild, kein Produktfoto</figcaption></figure>
       <div class="gal"><div class="main" id="gmain"><div data-view="out"><div class="pv"><div class="in">Beispiel-Prompt <b>1 von 120</b></div><blockquote>Bewerte den folgenden KI-Anwendungsfall nach Nutzen, Risiko und Datenlage. Gib je Kriterium eine Note von 1 bis 5 und begründe sie in einem Satz: <mark>{Anwendungsfall}</mark></blockquote></div></div><div data-view="setup" hidden><div class="pv"><div class="in"><svg class="ico"><use href="#i-clock"/></svg><b>Einrichtung in etwa 2 Minuten</b></div><div class="steps"><div class="st"><span>1</span>Paket öffnen</div><div class="st"><span>2</span>Platzhalter füllen</div><div class="st"><span>3</span>Ergebnis prüfen</div></div></div></div><div data-view="rights" hidden><div class="pv"><div class="in"><svg class="ico"><use href="#i-shield"/></svg><b>Berechtigungen von Prompt-Paket KI-Manager</b></div><ul><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Liest:</b> nur Daten, die du übergibst</span></li><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Schreibt:</b> nur in eigene Ausgabedateien</span></li><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Sendet nach außen:</b> nie</span></li><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Speichert:</b> nichts nach Abschluss</span></li></ul></div></div></div>
         <div class="thumbs" role="group" aria-label="Ansichten"><button data-gview="out" aria-pressed="true">Beispiel-Prompt</button><button data-gview="setup" aria-pressed="false">Einrichtung</button><button data-gview="rights" aria-pressed="false">Berechtigungen</button></div></div>
     </div>
     <aside class="buybox" aria-label="Kaufen">
-      <div class="price">14,00 €</div>
-      <div class="note">einmalig pro Platz, inkl. 19 % MwSt.</div>
+      <div class="price" data-db="price">14,00 €</div>
+      <div class="note" data-db="pricenote">einmalig pro Platz, inkl. 19 % MwSt.</div>
       <h3>Anzahl Plätze</h3>
       <div class="seats" role="group" aria-label="Anzahl Plätze"><button data-seat="1" aria-pressed="true">1</button><button data-seat="2" aria-pressed="false">2</button><button data-seat="3" aria-pressed="false">3</button><button data-seat="5" aria-pressed="false">5</button><button data-seat="10" aria-pressed="false">10</button></div>
       <div class="total"><span>Gesamt für <span id="seatN">1</span> <span id="seatW">Platz</span></span><b class="price" id="seatTot">14,00 €</b></div>
@@ -36,15 +39,15 @@
   <div class="pbody">
     <div>
       <nav class="pnav" aria-label="Abschnitte"><a href="#ueberblick">Überblick</a><a href="#einrichtung">Einrichtung</a><a href="#rechte">Rechte und Datenschutz</a></nav>
-      <section class="psec" id="ueberblick"><h2>Überblick</h2><p>120 erprobte Prompts für Use-Case-Bewertung, Risikoanalyse, Schulungsplanung und Stakeholder-Kommunikation.</p><ul class="feat"><li>120 Prompts in 8 Kapiteln</li><li>Mit Beispielausgaben</li><li>Deutsch und Englisch</li></ul></section>
+      <section class="psec" id="ueberblick"><h2>Überblick</h2><p data-db="desc">120 erprobte Prompts für Use-Case-Bewertung, Risikoanalyse, Schulungsplanung und Stakeholder-Kommunikation.</p><ul class="feat"><li>120 Prompts in 8 Kapiteln</li><li>Mit Beispielausgaben</li><li>Deutsch und Englisch</li></ul></section>
       <section class="psec" id="einrichtung"><h2>Einrichtung in etwa 2 Minuten</h2><ol class="setup"><li><div><b>Paket öffnen</b><span>Prompts als Dokument und Textdatei.</span></div></li><li><div><b>Platzhalter füllen</b><span>Werte in geschweiften Klammern ersetzen.</span></div></li><li><div><b>Ergebnis prüfen</b><span>Gegenprüf-Prompt nutzen.</span></div></li></ol></section>
       <section class="psec" id="rechte" style="border:0"><h2>Rechte und Datenschutz</h2><p>Dieses Werkzeug arbeitet nur mit Daten, die du ihm ausdrücklich übergibst.</p>
         <div style="overflow-x:auto"><table class="perm"><thead><tr><th>Bereich</th><th>Was passiert</th></tr></thead><tbody><tr><td><b>Liest</b></td><td class="no">nur Daten, die du übergibst</td></tr><tr><td><b>Schreibt</b></td><td class="no">nur in eigene Ausgabedateien</td></tr><tr><td><b>Sendet nach außen</b></td><td class="no">nie</td></tr><tr><td><b>Speichert</b></td><td class="no">nichts nach Abschluss</td></tr></tbody></table></div></section>
     </div>
     <div class="side">
-      <div class="vendor"><div style="display:flex;gap:12px;align-items:center"><span class="app" style="background:var(--soft2);color:var(--ink);font-weight:800">AR</span><div><b>AIMN Redaktion</b><div class="by"><svg class="ico"><use href="#i-badge"/></svg> Anbieter</div></div></div><p>3 Werkzeuge im Store.</p><a class="btn" href="../index.html?q=AIMN%20Redaktion#katalog" style="width:100%">Alle von AIMN Redaktion</a></div>
+      <div class="vendor"><div style="display:flex;gap:12px;align-items:center"><span class="app" style="background:var(--soft2);color:var(--ink);font-weight:800" data-db="vendorini">AR</span><div><b data-db="vendor">AIMN Redaktion</b><div class="by"><svg class="ico"><use href="#i-badge"/></svg> Anbieter</div></div></div><p data-db="vendorcount">3 Werkzeuge im Store.</p><a class="btn" data-db="vendorlink" href="../index.html?q=AIMN%20Redaktion#katalog" style="width:100%">Alle von AIMN Redaktion</a></div>
       <h2>Technische Daten</h2>
-      <table class="facts"><tr><td>Art</td><td>Prompt-Paket</td></tr><tr><td>Einsatzbereich</td><td>Governance</td></tr><tr><td>Läuft mit</td><td>Browser</td></tr><tr><td>Preismodell</td><td>Einmalkauf</td></tr><tr><td>Zugriffsrechte</td><td>Niedrig</td></tr><tr><td>Anbieter</td><td>AIMN Redaktion</td></tr><tr><td>Sprache</td><td>Deutsch, Englisch</td></tr></table>
+      <table class="facts"><tr><td>Art</td><td data-db="f-type">Prompt-Paket</td></tr><tr><td>Einsatzbereich</td><td data-db="f-area">Governance</td></tr><tr><td>Läuft mit</td><td data-db="f-env">Browser</td></tr><tr><td>Preismodell</td><td data-db="f-model">Einmalkauf</td></tr><tr><td>Zugriffsrechte</td><td data-db="f-access">Niedrig</td></tr><tr><td>Anbieter</td><td data-db="f-vendor">AIMN Redaktion</td></tr><tr><td>Sprache</td><td data-db="f-lang">Deutsch, Englisch</td></tr></table>
     </div>
   </div>
   <p style="margin:8px 0 0"><a class="btn" href="../index.html#katalog">← Zur Produktübersicht</a></p>

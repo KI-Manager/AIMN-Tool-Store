@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://chggwbvdebziwftzsfcl.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Warenkorb · AIMN Tool Store (Demo)</title>
 <meta name="description" content="Dein Warenkorb im AIMN Demo-Shop: Mengen ändern, Gutschein einlösen und eine Demo-Bestellung simulieren. Es wird nichts bezahlt.">
 <meta name="color-scheme" content="light dark">
 <script src="js/theme-init.js"></script>
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-2.119.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
 <script src="js/app.js" defer></script>
 </head>
 <body data-base="">

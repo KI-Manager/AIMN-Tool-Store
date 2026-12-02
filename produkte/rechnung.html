@@ -3,28 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://chggwbvdebziwftzsfcl.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Rechnungseingang-Workflow · AIMN Tool Store</title>
 <meta name="description" content="Liest Rechnungen aus dem Postfach, prüft Pflichtangaben und legt sie zur Freigabe ab.">
 <meta name="color-scheme" content="light dark">
 <script src="../js/theme-init.js"></script>
 <link rel="icon" type="image/png" href="../img/favicon.png">
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/vendor/supabase-2.119.0.js" defer></script>
+<script src="../js/supabase-config.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
 <body data-base="../">
 <main id="start" data-bg>
 <div id="product" class="wrap" data-id="rechnung" data-price-cents="1200" data-model="abo">
-  <nav class="crumbs" aria-label="Brotkrumen"><a href="../index.html#katalog">Katalog</a><span>/</span><a href="../index.html?typ=flow#katalog">Workflows</a><span>/</span><span aria-current="page">Rechnungseingang-Workflow</span></nav>
+  <nav class="crumbs" aria-label="Brotkrumen"><a href="../index.html#katalog">Katalog</a><span>/</span><a data-db="typelink" href="../index.html?typ=flow#katalog">Workflows</a><span>/</span><span aria-current="page" data-db="name">Rechnungseingang-Workflow</span></nav>
   <div class="ptop">
     <div>
-      <div class="phead"><span class="app lg" style="background:#0b6f70" aria-hidden="true"><svg><use href="#t-flow"/></svg></span><div><h1 id="dTitle" tabindex="-1">Rechnungseingang-Workflow</h1><div class="by">von Zahlwerk<svg class="ico"><use href="#i-badge"/></svg> Anbieter · Workflow</div><div class="meta" style="margin-top:8px"><span class="acc mittel">Zugriff mittel</span></div></div></div>
+      <div class="phead"><span class="app lg" data-db="icon" style="background:#0b6f70" aria-hidden="true"><svg><use href="#t-flow"/></svg></span><div><h1 id="dTitle" tabindex="-1" data-db="name">Rechnungseingang-Workflow</h1><div class="by">von <span data-db="vendor">Zahlwerk</span><svg class="ico"><use href="#i-badge"/></svg> Anbieter · <span data-db="type1">Workflow</span></div><div class="meta" style="margin-top:8px"><span data-db="access" class="acc mittel">Zugriff mittel</span></div></div></div>
       <figure class="pimg"><img src="../img/produkt-rechnung.svg" width="240" height="150" alt="Symbolbild: Workflow „Rechnungseingang-Workflow“ (Illustration, kein Produktfoto)"><figcaption>Symbolbild, kein Produktfoto</figcaption></figure>
       <div class="gal"><div class="main" id="gmain"><div data-view="out"><div class="pv"><div class="in">Ablauf <b>4 Schritte, automatisch</b></div><div class="steps"><div class="st"><span>1</span>Rechnung kommt im Postfach an</div><div class="st"><span>2</span>Pflichtangaben prüfen</div><div class="st"><span>3</span>Nach Lieferant ablegen</div><div class="st"><span>4</span>Zur Freigabe vorlegen</div></div></div></div><div data-view="setup" hidden><div class="pv"><div class="in"><svg class="ico"><use href="#i-clock"/></svg><b>Einrichtung in etwa 20 Minuten</b></div><div class="steps"><div class="st"><span>1</span>Vorlage importieren</div><div class="st"><span>2</span>Schritte anpassen</div><div class="st"><span>3</span>Aktivieren</div></div></div></div><div data-view="rights" hidden><div class="pv"><div class="in"><svg class="ico"><use href="#i-shield"/></svg><b>Berechtigungen von Rechnungseingang-Workflow</b></div><ul><li><i style="background:currentColor" class="mid"></i><span><b style="color:var(--ink)">Liest:</b> Postfach, Dokumente oder Tickets nach Freigabe</span></li><li><i style="background:currentColor" class="mid"></i><span><b style="color:var(--ink)">Schreibt:</b> Entwürfe, keine endgültigen Aktionen</span></li><li><i style="background:currentColor" class="mid"></i><span><b style="color:var(--ink)">Sendet nach außen:</b> nur nach deiner Bestätigung</span></li><li><i style="background:currentColor" class="mid"></i><span><b style="color:var(--ink)">Speichert:</b> Verlauf 30 Tage</span></li></ul></div></div></div>
         <div class="thumbs" role="group" aria-label="Ansichten"><button data-gview="out" aria-pressed="true">Ablauf</button><button data-gview="setup" aria-pressed="false">Einrichtung</button><button data-gview="rights" aria-pressed="false">Berechtigungen</button></div></div>
     </div>
     <aside class="buybox" aria-label="Kaufen">
-      <div class="price">12,00 € <small>/ Monat</small></div>
-      <div class="note">pro Platz und Monat, monatlich kündbar</div>
+      <div class="price" data-db="price">12,00 € <small>/ Monat</small></div>
+      <div class="note" data-db="pricenote">pro Platz und Monat, monatlich kündbar</div>
       <h3>Anzahl Plätze</h3>
       <div class="seats" role="group" aria-label="Anzahl Plätze"><button data-seat="1" aria-pressed="true">1</button><button data-seat="2" aria-pressed="false">2</button><button data-seat="3" aria-pressed="false">3</button><button data-seat="5" aria-pressed="false">5</button><button data-seat="10" aria-pressed="false">10</button></div>
       <div class="total"><span>Gesamt für <span id="seatN">1</span> <span id="seatW">Platz</span></span><b class="price" id="seatTot">12,00 € / Monat</b></div>
@@ -36,15 +39,15 @@
   <div class="pbody">
     <div>
       <nav class="pnav" aria-label="Abschnitte"><a href="#ueberblick">Überblick</a><a href="#einrichtung">Einrichtung</a><a href="#rechte">Rechte und Datenschutz</a></nav>
-      <section class="psec" id="ueberblick"><h2>Überblick</h2><p>Liest Rechnungen aus dem Postfach, prüft Pflichtangaben und legt sie zur Freigabe ab.</p><ul class="feat"><li>Pflichtangaben-Prüfung</li><li>Ablage nach Lieferant</li><li>Nur Demo-Daten im Lieferumfang</li></ul></section>
+      <section class="psec" id="ueberblick"><h2>Überblick</h2><p data-db="desc">Liest Rechnungen aus dem Postfach, prüft Pflichtangaben und legt sie zur Freigabe ab.</p><ul class="feat"><li>Pflichtangaben-Prüfung</li><li>Ablage nach Lieferant</li><li>Nur Demo-Daten im Lieferumfang</li></ul></section>
       <section class="psec" id="einrichtung"><h2>Einrichtung in etwa 20 Minuten</h2><ol class="setup"><li><div><b>Vorlage importieren</b><span>Workflow in dein Automatisierungswerkzeug laden.</span></div></li><li><div><b>Schritte anpassen</b><span>Namen, Empfänger und Zeiten eintragen.</span></div></li><li><div><b>Aktivieren</b><span>Erst im Testmodus, dann für alle.</span></div></li></ol></section>
       <section class="psec" id="rechte" style="border:0"><h2>Rechte und Datenschutz</h2><p>Dieses Werkzeug liest Inhalte, handelt aber nur nach deiner Freigabe.</p>
         <div style="overflow-x:auto"><table class="perm"><thead><tr><th>Bereich</th><th>Was passiert</th></tr></thead><tbody><tr><td><b>Liest</b></td><td class="mid">Postfach, Dokumente oder Tickets nach Freigabe</td></tr><tr><td><b>Schreibt</b></td><td class="mid">Entwürfe, keine endgültigen Aktionen</td></tr><tr><td><b>Sendet nach außen</b></td><td class="mid">nur nach deiner Bestätigung</td></tr><tr><td><b>Speichert</b></td><td class="mid">Verlauf 30 Tage</td></tr></tbody></table></div></section>
     </div>
     <div class="side">
-      <div class="vendor"><div style="display:flex;gap:12px;align-items:center"><span class="app" style="background:var(--soft2);color:var(--ink);font-weight:800">Z</span><div><b>Zahlwerk</b><div class="by"><svg class="ico"><use href="#i-badge"/></svg> Anbieter</div></div></div><p>2 Werkzeuge im Store.</p><a class="btn" href="../index.html?q=Zahlwerk#katalog" style="width:100%">Alle von Zahlwerk</a></div>
+      <div class="vendor"><div style="display:flex;gap:12px;align-items:center"><span class="app" style="background:var(--soft2);color:var(--ink);font-weight:800" data-db="vendorini">Z</span><div><b data-db="vendor">Zahlwerk</b><div class="by"><svg class="ico"><use href="#i-badge"/></svg> Anbieter</div></div></div><p data-db="vendorcount">2 Werkzeuge im Store.</p><a class="btn" data-db="vendorlink" href="../index.html?q=Zahlwerk#katalog" style="width:100%">Alle von Zahlwerk</a></div>
       <h2>Technische Daten</h2>
-      <table class="facts"><tr><td>Art</td><td>Workflow</td></tr><tr><td>Einsatzbereich</td><td>Büro &amp; Produktivität</td></tr><tr><td>Läuft mit</td><td>No-Code, Python</td></tr><tr><td>Preismodell</td><td>Abo (monatlich)</td></tr><tr><td>Zugriffsrechte</td><td>Mittel</td></tr><tr><td>Anbieter</td><td>Zahlwerk</td></tr><tr><td>Sprache</td><td>Deutsch</td></tr></table>
+      <table class="facts"><tr><td>Art</td><td data-db="f-type">Workflow</td></tr><tr><td>Einsatzbereich</td><td data-db="f-area">Büro &amp; Produktivität</td></tr><tr><td>Läuft mit</td><td data-db="f-env">No-Code, Python</td></tr><tr><td>Preismodell</td><td data-db="f-model">Abo (monatlich)</td></tr><tr><td>Zugriffsrechte</td><td data-db="f-access">Mittel</td></tr><tr><td>Anbieter</td><td data-db="f-vendor">Zahlwerk</td></tr><tr><td>Sprache</td><td data-db="f-lang">Deutsch</td></tr></table>
     </div>
   </div>
   <p style="margin:8px 0 0"><a class="btn" href="../index.html#katalog">← Zur Produktübersicht</a></p>

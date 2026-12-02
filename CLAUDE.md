@@ -2,10 +2,12 @@
 
 ## Projekt
 - Moderner, professioneller, benutzerfreundlicher Demo-Shop mit HTML, CSS und JavaScript.
-- Struktur: `index.html` (Startseite, nur HTML), `warenkorb.html` (eigenständige Warenkorbseite; nutzt dieselbe Funktion `renderCart()` wie das Warenkorb-Fenster, nie doppelt entwickeln), `produkte/<id>.html` (eine echte Seite je Produkt), `css/style.css`, `js/app.js`, `js/theme-init.js` (Hell-/Dunkelmodus, läuft vor dem Rendern), `fonts/` (lokale Schriften), `img/` (Logo, Favicon, Produktbilder).
+- Struktur: `index.html` (Startseite, nur HTML), `warenkorb.html` (eigenständige Warenkorbseite; nutzt dieselbe Funktion `renderCart()` wie das Warenkorb-Fenster, nie doppelt entwickeln), `produkte/<id>.html` (eine echte Seite je Produkt), `css/style.css`, `js/app.js`, `js/theme-init.js` (Hell-/Dunkelmodus, läuft vor dem Rendern), `js/supabase-config.js` (Project URL und Publishable Key), `js/vendor/` (supabase-js, feste Version mit Lizenz und Prüfsumme in `js/vendor/README.md`), `supabase/` (SQL für Schema, Seed, Tests), `fonts/` (lokale Schriften), `img/` (Logo, Favicon, Produktbilder).
 - Alle Seiten nutzen dieselben Dateien `css/style.css` und `js/app.js`. Header, Navigation, Footer und Fenster (Warenkorb, Merkliste, Kasse) kommen aus `js/app.js` (Funktion `buildShell`) und sind deshalb auf jeder Seite gleich. Änderungen daran nur dort vornehmen.
 - Pfade sind relativ: Seiten in `produkte/` verwenden `../css/…`, `../js/…`, `../img/…`, `../index.html`. Auf jeder Seite steht `data-base` am `<body>` ("" auf der Startseite, "../" in `produkte/`).
-- Neue Produkte: Eintrag im Katalog `P` in `js/app.js` (Preise, Texte, Filterdaten) **und** eine Seite `produkte/<id>.html` mit denselben Daten im HTML sowie ein Bild `img/produkt-<id>.svg`. Die Daten auf Seite und im Katalog müssen übereinstimmen.
+- Neue Produkte: Zeile in der Datenbanktabelle `products` (Supabase) **und** Eintrag im Katalog `ALL` in `js/app.js` (Rückfallwerte: Preise, Texte, Filterdaten) **und** eine Seite `produkte/<id>.html` mit denselben Daten im HTML (Felder mit `data-db="…"`) sowie ein Bild `img/produkt-<id>.svg`. Die Daten in Datenbank, Seite und Katalog müssen übereinstimmen. Produkte ohne eigene Seite werden nicht angezeigt.
+- Datenbank: Name, Preis, Kurztext und technische Daten kommen aus `products` (nur aktive, Reihenfolge `sort_order`), geladen von `loadCatalog()` in `js/app.js`. Die Werte in `app.js` und im HTML sind nur Rückfall; die Datenbank überschreibt sie. Inaktive Produkte verschwinden aus Katalog und Suche. Antwortet die Datenbank nicht, erscheint ein deutscher Hinweis, „In den Warenkorb“ und die Kasse sind gesperrt.
+- Werte aus der Datenbank werden geprüft und nur als Text eingesetzt (`textContent` oder `esc()`), nie als HTML.
 - Alle Schaltflächen und Funktionen müssen tatsächlich funktionieren.
 
 ## Inhalte und Daten
@@ -27,8 +29,9 @@
 
 ## Technik
 - Datenschutz, Sicherheit und responsive Darstellung (Computer, Tablet, Smartphone) beachten.
-- Keine externen Server oder CDNs. Schriften liegen lokal in `fonts/`.
-- API-Schlüssel und Passwörter nie in den Code, sondern in eine `.env`-Datei (die in `.gitignore` stehen muss).
+- Keine externen Server oder CDNs. Schriften liegen lokal in `fonts/`. Einzige Ausnahme ist die eigene Supabase-Datenbank (nur Datenabruf; ihre Adresse steht in der Content-Security-Policy jeder Seite unter `connect-src`). Bibliotheken wie supabase-js liegen lokal in `js/vendor/`, mit fester Version, Lizenzdatei und geprüfter Prüfsumme; vor jedem Download aus dem Internet nachfragen.
+- Jede Seite hat dieselbe Content-Security-Policy im `<head>` (Skripte nur aus eigenen Dateien). Ändert sich die Supabase-Adresse, sie auf allen Seiten und in `js/supabase-config.js` anpassen.
+- Schlüssel: Project URL und **Publishable Key** (`sb_publishable_…`) dürfen in die Website (`js/supabase-config.js`); sie sind öffentlich, die Rechte regeln Grants und Row Level Security. **Secret Key und Datenbank-Passwort nie**: nicht in die Website, nicht in eine `.env`, nicht ins Repository, nicht in den Chat. (GitHub Pages hat keinen Server, der eine `.env` lesen könnte.)
 
 ## Qualität
 - Code systematisch auf Fehler prüfen und Funktionen testen.

@@ -3,28 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://chggwbvdebziwftzsfcl.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Bundle: KI-Manager Starter · AIMN Tool Store</title>
 <meta name="description" content="KI-Richtlinie, Risiko-Register und Prompt-Paket KI-Manager zusammen zum Vorteilspreis.">
 <meta name="color-scheme" content="light dark">
 <script src="../js/theme-init.js"></script>
 <link rel="icon" type="image/png" href="../img/favicon.png">
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/vendor/supabase-2.119.0.js" defer></script>
+<script src="../js/supabase-config.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
 <body data-base="../">
 <main id="start" data-bg>
 <div id="product" class="wrap" data-id="starter" data-price-cents="9900" data-model="einmal">
-  <nav class="crumbs" aria-label="Brotkrumen"><a href="../index.html#katalog">Katalog</a><span>/</span><a href="../index.html?typ=bundle#katalog">Bundles</a><span>/</span><span aria-current="page">Bundle: KI-Manager Starter</span></nav>
+  <nav class="crumbs" aria-label="Brotkrumen"><a href="../index.html#katalog">Katalog</a><span>/</span><a data-db="typelink" href="../index.html?typ=bundle#katalog">Bundles</a><span>/</span><span aria-current="page" data-db="name">Bundle: KI-Manager Starter</span></nav>
   <div class="ptop">
     <div>
-      <div class="phead"><span class="app lg" style="background:#0e1f2c" aria-hidden="true"><svg><use href="#t-bundle"/></svg></span><div><h1 id="dTitle" tabindex="-1">Bundle: KI-Manager Starter</h1><div class="by">von AIMN Redaktion<svg class="ico"><use href="#i-badge"/></svg> Anbieter · Bundle</div><div class="meta" style="margin-top:8px"><span class="acc niedrig">Zugriff niedrig</span></div></div></div>
+      <div class="phead"><span class="app lg" data-db="icon" style="background:#0e1f2c" aria-hidden="true"><svg><use href="#t-bundle"/></svg></span><div><h1 id="dTitle" tabindex="-1" data-db="name">Bundle: KI-Manager Starter</h1><div class="by">von <span data-db="vendor">AIMN Redaktion</span><svg class="ico"><use href="#i-badge"/></svg> Anbieter · <span data-db="type1">Bundle</span></div><div class="meta" style="margin-top:8px"><span data-db="access" class="acc niedrig">Zugriff niedrig</span></div></div></div>
       <figure class="pimg"><img src="../img/produkt-starter.svg" width="240" height="150" alt="Symbolbild: Bundle „Bundle: KI-Manager Starter“ (Illustration, kein Produktfoto)"><figcaption>Symbolbild, kein Produktfoto</figcaption></figure>
       <div class="gal"><div class="main" id="gmain"><div data-view="out"><div class="pv"><div class="in">Enthält <b>3 Werkzeuge</b></div><div class="bun"><div><span class="app sm" style="background:#0e1f2c" aria-hidden="true"><svg><use href="#t-kit"/></svg></span><span>KI-Richtlinie Vorlage</span></div><div><span class="app sm" style="background:#0e1f2c" aria-hidden="true"><svg><use href="#t-kit"/></svg></span><span>Risiko-Register für KI-Projekte</span></div><div><span class="app sm" style="background:#0e1f2c" aria-hidden="true"><svg><use href="#t-prompt"/></svg></span><span>Prompt-Paket KI-Manager</span></div></div><span class="save">Du sparst 19,00 € gegenüber dem Einzelkauf</span></div></div><div data-view="setup" hidden><div class="pv"><div class="in"><svg class="ico"><use href="#i-clock"/></svg><b>Einrichtung in etwa 45 Minuten</b></div><div class="steps"><div class="st"><span>1</span>Alles freischalten</div><div class="st"><span>2</span>Einführungsplan öffnen</div><div class="st"><span>3</span>Schrittweise starten</div></div></div></div><div data-view="rights" hidden><div class="pv"><div class="in"><svg class="ico"><use href="#i-shield"/></svg><b>Berechtigungen von Bundle: KI-Manager Starter</b></div><ul><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Liest:</b> nur Daten, die du übergibst</span></li><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Schreibt:</b> nur in eigene Ausgabedateien</span></li><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Sendet nach außen:</b> nie</span></li><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Speichert:</b> nichts nach Abschluss</span></li></ul></div></div></div>
         <div class="thumbs" role="group" aria-label="Ansichten"><button data-gview="out" aria-pressed="true">Inhalt</button><button data-gview="setup" aria-pressed="false">Einrichtung</button><button data-gview="rights" aria-pressed="false">Berechtigungen</button></div></div>
     </div>
     <aside class="buybox" aria-label="Kaufen">
-      <div class="price">99,00 €</div>
-      <div class="note">einmalig pro Platz, inkl. 19 % MwSt. · <b style="color:var(--mintT)">19,00 € gespart</b></div>
+      <div class="price" data-db="price">99,00 €</div>
+      <div class="note" data-db="pricenote">einmalig pro Platz, inkl. 19 % MwSt. · <b style="color:var(--mintT)">19,00 € gespart</b></div>
       <h3>Anzahl Plätze</h3>
       <div class="seats" role="group" aria-label="Anzahl Plätze"><button data-seat="1" aria-pressed="true">1</button><button data-seat="2" aria-pressed="false">2</button><button data-seat="3" aria-pressed="false">3</button><button data-seat="5" aria-pressed="false">5</button><button data-seat="10" aria-pressed="false">10</button></div>
       <div class="total"><span>Gesamt für <span id="seatN">1</span> <span id="seatW">Platz</span></span><b class="price" id="seatTot">99,00 €</b></div>
@@ -36,15 +39,15 @@
   <div class="pbody">
     <div>
       <nav class="pnav" aria-label="Abschnitte"><a href="#ueberblick">Überblick</a><a href="#einrichtung">Einrichtung</a><a href="#rechte">Rechte und Datenschutz</a></nav>
-      <section class="psec" id="ueberblick"><h2>Überblick</h2><p>KI-Richtlinie, Risiko-Register und Prompt-Paket KI-Manager zusammen zum Vorteilspreis.</p><ul class="feat"><li>Enthält 3 Produkte</li><li>Sparen gegenüber Einzelkauf</li><li>Einführungsfahrplan für 90 Tage</li></ul><h3 style="margin:18px 0 8px;font-size:17px">Enthaltene Werkzeuge</h3><ul class="feat"><li><a href="../produkte/policy.html">KI-Richtlinie Vorlage</a></li><li><a href="../produkte/risk.html">Risiko-Register für KI-Projekte</a></li><li><a href="../produkte/pmanager.html">Prompt-Paket KI-Manager</a></li></ul></section>
+      <section class="psec" id="ueberblick"><h2>Überblick</h2><p data-db="desc">KI-Richtlinie, Risiko-Register und Prompt-Paket KI-Manager zusammen zum Vorteilspreis.</p><ul class="feat"><li>Enthält 3 Produkte</li><li>Sparen gegenüber Einzelkauf</li><li>Einführungsfahrplan für 90 Tage</li></ul><h3 style="margin:18px 0 8px;font-size:17px">Enthaltene Werkzeuge</h3><ul class="feat"><li><a href="../produkte/policy.html">KI-Richtlinie Vorlage</a></li><li><a href="../produkte/risk.html">Risiko-Register für KI-Projekte</a></li><li><a href="../produkte/pmanager.html">Prompt-Paket KI-Manager</a></li></ul></section>
       <section class="psec" id="einrichtung"><h2>Einrichtung in etwa 45 Minuten</h2><ol class="setup"><li><div><b>Alles freischalten</b><span>Alle drei Werkzeuge erscheinen in deinem Konto.</span></div></li><li><div><b>Einführungsplan öffnen</b><span>Reihenfolge und Zuständigkeiten festlegen.</span></div></li><li><div><b>Schrittweise starten</b><span>Ein Werkzeug pro Woche einführen.</span></div></li></ol></section>
       <section class="psec" id="rechte" style="border:0"><h2>Rechte und Datenschutz</h2><p>Dieses Werkzeug arbeitet nur mit Daten, die du ihm ausdrücklich übergibst.</p>
         <div style="overflow-x:auto"><table class="perm"><thead><tr><th>Bereich</th><th>Was passiert</th></tr></thead><tbody><tr><td><b>Liest</b></td><td class="no">nur Daten, die du übergibst</td></tr><tr><td><b>Schreibt</b></td><td class="no">nur in eigene Ausgabedateien</td></tr><tr><td><b>Sendet nach außen</b></td><td class="no">nie</td></tr><tr><td><b>Speichert</b></td><td class="no">nichts nach Abschluss</td></tr></tbody></table></div></section>
     </div>
     <div class="side">
-      <div class="vendor"><div style="display:flex;gap:12px;align-items:center"><span class="app" style="background:var(--soft2);color:var(--ink);font-weight:800">AR</span><div><b>AIMN Redaktion</b><div class="by"><svg class="ico"><use href="#i-badge"/></svg> Anbieter</div></div></div><p>3 Werkzeuge im Store.</p><a class="btn" href="../index.html?q=AIMN%20Redaktion#katalog" style="width:100%">Alle von AIMN Redaktion</a></div>
+      <div class="vendor"><div style="display:flex;gap:12px;align-items:center"><span class="app" style="background:var(--soft2);color:var(--ink);font-weight:800" data-db="vendorini">AR</span><div><b data-db="vendor">AIMN Redaktion</b><div class="by"><svg class="ico"><use href="#i-badge"/></svg> Anbieter</div></div></div><p data-db="vendorcount">3 Werkzeuge im Store.</p><a class="btn" data-db="vendorlink" href="../index.html?q=AIMN%20Redaktion#katalog" style="width:100%">Alle von AIMN Redaktion</a></div>
       <h2>Technische Daten</h2>
-      <table class="facts"><tr><td>Art</td><td>Bundle</td></tr><tr><td>Einsatzbereich</td><td>Governance</td></tr><tr><td>Läuft mit</td><td>Browser, No-Code</td></tr><tr><td>Preismodell</td><td>Einmalkauf</td></tr><tr><td>Zugriffsrechte</td><td>Niedrig</td></tr><tr><td>Anbieter</td><td>AIMN Redaktion</td></tr><tr><td>Sprache</td><td>Deutsch</td></tr></table>
+      <table class="facts"><tr><td>Art</td><td data-db="f-type">Bundle</td></tr><tr><td>Einsatzbereich</td><td data-db="f-area">Governance</td></tr><tr><td>Läuft mit</td><td data-db="f-env">Browser, No-Code</td></tr><tr><td>Preismodell</td><td data-db="f-model">Einmalkauf</td></tr><tr><td>Zugriffsrechte</td><td data-db="f-access">Niedrig</td></tr><tr><td>Anbieter</td><td data-db="f-vendor">AIMN Redaktion</td></tr><tr><td>Sprache</td><td data-db="f-lang">Deutsch</td></tr></table>
     </div>
   </div>
   <p style="margin:8px 0 0"><a class="btn" href="../index.html#katalog">← Zur Produktübersicht</a></p>

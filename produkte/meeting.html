@@ -3,28 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://chggwbvdebziwftzsfcl.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Meeting-Protokoll-Agent · AIMN Tool Store</title>
 <meta name="description" content="Macht aus einem Besprechungstranskript strukturierte Notizen, Entscheidungen und Aufgaben mit Verantwortlichen.">
 <meta name="color-scheme" content="light dark">
 <script src="../js/theme-init.js"></script>
 <link rel="icon" type="image/png" href="../img/favicon.png">
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/vendor/supabase-2.119.0.js" defer></script>
+<script src="../js/supabase-config.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
 <body data-base="../">
 <main id="start" data-bg>
 <div id="product" class="wrap" data-id="meeting" data-price-cents="0" data-model="frei">
-  <nav class="crumbs" aria-label="Brotkrumen"><a href="../index.html#katalog">Katalog</a><span>/</span><a href="../index.html?typ=agent#katalog">KI-Agenten</a><span>/</span><span aria-current="page">Meeting-Protokoll-Agent</span></nav>
+  <nav class="crumbs" aria-label="Brotkrumen"><a href="../index.html#katalog">Katalog</a><span>/</span><a data-db="typelink" href="../index.html?typ=agent#katalog">KI-Agenten</a><span>/</span><span aria-current="page" data-db="name">Meeting-Protokoll-Agent</span></nav>
   <div class="ptop">
     <div>
-      <div class="phead"><span class="app lg" style="background:#0b6f70" aria-hidden="true"><svg><use href="#t-agent"/></svg></span><div><h1 id="dTitle" tabindex="-1">Meeting-Protokoll-Agent</h1><div class="by">von Nordlicht Labs<svg class="ico"><use href="#i-badge"/></svg> Anbieter · KI-Agent</div><div class="meta" style="margin-top:8px"><span class="acc mittel">Zugriff mittel</span></div></div></div>
+      <div class="phead"><span class="app lg" data-db="icon" style="background:#0b6f70" aria-hidden="true"><svg><use href="#t-agent"/></svg></span><div><h1 id="dTitle" tabindex="-1" data-db="name">Meeting-Protokoll-Agent</h1><div class="by">von <span data-db="vendor">Nordlicht Labs</span><svg class="ico"><use href="#i-badge"/></svg> Anbieter · <span data-db="type1">KI-Agent</span></div><div class="meta" style="margin-top:8px"><span data-db="access" class="acc mittel">Zugriff mittel</span></div></div></div>
       <figure class="pimg"><img src="../img/produkt-meeting.svg" width="240" height="150" alt="Symbolbild: KI-Agent „Meeting-Protokoll-Agent“ (Illustration, kein Produktfoto)"><figcaption>Symbolbild, kein Produktfoto</figcaption></figure>
       <div class="gal"><div class="main" id="gmain"><div data-view="out"><div class="pv"><div class="in">Eingabe <b>Transkript Jour fixe, 42 Min.</b></div><ul><li><i></i><span>Entscheidung: Pilot startet am 3. Februar</span></li><li><i></i><span>Aufgabe: Datenschutz-Check, J. Weber, bis 20.01.</span></li><li><i></i><span>Offen: Budget für Schulungen klären</span></li></ul></div></div><div data-view="setup" hidden><div class="pv"><div class="in"><svg class="ico"><use href="#i-clock"/></svg><b>Einrichtung in etwa 15 Minuten</b></div><div class="steps"><div class="st"><span>1</span>Zugang anlegen</div><div class="st"><span>2</span>Quellen verbinden</div><div class="st"><span>3</span>Probelauf</div></div></div></div><div data-view="rights" hidden><div class="pv"><div class="in"><svg class="ico"><use href="#i-shield"/></svg><b>Berechtigungen von Meeting-Protokoll-Agent</b></div><ul><li><i style="background:currentColor" class="mid"></i><span><b style="color:var(--ink)">Liest:</b> Postfach, Dokumente oder Tickets nach Freigabe</span></li><li><i style="background:currentColor" class="mid"></i><span><b style="color:var(--ink)">Schreibt:</b> Entwürfe, keine endgültigen Aktionen</span></li><li><i style="background:currentColor" class="mid"></i><span><b style="color:var(--ink)">Sendet nach außen:</b> nur nach deiner Bestätigung</span></li><li><i style="background:currentColor" class="mid"></i><span><b style="color:var(--ink)">Speichert:</b> Verlauf 30 Tage</span></li></ul></div></div></div>
         <div class="thumbs" role="group" aria-label="Ansichten"><button data-gview="out" aria-pressed="true">Beispielergebnis</button><button data-gview="setup" aria-pressed="false">Einrichtung</button><button data-gview="rights" aria-pressed="false">Berechtigungen</button></div></div>
     </div>
     <aside class="buybox" aria-label="Kaufen">
-      <div class="price">Kostenlos</div>
-      <div class="note">Keine Kosten, keine Zahlungsdaten nötig</div>
+      <div class="price" data-db="price">Kostenlos</div>
+      <div class="note" data-db="pricenote">Keine Kosten, keine Zahlungsdaten nötig</div>
       <h3>Anzahl Plätze</h3>
       <div class="seats" role="group" aria-label="Anzahl Plätze"><button data-seat="1" aria-pressed="true">1</button><button data-seat="2" aria-pressed="false">2</button><button data-seat="3" aria-pressed="false">3</button><button data-seat="5" aria-pressed="false">5</button><button data-seat="10" aria-pressed="false">10</button></div>
       <div class="total"><span>Gesamt für <span id="seatN">1</span> <span id="seatW">Platz</span></span><b class="price" id="seatTot">0,00 €</b></div>
@@ -36,15 +39,15 @@
   <div class="pbody">
     <div>
       <nav class="pnav" aria-label="Abschnitte"><a href="#ueberblick">Überblick</a><a href="#einrichtung">Einrichtung</a><a href="#rechte">Rechte und Datenschutz</a></nav>
-      <section class="psec" id="ueberblick"><h2>Überblick</h2><p>Macht aus einem Besprechungstranskript strukturierte Notizen, Entscheidungen und Aufgaben mit Verantwortlichen.</p><ul class="feat"><li>Erkennt Entscheidungen und offene Punkte</li><li>Aufgaben mit Fälligkeit und Person</li><li>Export als Markdown und Tabelle</li></ul></section>
+      <section class="psec" id="ueberblick"><h2>Überblick</h2><p data-db="desc">Macht aus einem Besprechungstranskript strukturierte Notizen, Entscheidungen und Aufgaben mit Verantwortlichen.</p><ul class="feat"><li>Erkennt Entscheidungen und offene Punkte</li><li>Aufgaben mit Fälligkeit und Person</li><li>Export als Markdown und Tabelle</li></ul></section>
       <section class="psec" id="einrichtung"><h2>Einrichtung in etwa 15 Minuten</h2><ol class="setup"><li><div><b>Zugang anlegen</b><span>Im Werkzeug ein Konto mit Testdaten anlegen.</span></div></li><li><div><b>Quellen verbinden</b><span>Nur die Quellen freigeben, die das Werkzeug wirklich braucht.</span></div></li><li><div><b>Probelauf</b><span>Mit einem Beispiel prüfen und Ergebnis freigeben.</span></div></li></ol></section>
       <section class="psec" id="rechte" style="border:0"><h2>Rechte und Datenschutz</h2><p>Dieses Werkzeug liest Inhalte, handelt aber nur nach deiner Freigabe.</p>
         <div style="overflow-x:auto"><table class="perm"><thead><tr><th>Bereich</th><th>Was passiert</th></tr></thead><tbody><tr><td><b>Liest</b></td><td class="mid">Postfach, Dokumente oder Tickets nach Freigabe</td></tr><tr><td><b>Schreibt</b></td><td class="mid">Entwürfe, keine endgültigen Aktionen</td></tr><tr><td><b>Sendet nach außen</b></td><td class="mid">nur nach deiner Bestätigung</td></tr><tr><td><b>Speichert</b></td><td class="mid">Verlauf 30 Tage</td></tr></tbody></table></div></section>
     </div>
     <div class="side">
-      <div class="vendor"><div style="display:flex;gap:12px;align-items:center"><span class="app" style="background:var(--soft2);color:var(--ink);font-weight:800">NL</span><div><b>Nordlicht Labs</b><div class="by"><svg class="ico"><use href="#i-badge"/></svg> Anbieter</div></div></div><p>1 Werkzeug im Store.</p><a class="btn" href="../index.html?q=Nordlicht%20Labs#katalog" style="width:100%">Alle von Nordlicht Labs</a></div>
+      <div class="vendor"><div style="display:flex;gap:12px;align-items:center"><span class="app" style="background:var(--soft2);color:var(--ink);font-weight:800" data-db="vendorini">NL</span><div><b data-db="vendor">Nordlicht Labs</b><div class="by"><svg class="ico"><use href="#i-badge"/></svg> Anbieter</div></div></div><p data-db="vendorcount">1 Werkzeug im Store.</p><a class="btn" data-db="vendorlink" href="../index.html?q=Nordlicht%20Labs#katalog" style="width:100%">Alle von Nordlicht Labs</a></div>
       <h2>Technische Daten</h2>
-      <table class="facts"><tr><td>Art</td><td>KI-Agent</td></tr><tr><td>Einsatzbereich</td><td>Büro &amp; Produktivität</td></tr><tr><td>Läuft mit</td><td>Browser, Python</td></tr><tr><td>Preismodell</td><td>Kostenlos</td></tr><tr><td>Zugriffsrechte</td><td>Mittel</td></tr><tr><td>Anbieter</td><td>Nordlicht Labs</td></tr><tr><td>Sprache</td><td>Deutsch</td></tr></table>
+      <table class="facts"><tr><td>Art</td><td data-db="f-type">KI-Agent</td></tr><tr><td>Einsatzbereich</td><td data-db="f-area">Büro &amp; Produktivität</td></tr><tr><td>Läuft mit</td><td data-db="f-env">Browser, Python</td></tr><tr><td>Preismodell</td><td data-db="f-model">Kostenlos</td></tr><tr><td>Zugriffsrechte</td><td data-db="f-access">Mittel</td></tr><tr><td>Anbieter</td><td data-db="f-vendor">Nordlicht Labs</td></tr><tr><td>Sprache</td><td data-db="f-lang">Deutsch</td></tr></table>
     </div>
   </div>
   <p style="margin:8px 0 0"><a class="btn" href="../index.html#katalog">← Zur Produktübersicht</a></p>

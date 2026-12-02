@@ -3,28 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://chggwbvdebziwftzsfcl.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Kampagnen-Analyst · AIMN Tool Store</title>
 <meta name="description" content="Wertet Kampagnenzahlen aus und schlägt Änderungen an Budget und Geboten vor.">
 <meta name="color-scheme" content="light dark">
 <script src="../js/theme-init.js"></script>
 <link rel="icon" type="image/png" href="../img/favicon.png">
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/vendor/supabase-2.119.0.js" defer></script>
+<script src="../js/supabase-config.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
 <body data-base="../">
 <main id="start" data-bg>
 <div id="product" class="wrap" data-id="ads" data-price-cents="1500" data-model="abo">
-  <nav class="crumbs" aria-label="Brotkrumen"><a href="../index.html#katalog">Katalog</a><span>/</span><a href="../index.html?typ=agent#katalog">KI-Agenten</a><span>/</span><span aria-current="page">Kampagnen-Analyst</span></nav>
+  <nav class="crumbs" aria-label="Brotkrumen"><a href="../index.html#katalog">Katalog</a><span>/</span><a data-db="typelink" href="../index.html?typ=agent#katalog">KI-Agenten</a><span>/</span><span aria-current="page" data-db="name">Kampagnen-Analyst</span></nav>
   <div class="ptop">
     <div>
-      <div class="phead"><span class="app lg" style="background:#c2571a" aria-hidden="true"><svg><use href="#t-agent"/></svg></span><div><h1 id="dTitle" tabindex="-1">Kampagnen-Analyst</h1><div class="by">von Rankwerk<svg class="ico"><use href="#i-badge"/></svg> Anbieter · KI-Agent</div><div class="meta" style="margin-top:8px"><span class="acc niedrig">Zugriff niedrig</span></div></div></div>
+      <div class="phead"><span class="app lg" data-db="icon" style="background:#c2571a" aria-hidden="true"><svg><use href="#t-agent"/></svg></span><div><h1 id="dTitle" tabindex="-1" data-db="name">Kampagnen-Analyst</h1><div class="by">von <span data-db="vendor">Rankwerk</span><svg class="ico"><use href="#i-badge"/></svg> Anbieter · <span data-db="type1">KI-Agent</span></div><div class="meta" style="margin-top:8px"><span data-db="access" class="acc niedrig">Zugriff niedrig</span></div></div></div>
       <figure class="pimg"><img src="../img/produkt-ads.svg" width="240" height="150" alt="Symbolbild: KI-Agent „Kampagnen-Analyst“ (Illustration, kein Produktfoto)"><figcaption>Symbolbild, kein Produktfoto</figcaption></figure>
       <div class="gal"><div class="main" id="gmain"><div data-view="out"><div class="pv"><div class="in">Eingabe <b>6 Kampagnen, Kalenderwoche 47</b></div><ul><li><i></i><span>Budget von »Messe« zu »Webinar« verschieben</span></li><li><i></i><span>Gebot für »KI Schulung« senken</span></li><li><i></i><span>Anzeige B pausieren, Klickrate 0,4 %</span></li></ul></div></div><div data-view="setup" hidden><div class="pv"><div class="in"><svg class="ico"><use href="#i-clock"/></svg><b>Einrichtung in etwa 15 Minuten</b></div><div class="steps"><div class="st"><span>1</span>Zugang anlegen</div><div class="st"><span>2</span>Quellen verbinden</div><div class="st"><span>3</span>Probelauf</div></div></div></div><div data-view="rights" hidden><div class="pv"><div class="in"><svg class="ico"><use href="#i-shield"/></svg><b>Berechtigungen von Kampagnen-Analyst</b></div><ul><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Liest:</b> nur Daten, die du übergibst</span></li><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Schreibt:</b> nur in eigene Ausgabedateien</span></li><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Sendet nach außen:</b> nie</span></li><li><i style="background:currentColor" class="no"></i><span><b style="color:var(--ink)">Speichert:</b> nichts nach Abschluss</span></li></ul></div></div></div>
         <div class="thumbs" role="group" aria-label="Ansichten"><button data-gview="out" aria-pressed="true">Beispielergebnis</button><button data-gview="setup" aria-pressed="false">Einrichtung</button><button data-gview="rights" aria-pressed="false">Berechtigungen</button></div></div>
     </div>
     <aside class="buybox" aria-label="Kaufen">
-      <div class="price">15,00 € <small>/ Monat</small></div>
-      <div class="note">pro Platz und Monat, monatlich kündbar</div>
+      <div class="price" data-db="price">15,00 € <small>/ Monat</small></div>
+      <div class="note" data-db="pricenote">pro Platz und Monat, monatlich kündbar</div>
       <h3>Anzahl Plätze</h3>
       <div class="seats" role="group" aria-label="Anzahl Plätze"><button data-seat="1" aria-pressed="true">1</button><button data-seat="2" aria-pressed="false">2</button><button data-seat="3" aria-pressed="false">3</button><button data-seat="5" aria-pressed="false">5</button><button data-seat="10" aria-pressed="false">10</button></div>
       <div class="total"><span>Gesamt für <span id="seatN">1</span> <span id="seatW">Platz</span></span><b class="price" id="seatTot">15,00 € / Monat</b></div>
@@ -36,15 +39,15 @@
   <div class="pbody">
     <div>
       <nav class="pnav" aria-label="Abschnitte"><a href="#ueberblick">Überblick</a><a href="#einrichtung">Einrichtung</a><a href="#rechte">Rechte und Datenschutz</a></nav>
-      <section class="psec" id="ueberblick"><h2>Überblick</h2><p>Wertet Kampagnenzahlen aus und schlägt Änderungen an Budget und Geboten vor.</p><ul class="feat"><li>Nur Lesezugriff auf Berichte</li><li>Vorschläge mit erwarteter Wirkung</li><li>Wöchentlicher Überblick</li></ul></section>
+      <section class="psec" id="ueberblick"><h2>Überblick</h2><p data-db="desc">Wertet Kampagnenzahlen aus und schlägt Änderungen an Budget und Geboten vor.</p><ul class="feat"><li>Nur Lesezugriff auf Berichte</li><li>Vorschläge mit erwarteter Wirkung</li><li>Wöchentlicher Überblick</li></ul></section>
       <section class="psec" id="einrichtung"><h2>Einrichtung in etwa 15 Minuten</h2><ol class="setup"><li><div><b>Zugang anlegen</b><span>Im Werkzeug ein Konto mit Testdaten anlegen.</span></div></li><li><div><b>Quellen verbinden</b><span>Keine Verbindung nötig, du übergibst Daten direkt.</span></div></li><li><div><b>Probelauf</b><span>Mit einem Beispiel prüfen und Ergebnis freigeben.</span></div></li></ol></section>
       <section class="psec" id="rechte" style="border:0"><h2>Rechte und Datenschutz</h2><p>Dieses Werkzeug arbeitet nur mit Daten, die du ihm ausdrücklich übergibst.</p>
         <div style="overflow-x:auto"><table class="perm"><thead><tr><th>Bereich</th><th>Was passiert</th></tr></thead><tbody><tr><td><b>Liest</b></td><td class="no">nur Daten, die du übergibst</td></tr><tr><td><b>Schreibt</b></td><td class="no">nur in eigene Ausgabedateien</td></tr><tr><td><b>Sendet nach außen</b></td><td class="no">nie</td></tr><tr><td><b>Speichert</b></td><td class="no">nichts nach Abschluss</td></tr></tbody></table></div></section>
     </div>
     <div class="side">
-      <div class="vendor"><div style="display:flex;gap:12px;align-items:center"><span class="app" style="background:var(--soft2);color:var(--ink);font-weight:800">R</span><div><b>Rankwerk</b><div class="by"><svg class="ico"><use href="#i-badge"/></svg> Anbieter</div></div></div><p>4 Werkzeuge im Store.</p><a class="btn" href="../index.html?q=Rankwerk#katalog" style="width:100%">Alle von Rankwerk</a></div>
+      <div class="vendor"><div style="display:flex;gap:12px;align-items:center"><span class="app" style="background:var(--soft2);color:var(--ink);font-weight:800" data-db="vendorini">R</span><div><b data-db="vendor">Rankwerk</b><div class="by"><svg class="ico"><use href="#i-badge"/></svg> Anbieter</div></div></div><p data-db="vendorcount">4 Werkzeuge im Store.</p><a class="btn" data-db="vendorlink" href="../index.html?q=Rankwerk#katalog" style="width:100%">Alle von Rankwerk</a></div>
       <h2>Technische Daten</h2>
-      <table class="facts"><tr><td>Art</td><td>KI-Agent</td></tr><tr><td>Einsatzbereich</td><td>Marketing</td></tr><tr><td>Läuft mit</td><td>Browser, Python</td></tr><tr><td>Preismodell</td><td>Abo (monatlich)</td></tr><tr><td>Zugriffsrechte</td><td>Niedrig</td></tr><tr><td>Anbieter</td><td>Rankwerk</td></tr><tr><td>Sprache</td><td>Deutsch</td></tr></table>
+      <table class="facts"><tr><td>Art</td><td data-db="f-type">KI-Agent</td></tr><tr><td>Einsatzbereich</td><td data-db="f-area">Marketing</td></tr><tr><td>Läuft mit</td><td data-db="f-env">Browser, Python</td></tr><tr><td>Preismodell</td><td data-db="f-model">Abo (monatlich)</td></tr><tr><td>Zugriffsrechte</td><td data-db="f-access">Niedrig</td></tr><tr><td>Anbieter</td><td data-db="f-vendor">Rankwerk</td></tr><tr><td>Sprache</td><td data-db="f-lang">Deutsch</td></tr></table>
     </div>
   </div>
   <p style="margin:8px 0 0"><a class="btn" href="../index.html#katalog">← Zur Produktübersicht</a></p>
