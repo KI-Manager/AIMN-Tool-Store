@@ -1,6 +1,6 @@
 # Datenmodell AIMN Tool Store
 
-Version V3.1 · Stand: 02.12.2026 · Entwurf für die Datenbank (PostgreSQL / Supabase) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
+Version V3.2 · Stand: 02.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql` und `supabase/seed.sql`) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
 
 > **Regel:** Änderungen am Datenmodell kommen **zuerst in diese Datei**, danach erst in die Datenbank und in den Code (siehe `CLAUDE.md`).
 
@@ -32,7 +32,11 @@ erDiagram
     coupons |o--o{ orders : "wird eingelöst in"
     orders ||--|{ order_items : "enthält"
     products ||--o{ order_items : "wird verkauft als"
+    auth_users ||--|| profiles : "hat Profil"
 
+    auth_users {
+        uuid id PK
+    }
     vendors {
         text id PK
         text name
@@ -132,7 +136,9 @@ erDiagram
 | orders – order_items | Eine Bestellung hat eine oder viele Positionen. | Jede Position gehört zu genau einer Bestellung. |
 | products – order_items | Ein Produkt steckt in keiner oder vielen Positionen. | Jede Position nennt genau ein Produkt. (Bestellung und Produkt: n : m, aufgelöst) |
 
-Die Verbindung zum Login-Dienst (`auth.users`, 1 : 1 zu `profiles` über dieselbe ID) gehört zum morgigen Thema und steht deshalb nicht im Diagramm.
+| auth_users – profiles | Jedes Login-Konto hat genau ein Profil. | Jedes Profil gehört zu genau einem Login-Konto (dieselbe ID). |
+
+`auth_users` steht für die Tabelle `auth.users` des Login-Dienstes von Supabase. Sie wird nicht von uns angelegt; dort liegen E-Mail und Passwort (nur als Hashwert). Wir speichern nur die Verbindung über die ID.
 
 ## 3. Tabellen
 
@@ -195,6 +201,8 @@ Warum Cent? 6 € werden als `600` gespeichert; mit ganzen Zahlen entstehen kein
 }
 ```
 
+`sample_output` übernimmt die Beispielausgabe aus `app.js` (Liste `X`). Bei Bundles fehlt `sample_output`, weil ihr Inhalt in `bundle_items` steht (nicht doppelt speichern).
+
 **Bewusst nicht vorhanden:** Bewertungen, Sterne, Bewertungszahlen und Marken wie „Neu“ oder „Bestseller“. Laut `CLAUDE.md` gibt es keine erfundenen Bewertungen und keine manipulativen Verkaufsmethoden (in V3.1 entfernt).
 
 ### 3.4 `product_features` (Merkmale eines Produkts)
@@ -224,21 +232,27 @@ Warum? `env` ist im Code eine Liste (`["Docker","Python"]`). Ein Produkt läuft 
 | bundle_id | text | **Primärschlüssel (Teil 1)**; Fremdschlüssel → products.id, wird mitgelöscht; Produkt muss `type = bundle` sein | `starter` |
 | product_id | text | **Primärschlüssel (Teil 2)**; Fremdschlüssel → products.id, Löschen verhindert; darf nicht gleich `bundle_id` sein | `policy` |
 
-Beide Spalten verweisen auf dieselbe Tabelle `products` (Bundles sind selbst Produkte). Der Satz „muss `type = bundle` sein“ lässt sich nicht mit einer einfachen Prüfregel ausdrücken (siehe offene Fragen).
+Beide Spalten verweisen auf dieselbe Tabelle `products` (Bundles sind selbst Produkte). Der Satz „muss `type = bundle` sein“ lässt sich nicht mit einer einfachen Prüfregel ausdrücken, weil er eine andere Tabelle befragt. Er wird darum mit einem **Trigger** geprüft (eine kleine Funktion, die vor jedem Einfügen und Ändern läuft und den Vorgang bei einem Verstoß abbricht).
 
 ### 3.7 `profiles` (Kundenprofile)
 
 | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|
-| id | uuid | **Primärschlüssel** = ID aus dem Login-Dienst | `3f8c2b1e-7a4d-4c9e-9b2f-5d6e8a1c0f47` |
-| first_name | text | Pflicht; 2 bis 40 Zeichen | `Mia` |
-| last_name | text | Pflicht; 2 bis 40 Zeichen | `Beispiel` |
-| company | text | optional (leer erlaubt) | `Beispiel GmbH` |
-| street | text | Pflichtfeld | `Musterweg 1` |
-| postal_code | text | Pflicht; Prüfregel: genau fünf Ziffern | `01099` |
-| city | text | Pflichtfeld | `Dresden` |
-| role | text | Pflicht; nur `kunde` oder `admin`; Standard `kunde`; Rolle ändert nur der Admin | `kunde` |
+| id | uuid | **Primärschlüssel** und **Fremdschlüssel** → `auth.users.id` (1 : 1); wird mitgelöscht, wenn das Login-Konto gelöscht wird | `3f8c2b1e-7a4d-4c9e-9b2f-5d6e8a1c0f47` |
+| first_name | text | optional; 1 bis 40 Zeichen, keine Steuerzeichen (Tab, Zeilenumbruch); aus den Registrierungsangaben | `Mia` |
+| last_name | text | optional; 1 bis 40 Zeichen, keine Steuerzeichen; aus den Registrierungsangaben | `Beispiel` |
+| company | text | optional; beim Registrieren leer, in „Mein Konto“ nachgetragen | `Beispiel GmbH` |
+| street | text | optional; beim Registrieren leer, in „Mein Konto“ nachgetragen | `Musterweg 1` |
+| postal_code | text | optional; **wenn eingetragen**, genau fünf Ziffern | `01099` |
+| city | text | optional; beim Registrieren leer, in „Mein Konto“ nachgetragen | `Dresden` |
+| role | text | Pflicht; nur `kunde` oder `admin`; Standard `kunde`; wird **nur im SQL Editor** vergeben, nie über die Website | `kunde` |
 | created_at | timestamptz | Standard: jetzt | `2026-11-28 09:15+01` |
+
+**Wie ein Profil entsteht:** Bei der Registrierung legt Supabase eine Zeile in `auth.users` an. Ein Trigger (`on_auth_user_created`) legt sofort das passende Profil mit derselben ID an. Vor- und Nachname kommen aus den Registrierungsangaben (Felder `first_name` und `last_name`). Der Trigger bereinigt sie: Tabs, Zeilenumbrüche und mehrfache Leerzeichen werden zu einem Leerzeichen, Leerraum am Rand fällt weg. Fehlt ein Name (oder bleibt nach dem Bereinigen nichts übrig), bleibt das Feld leer; zu lange Namen werden auf 40 Zeichen gekürzt. So scheitert keine Registrierung am Trigger.
+
+**Anzeige im Shop (für später):** Name, Firma und Adresse stammen von den Kunden selbst. Im Frontend werden sie darum immer mit `esc()` aus `js/app.js` ausgegeben, nie ungeprüft als HTML (Schutz vor eingeschleustem Code, „Cross-Site-Scripting“). Die Adresse (Firma, Straße, PLZ, Ort) ist zunächst leer und wird in „Mein Konto“ nachgetragen.
+
+**Warum optional?** Vorher waren Name und Adresse Pflicht. Beim Registrieren gibt es aber noch keine Adresse, und ein Pflichtfeld würde die Registrierung blockieren. Ob für eine Bestellung eine vollständige Adresse nötig ist, prüft später die Bestellfunktion (siehe offene Fragen).
 
 **Nicht** hier: E-Mail und Passwort (Login-Dienst, Passwort nur als Hashwert). **Nicht** gespeichert: Geburtsdatum, Telefon (Datenminimierung, Art. 5 Abs. 1 lit. c DSGVO).
 
@@ -294,9 +308,9 @@ Regel: (order_id, product_id) ist eindeutig, jedes Produkt steht je Bestellung e
 | orders.coupon_code | coupons | 1 : n (optional) | Feld wird geleert |
 | order_items.order_id | orders | 1 : n | mitgelöscht |
 | order_items.product_id | products | 1 : n | verhindert |
-| profiles.id | Login-Dienst (`auth.users.id`) | 1 : 1 | wird morgen festgelegt |
+| profiles.id | Login-Dienst (`auth.users.id`) | 1 : 1 | mitgelöscht |
 
-Die Kaskade läuft nur in **eine** Richtung: von Eltern zu Kindern, nie zurück. Kunden und Produkte mit Bestellungen lassen sich nicht löschen; Produkte nimmt man mit `active = false` aus dem Shop.
+Die Kaskade läuft nur in **eine** Richtung: von Eltern zu Kindern, nie zurück. Kunden und Produkte mit Bestellungen lassen sich nicht löschen; Produkte nimmt man mit `active = false` aus dem Shop. Folge für Login-Konten: Wer Bestellungen hat, kann sein Konto nicht löschen, weil das Profil mitgelöscht würde und die Bestellungen das verhindern (siehe offene Fragen).
 
 ## 5. Prüfung der Normalformen (vier Prüffragen)
 
@@ -311,26 +325,55 @@ Die Kaskade läuft nur in **eine** Richtung: von Eltern zu Kindern, nie zurück.
 
 ## 6. Rollen-Matrix: Wer darf was?
 
-Gilt als Vorgabe für die Zugriffsregeln (Row Level Security) ab morgen. Der Datenbank-Schlüssel steht öffentlich im Code, **geschützt wird nur durch Regeln in der Datenbank**.
+Umgesetzt in `supabase/schema.sql`. Der Datenbank-Schlüssel (anon key) steht öffentlich im Code, **geschützt wird nur durch Regeln in der Datenbank**. Dafür gibt es zwei Stufen:
+
+1. **Rechte (`grant`):** Welche Rolle darf eine Tabelle überhaupt lesen oder ändern? Neue Supabase-Projekte geben nichts automatisch frei, darum werden alle Rechte ausdrücklich vergeben. Fehlt ein Recht, kommt die Fehlermeldung `permission denied` (Fehlercode 42501).
+2. **Zeilenregeln (Row Level Security, RLS):** Welche **Zeilen** darf die Rolle sehen oder ändern? RLS ist auf **allen** Tabellen eingeschaltet. Passt keine Zeile zur Regel, kommen 0 Zeilen zurück (kein Fehler).
+
+Rollen bei Supabase: `anon` = Besucher ohne Login, `authenticated` = angemeldet (Kunde oder Admin). Ob jemand Admin ist, prüft die Funktion `is_admin()`: Sie schaut in `profiles.role` nach. Sie läuft mit festem `search_path` (damit niemand eine gleichnamige Tabelle unterschieben kann) und darf von `anon` und `authenticated` aufgerufen werden, weil die Regeln sie auch für Besucher prüfen (für Besucher ergibt sie immer „nein“).
 
 | Tabelle | Besucher ohne Login | Kunde | Admin |
 |---|---|---|---|
-| products | aktive lesen | aktive lesen | alle lesen, anlegen, ändern |
-| vendors, environments, product_features, product_environments, bundle_items | lesen (zu aktiven Produkten) | lesen | lesen, anlegen, ändern |
-| coupons | – (Prüfung nur über den Server) | – | lesen, anlegen, ändern |
-| profiles | – | eigenes lesen und ändern, **ohne Rolle** | alle lesen |
-| orders | – | eigene lesen und anlegen | alle lesen, Status ändern |
-| order_items | – | eigene lesen, mit der Bestellung anlegen | alle lesen |
+| products | aktive lesen | aktive lesen | alle lesen, anlegen, ändern (nicht löschen, sondern `active = false`) |
+| vendors, environments | lesen, wenn zu einem aktiven Produkt gehörig | ebenso | alle lesen, anlegen, ändern |
+| product_features, product_environments, bundle_items | lesen (zu aktiven Produkten) | ebenso | alle lesen, anlegen, ändern, löschen (Listen pflegen) |
+| coupons | – | – | lesen, anlegen, ändern |
+| profiles | – | eigenes lesen; ändern nur Name, Firma, Adresse, **nie die Rolle** | alle lesen |
+| orders | – | eigene lesen (anlegen: später, Bonus) | alle lesen, **nur Status** ändern |
+| order_items | – | Positionen eigener Bestellungen lesen (anlegen: später, Bonus) | alle lesen |
+
+- **Rolle vergeben:** nur im Supabase SQL Editor, z. B. `update public.profiles set role = 'admin' where id = '<uuid>';` Über die Website ist das unmöglich, weil Angemeldete kein Änderungsrecht auf die Spalte `role` haben.
+- **Profile anlegen:** nur der Trigger bei der Registrierung, niemand über die Website.
+- **Gutscheine:** sieht nur der Admin. Die Prüfung von `DEMO10` beim Bestellen kommt später über eine Server-Funktion.
+- **Bestellungen anlegen** ist heute bewusst nicht erlaubt (kommt als Bonus, siehe offene Fragen).
+- **Anonyme Anmeldung** (Supabase: Authentication > Sign In / Providers > User Signups) bleibt **ausgeschaltet**. Sonst bekämen anonyme Konten die Rolle `authenticated` und ein leeres Profil (ohne zusätzliche Rechte, aber unnötige Datensätze).
+
+### 6.1 Sicherheitsprüfung vor dem ersten Lauf (02.12.2026)
+
+`schema.sql` und `seed.sql` wurden aus Angreifersicht durchgesehen (noch nicht in Supabase ausgeführt). Ergebnis: Besucher kommen nicht an Profile, Bestellungen oder Gutscheine (Fehler 42501); Kunden können sich nicht zum Admin machen und keine fremden Profile oder Preise ändern; Trigger-Funktionen sind über die API nicht aufrufbar; die Registrierung scheitert nicht an Namen; beide Dateien löschen keine Daten.
+
+**Bewusste Entscheidung – nicht behoben:**
+
+| Befund | Warum nicht behoben |
+|---|---|
+| `create table if not exists` übernimmt eine schon vorhandene Tabelle ohne unsere Prüfregeln; ältere Regeln (Policies) mit anderen Namen blieben aktiv und würden mit unseren ODER-verknüpft. | Das Supabase-Projekt ist **neu und leer**; es gibt keine alten Tabellen oder Regeln. Wird das SQL später in einem Projekt mit Vorlagen-Tabellen (z. B. `profiles` aus einer Supabase-Vorlage) ausgeführt, muss dieser Punkt neu bewertet werden. |
+| `schema.sql` hat kein ausdrückliches `begin; … commit;`. | Der Supabase SQL Editor führt die Datei in **einem Durchgang** aus; bricht etwas ab, bleibt alles wie vorher. |
+
+**Behoben:** Namen mit Tabs oder Zeilenumbrüchen werden beim Registrieren bereinigt und durch eine Prüfregel verhindert; im Seed-Kopf steht, dass der Seed nur zum Erstbefüllen gedacht ist (er würde vom Admin gelöschte Merkmale, Zuordnungen und Bundle-Inhalte wieder anlegen und bricht bei Konflikten mit vom Admin vergebenen Werten ab, ohne etwas zu ändern).
 
 ## 7. Beispieldaten (erfunden, Summen geprüft)
 
-**Personen** (nur Beispiele, E-Mail bei `example.org`):
+**Was im Seed steht (`supabase/seed.sql`):** nur Katalogdaten – 9 Anbieter, 4 Umgebungen, 24 Produkte, 72 Merkmale, 32 Umgebungs-Zuordnungen, 6 Bundle-Zeilen und der Gutschein `DEMO10`. **Keine Personen und keine Bestellungen.** Die folgenden Personen und Bestellungen sind ein **Testplan** zum Nachrechnen und zum Ausprobieren der Rechte.
+
+**Testpersonen** (erfunden; Konten legst du selbst über die Registrierung an):
 
 | Person | Rolle | E-Mail (im Login-Dienst) | Adresse |
 |---|---|---|---|
-| Mia Beispiel | kunde | mia@example.org | Musterweg 1, 01099 Dresden |
-| Jonas Muster | kunde | jonas@example.org | Beispielstraße 7, 80331 München |
-| Admin Beispiel | admin | admin@example.org | Musterweg 2, 01099 Dresden |
+| Mia Beispiel | kunde | `deinname+mia@deine-domain.de` | Musterweg 1, 01099 Dresden |
+| Jonas Muster | kunde | `deinname+jonas@deine-domain.de` | Beispielstraße 7, 80331 München |
+| Admin Beispiel | admin (im SQL Editor gesetzt) | `deinname+admin@deine-domain.de` | Musterweg 2, 01099 Dresden |
+
+**Test-E-Mails:** Nicht `example.org` oder `example.com` verwenden – Supabase lehnt diese Adressen bei der Registrierung ab. Stattdessen das eigene Postfach mit **Plus-Adresse** nutzen (`deinname+mia@…` landet im eigenen Postfach, viele Anbieter unterstützen das). So kommen Bestätigungsmails an, und es werden keine fremden Postfächer angeschrieben. Die echte Adresse gehört **nicht** in diese Datei und nicht ins Repository, darum steht hier nur der Platzhalter.
 
 **Bestellungen** (Preise aus `app.js`, 19 % MwSt enthalten, keine Versandkosten):
 
@@ -362,7 +405,16 @@ MwSt-Rechnung: Gesamt − Gesamt ÷ 1,19, auf ganze Cent gerundet (3300 → 526,
 - [x] Für jede Tabelle sind die Rechte festgelegt (Abschnitt 6)
 - [x] Abgleich mit Code V3.1 (Produkte, IDs, Preise, Felder)
 - [x] Keine erfundenen Bewertungen oder Verkaufsmarken
-- [ ] Beziehungen und Rechte in der echten Datenbank getestet (folgt morgen)
+- [x] `profiles.id` mit `auth.users.id` verbunden; Name und Adresse optional, PLZ nur geprüft, wenn eingetragen
+- [x] RLS auf allen Tabellen eingeschaltet, Rechte ausdrücklich mit `grant` vergeben (im SQL geschrieben)
+- [x] Admin-Prüfung `is_admin()` mit festem `search_path`; Trigger-Funktionen über die API nicht aufrufbar
+- [x] SQL darf mehrfach laufen, löscht keine Daten; Seed legt nur fehlende Zeilen an
+- [x] Seed ohne Personen und ohne Bestellungen
+- [x] Sicherheitsprüfung aus Angreifersicht (Abschnitt 6.1), Entscheidungen festgehalten
+- [x] Anonyme Anmeldung im Supabase-Projekt ausgeschaltet (geprüft am 02.12.2026 unter Authentication > Sign In / Providers > User Signups)
+- [ ] `schema.sql` und `seed.sql` im Supabase SQL Editor ausgeführt, zweiter Lauf ohne Fehler
+- [ ] Registrierung getestet: Profil entsteht (mit Namen, ohne Namen, mit zu langem Namen)
+- [ ] Rechte getestet mit `supabase/tests.sql` (Besucher, Kunde, Admin; Ergebnisse wie erwartet)
 
 ## 9. Offene Fragen
 
@@ -370,8 +422,12 @@ MwSt-Rechnung: Gesamt − Gesamt ÷ 1,19, auf ganze Cent gerundet (3300 → 526,
 2. **Rechnungsadresse:** Sie steht im Profil. Zieht ein Kunde um, ändert sich auch die Adresse alter Bestellungen. Soll die Adresse wie ein Beleg **in der Bestellung** festgehalten werden?
 3. ~~**Bewertungen:** `rating_avg` und `review_count` sind Demo-Werte. Gibt es später echte Bewertungen, braucht es eine Tabelle `reviews` und die beiden Spalten werden berechnet.~~ **Erledigt (V3.1):** Felder entfernt, keine Bewertungen im Shop.
 4. **Abo-Verlängerung:** Abos „fielen monatlich an“, das ist nur simuliert. Ein echtes Abo bräuchte z. B. `subscriptions` mit Laufzeit und Kündigung.
-5. **Bundles prüfen:** Dass `bundle_id` ein Produkt vom Typ `bundle` ist, braucht eine Sonderregel (Trigger). Alternativ eine eigene Tabelle `bundles`.
+5. ~~**Bundles prüfen:** Dass `bundle_id` ein Produkt vom Typ `bundle` ist, braucht eine Sonderregel (Trigger).~~ **Erledigt (V3.2):** Trigger auf `bundle_items`. Offen bleibt: Ändert der Admin später den Typ eines Bundles in etwas anderes, prüft das niemand (zweiter Trigger auf `products` oder Regel „Typ nicht ändern“?).
 6. **Einsatzbereiche:** Bleiben die 7 Bereiche als Textliste mit Prüfregel, oder bekommen sie eine eigene Tabelle `areas`?
 7. **Gutschein-Regeln:** Gültigkeitszeitraum und Höchstzahl der Einlösungen fehlen noch.
 8. **Plätze:** Gilt `quantity` bei Abos pro Monat, und was bei Einmalkauf (Lizenzen)?
-9. **Ereignisse (Tracking)** und **Login/Rollen:** werden morgen und am Donnerstag ergänzt (eigene Tabelle `events` ohne Kundenbezug, Löschung nach 30 Tagen).
+9. **Ereignisse (Tracking):** wird am Donnerstag ergänzt (eigene Tabelle `events` ohne Kundenbezug, Löschung nach 30 Tagen). ~~Login/Rollen~~ **erledigt (V3.2)**, siehe Abschnitt 3.7 und 6.
+10. **Bestellung anlegen (Bonus):** Kunden dürfen heute keine Bestellungen anlegen. Geplant ist eine Server-Funktion, die Preise und Preismodell aus `products` übernimmt (nie aus dem Browser), `DEMO10` prüft, die Summen in Cent berechnet und Bestellung samt Positionen in einem Schritt speichert. Muss dafür die Adresse vollständig sein?
+11. **Konto löschen (DSGVO):** Hat ein Kunde Bestellungen, kann sein Login-Konto nicht gelöscht werden (Profil wird mitgelöscht, Bestellungen verhindern das). Lösung später: Profil anonymisieren statt löschen, Bestellungen wegen Aufbewahrungspflicht behalten?
+12. **E-Mail-Bestätigung im Testprojekt:** Bleibt sie eingeschaltet (Bestätigungsmail an die Plus-Adresse) oder wird sie im Testprojekt ausgeschaltet? Der eingebaute Maildienst von Supabase verschickt nur wenige Mails pro Stunde.
+13. **Bildnachweis:** `img/BILDLISTE.md` und `bildnachweis.html` fehlen noch im Projekt; die Alternativtexte in `image_alt` wurden deshalb nur mit den Produktseiten abgeglichen.
