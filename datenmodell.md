@@ -436,7 +436,7 @@ MwSt-Rechnung: Gesamt − Gesamt ÷ 1,19, auf ganze Cent gerundet (3300 → 526,
 - [x] Admin-Seite getestet (04.12.2026): ohne Anmeldung und als Kunde „Kein Zugriff“ ohne Admin-Daten, RLS blockiert auch direkte Abfragen; als Admin 24 Produkte und alle Konten, Schalter aus/ein gespeichert, Fehlerfall „keine Zeile geändert“ gemeldet
 - [ ] `schema.sql` und `seed.sql` im Supabase SQL Editor ausgeführt, zweiter Lauf ohne Fehler
 - [ ] Registrierung getestet: Profil entsteht (mit Namen, ohne Namen, mit zu langem Namen)
-- [ ] Rechte getestet mit `supabase/tests.sql` (Besucher, Kunde, Admin; Ergebnisse wie erwartet)
+- [x] Rechte getestet mit `supabase/tests.sql` (04.12.2026, SQL Editor): A1–A6, B1–B11, C1–C6, D1–D3, E1–E3 alle wie erwartet; Kontrollabfrage danach: nichts dauerhaft geändert
 
 ## 9. Offene Fragen
 
