@@ -41,6 +41,15 @@
     <div id="panAdm" role="tabpanel" aria-labelledby="tabAdm">
     <div class="acard">
       <h2 id="adProdH">Produkte</h2>
+      <details class="ahelp"><summary>Hilfe<span class="sr"> zu Produkten</span></summary><div>
+        <ol>
+          <li>Ein Haken bei „im Shop“ heißt: Das Werkzeug erscheint im Katalog, in der Suche und kann gekauft werden.</li>
+          <li>Haken entfernen: Das Werkzeug verschwindet sofort aus dem Shop. Gelöscht wird nichts.</li>
+          <li>Haken wieder setzen: Das Werkzeug ist wieder sichtbar, mit denselben Daten.</li>
+          <li>Oben erscheint „Gespeichert: …“. Bei einem Fehler springt der Haken zurück und nichts ist geändert.</li>
+        </ol>
+        <p>Name, Preis und Texte ändern Sie hier nicht, sondern in der Datenbank (Tabelle <code>products</code>), auf der Produktseite und im Katalog in <code>js/app.js</code>.</p>
+      </div></details>
       <p class="note">Alle Produkte, auch die nicht im Shop. Der Schalter „im Shop“ blendet ein Produkt im Katalog ein oder aus; gelöscht wird nichts.</p>
       <p class="amsg" id="adProdMsg" role="status" aria-live="polite"></p>
       <div class="atable"><table aria-labelledby="adProdH">
@@ -50,6 +59,13 @@
     </div>
     <div class="acard">
       <h2 id="adCustH">Kundenkonten</h2>
+      <details class="ahelp"><summary>Hilfe<span class="sr"> zu Kundenkonten</span></summary><div>
+        <ul>
+          <li>Die Liste zeigt alle registrierten Konten, sortiert nach Nachname. Sie können hier nichts ändern.</li>
+          <li>„Rolle“ ist <b>Kunde</b> oder <b>Admin</b>. Admin vergeben oder entziehen Sie nur im Supabase SQL Editor.</li>
+          <li>E-Mail-Adressen und Passwörter werden hier bewusst nicht angezeigt.</li>
+        </ul>
+      </div></details>
       <p class="note">Nur zum Lesen. Die Rolle wird ausschließlich im Supabase SQL Editor vergeben.</p>
       <p class="amsg" id="adCustMsg" role="status" aria-live="polite"></p>
       <div class="atable"><table aria-labelledby="adCustH">
@@ -59,10 +75,19 @@
     </div>
     <div class="acard">
       <h2 id="adOrdH">Bestellungen</h2>
-      <p class="note">Die neuesten 50 Bestellungen, auch von Gästen. Preise und Summen hat die Datenbank berechnet. Nur der Status ist änderbar; gelöscht wird nichts.</p>
+      <details class="ahelp"><summary>Hilfe<span class="sr"> zu Bestellungen</span></summary><div>
+        <ol>
+          <li>Neue Bestellungen stehen oben. „Konto“ zeigt, ob mit Kundenkonto oder als Gast bestellt wurde.</li>
+          <li>Status ändern: In der Spalte „Status“ den neuen Wert wählen. Gespeichert wird sofort.</li>
+          <li><b>Eingegangen</b> = neu, <b>Bereitgestellt</b> = erledigt, das Werkzeug ist bereitgestellt, <b>Storniert</b> = abgebrochen.</li>
+          <li>Oben erscheint eine Meldung. Bei einem Fehler springt der Status auf den alten Wert zurück.</li>
+        </ol>
+        <p>Beträge können Sie nicht ändern; die Datenbank hat sie berechnet. Es gibt keine echten Zahlungen.</p>
+      </div></details>
+      <p class="note">Die neuesten 50 Bestellungen, auch von Gästen. Mit „Details“ siehst du, wer was bestellt hat. Preise und Summen hat die Datenbank berechnet. Nur der Status ist änderbar; gelöscht wird nichts.</p>
       <p class="amsg" id="adOrdMsg" role="status" aria-live="polite"></p>
       <div class="atable"><table aria-labelledby="adOrdH">
-        <thead><tr><th scope="col">Nr.</th><th scope="col" class="hide-s">Datum</th><th scope="col">Name</th><th scope="col" class="hide-s">Konto</th><th scope="col" class="num">Gesamt</th><th scope="col">Status</th></tr></thead>
+        <thead><tr><th scope="col">Nr.</th><th scope="col" class="hide-s">Datum</th><th scope="col">Name</th><th scope="col" class="hide-s">Konto</th><th scope="col" class="num">Gesamt</th><th scope="col">Status</th><th scope="col"><span class="sr">Details</span></th></tr></thead>
         <tbody id="adOrd"></tbody>
       </table></div>
     </div>
@@ -74,12 +99,30 @@
       <div class="sthead"><h2 id="stH">Statistik</h2>
         <label for="stDays">Zeitraum</label><select id="stDays"><option value="7">letzte 7 Tage</option><option value="30" selected>letzte 30 Tage</option></select>
         <button class="btn" id="stReload" type="button">Aktualisieren</button></div>
+      <details class="ahelp"><summary>Hilfe<span class="sr"> zur Statistik</span></summary><div>
+        <ol>
+          <li>Unter „Zeitraum“ 7 oder 30 Tage wählen. Die Zahlen laden dann neu.</li>
+          <li>„Aktualisieren“ holt den neuesten Stand aus der Datenbank.</li>
+        </ol>
+        <ul>
+          <li><b>Sitzungen:</b> Besuche mit Einwilligung (neue Sitzung nach 30 Minuten Pause).</li>
+          <li><b>Warenkorb-Quote:</b> Anteil der Sitzungen, in denen etwas in den Warenkorb gelegt wurde.</li>
+          <li><b>Bestellquote:</b> Anteil der Sitzungen mit einer Bestellung.</li>
+          <li><b>Abbruch im Warenkorb:</b> Sitzungen mit Warenkorb, aber ohne Bestellung.</li>
+          <li><b>Ø Bestellwert:</b> Umsatz geteilt durch Bestellungen (Demo, keine echten Zahlungen).</li>
+        </ul>
+        <p>Wer ablehnt, wird nicht gezählt. Die Zahlen zeigen deshalb Trends, keine genaue Besucherzahl.</p>
+      </div></details>
       <p class="note">Gezählt wird nur nach Einwilligung im Banner; Besuche der Verwaltung zählen nicht. Die Zahlen zeigen Trends, keine exakte Anzahl von Menschen (Ablehnen, Blocker, gelöschter Speicher). Alle Quoten beziehen sich auf Sitzungen. Weil jeder Besucher eintragen darf, sind auch gefälschte Einträge möglich.</p>
       <p class="amsg" id="stMsg" role="status" aria-live="polite"></p>
       <div class="kpis" id="stKpi"></div>
     </div>
     <div class="acard">
       <h2 id="stFunH">Trichter</h2>
+      <details class="ahelp"><summary>Hilfe<span class="sr"> zum Trichter</span></summary><div>
+        <p>Der Trichter zeigt die Schritte vom Besuch bis zur Bestellung. Jede Zeile sagt, wie viele Sitzungen diesen Schritt erreicht haben.</p>
+        <p>Wo der Balken stark kleiner wird, steigen viele aus. Beispiel: Viele „In den Warenkorb“, aber wenige „Kasse begonnen“ heißt: Der Warenkorb überzeugt noch nicht.</p>
+      </div></details>
       <p class="note">Wie viele Sitzungen haben welchen Schritt erreicht?</p>
       <div class="atable"><table aria-labelledby="stFunH">
         <thead><tr><th scope="col">Schritt</th><th scope="col" class="num">Sitzungen</th><th scope="col">Anteil an allen Sitzungen</th></tr></thead>
@@ -87,11 +130,17 @@
       </table></div>
     </div>
     <div class="acard stcols">
-      <div><h2 id="stTopVH">Am häufigsten angesehen</h2><ol class="sttop" id="stTopV" aria-labelledby="stTopVH"></ol></div>
+      <div><h2 id="stTopVH">Am häufigsten angesehen</h2>
+        <details class="ahelp"><summary>Hilfe<span class="sr"> zu den Ranglisten</span></summary><div>
+          <p>Links: Werkzeuge, deren Produktseite am häufigsten aufgerufen wurde. Rechts: Werkzeuge mit den meisten Plätzen im Warenkorb. Viele Ansichten, aber wenig Warenkorb kann heißen: Preis oder Text prüfen.</p>
+        </div></details><ol class="sttop" id="stTopV" aria-labelledby="stTopVH"></ol></div>
       <div><h2 id="stTopAH">Am häufigsten in den Warenkorb</h2><ol class="sttop" id="stTopA" aria-labelledby="stTopAH"></ol></div>
     </div>
     <div class="acard">
       <h2 id="stDayH">Sitzungen pro Tag</h2>
+      <details class="ahelp"><summary>Hilfe<span class="sr"> zu Sitzungen pro Tag</span></summary><div>
+        <p>Je Tag die Anzahl der Sitzungen mit Einwilligung. Tage ohne Besuche fehlen in der Liste. So sehen Sie, ob eine Aktion (z. B. ein Link im Kurs) mehr Besuche gebracht hat.</p>
+      </div></details>
       <div class="atable"><table aria-labelledby="stDayH">
         <thead><tr><th scope="col">Tag</th><th scope="col" class="num">Sitzungen</th></tr></thead>
         <tbody id="stDay"></tbody>
@@ -99,6 +148,14 @@
     </div>
     <div class="acard">
       <h2>Daten löschen</h2>
+      <details class="ahelp"><summary>Hilfe<span class="sr"> zum Löschen</span></summary><div>
+        <ul>
+          <li><b>Älter als 30 Tage löschen:</b> entfernt nur alte Ereignisse. Das macht die Datenbank ohnehin täglich; der Knopf ist für sofort.</li>
+          <li><b>Alle Ereignisse löschen (Testdaten):</b> entfernt <b>die gesamte Statistik</b>. Zur Sicherheit zweimal klicken: Nach dem ersten Klick ändert sich die Beschriftung, nach 6 Sekunden ohne zweiten Klick passiert nichts.</li>
+          <li>Gelöschte Ereignisse lassen sich <b>nicht wiederherstellen</b>. Produkte, Konten und Bestellungen bleiben unberührt.</li>
+          <li>Wann? Einmal vor dem Livegang, damit Ihre eigenen Testklicks nicht mitzählen.</li>
+        </ul>
+      </div></details>
       <p class="note">Ereignisse werden nach 30 Tagen automatisch gelöscht (täglicher Auftrag in der Datenbank). Vor dem Livegang alle Testdaten löschen.</p>
       <div class="stdel"><button class="btn" id="stPurge" type="button">Älter als 30 Tage löschen</button><button class="btn" id="stClear" type="button">Alle Ereignisse löschen (Testdaten)</button></div>
       <p class="amsg" id="stDelMsg" role="status" aria-live="polite"></p>

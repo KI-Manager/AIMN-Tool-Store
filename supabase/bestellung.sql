@@ -136,6 +136,11 @@ declare
   v_vat       bigint;
   v_order     bigint;
 begin
+  -- 2.0 Der Admin verwaltet und bestellt nicht selbst (V3.8)
+  if (select public.is_admin()) then
+    raise exception 'AIMN_ADMIN_NO_ORDER' using errcode = 'P0001';
+  end if;
+
   -- 2.1 Form der Eingaben prüfen
   if p_items is null or pg_catalog.jsonb_typeof(p_items) <> 'array' then
     raise exception 'AIMN_ITEMS_INVALID' using errcode = 'P0001';

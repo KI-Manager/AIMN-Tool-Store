@@ -513,6 +513,21 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 .sttop b{color:var(--mute);font-weight:600}
 .stdel{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .stdel .btn{margin:0}
+/* Hilfe-Knöpfe in der Verwaltung: <details>/<summary>, mit Tastatur und Screenreader bedienbar, ohne JavaScript */
+.ahelp{margin:6px 0 12px}
+.ahelp summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600;cursor:pointer;list-style:none}
+.ahelp summary::-webkit-details-marker{display:none}
+.ahelp summary::before{content:"?";display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:2px solid currentColor;font-size:12px;line-height:1}
+.ahelp summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+.ahelp[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.ahelp summary:hover{background:var(--soft)}
+.ahelp[open] summary{background:var(--tqS);border-color:var(--tq)}
+.ahelp>div{margin-top:8px;padding:12px 14px;border-left:3px solid var(--tq);background:var(--soft);border-radius:0 8px 8px 0;font-size:14px;line-height:1.55;color:var(--ink)}
+.ahelp ol,.ahelp ul{margin:0 0 8px;padding-left:20px}
+.ahelp li{margin-bottom:4px}
+.ahelp p{margin:0 0 8px}
+.ahelp>div>:last-child{margin-bottom:0}
+.sthead+.ahelp{margin-top:0}
 .atable select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;font:inherit}
 @media(max-width:700px){.stcols{grid-template-columns:1fr}.bar{display:none}}
 /* Datenschutzseite */
@@ -522,3 +537,10 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 .legal .toc ol{margin:8px 0 0;padding-left:22px;display:grid;gap:4px}
 .legal .acard .btn{display:inline-flex;margin:6px 0}
 .legal section{scroll-margin-top:90px}
+
+/* Verwaltung: Bestelldetails */
+.ordd td{background:var(--bg);padding:14px 16px}
+.orddgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.orddgrid h3{font-size:15px;margin:0 0 6px}
+.orddgrid p{margin:2px 0}
+.orddgrid ul{margin:0;padding-left:18px}

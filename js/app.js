@@ -323,7 +323,9 @@ function totals(){const all=Object.entries(cart).map(([id,q])=>({p:byId[id],q,li
   const vat=Math.round(total*19/119);
   return {items,gone,sub,disc,total,vat,abo:items.some(i=>i.p.model==="abo")}}
 /* Zur Kasse nur mit Datenbankpreisen und ohne nicht mehr erhältliche Produkte */
-const canCheckout=t=>dbState==="ok"&&t.items.length>0&&!t.gone.length;
+/* Der Admin verwaltet und bestellt nicht selbst (prüft auch die Datenbank in place_order) */
+let shopAdmin=false;
+const canCheckout=t=>dbState==="ok"&&t.items.length>0&&!t.gone.length&&!shopAdmin;
 const unitText=p=>fmt(p.cents)+(p.model==="abo"?" pro Monat":"")+" je Platz";
 const platz=n=>`${n} ${n>1?"Plätze":"Platz"}`;
 /* Statusmeldung im Warenkorb-Fenster: sichtbar und per Screenreader (role="status") */
@@ -355,7 +357,7 @@ function renderCart(){
   +t.gone.map(({p})=>`<div class="line gone">${appIcon(p)}<div><h4>${esc(p.name)}</h4><span class="note">Nicht mehr erhältlich, wird nicht berechnet. Bitte entfernen, um zur Kasse zu gehen.</span><div class="row"><button class="rm" data-rm="${p.id}">Entfernen</button></div></div><span></span></div>`).join("")
   +`<div class="coupon"><label class="sr" for="cpn">Gutscheincode</label><input id="cpn" aria-describedby="cpnErr" placeholder="Gutscheincode" maxlength="20" value="${coupon?"DEMO10":""}" ${coupon?"disabled":""}><button class="btn" id="cpnBtn" type="button">${coupon?"Entfernen":"Einlösen"}</button></div><span class="err" id="cpnErr" aria-live="polite"></span>`
   +sumTable(t)+(dbState!=="ok"?`<p class="note">${dbState==="laden"?"Die aktuellen Preise werden geladen …":"Die Kasse ist gesperrt, bis die aktuellen Preise aus der Datenbank geladen sind."}</p>`:"")
-  +`<button class="btn buy cta" id="toCheckout"${canCheckout(t)?"":" disabled"}>Zur Kasse</button>${more}`+(CARTPAGE?"":`<a class="btn ghost" href="${BASE}warenkorb.html">Warenkorb als eigene Seite öffnen</a>`);
+  +(shopAdmin?`<p class="note" role="status">Du bist als <b>Admin</b> angemeldet: Admins verwalten den Shop und bestellen nicht selbst. Zum Testen bitte abmelden oder ein Kundenkonto nutzen (z. B. im InPrivate-Fenster).</p>`:"")+`<button class="btn buy cta" id="toCheckout"${canCheckout(t)?"":" disabled"}>Zur Kasse</button>${more}`+(CARTPAGE?"":`<a class="btn ghost" href="${BASE}warenkorb.html">Warenkorb als eigene Seite öffnen</a>`);
 }
 function renderFavs(){
   const l=favs.filter(id=>!byId[id].off);
@@ -811,6 +813,10 @@ function initAuth(){
   window.addEventListener("hashchange",()=>{if(authKnown&&!authUser){amsg("loginMsg","");amsg("regMsg","");showAcct();$("dTitle").focus()}});
   document.addEventListener("submit",e=>{const id=e.target.id;if(id==="loginF")doLogin();else if(id==="regF")doRegister();else if(id==="profF")saveProfile()});
   $("logoutBtn").addEventListener("click",doLogout);
+  /* Anmelden und Registrieren starten immer leer: nach "Zurück" (Seiten-Cache) und beim Abmelden werden die Felder geleert */
+  const clearAuthForms=()=>{$("loginF").reset();$("regF").reset()};
+  window.addEventListener("pageshow",e=>{if(e.persisted)clearAuthForms()});
+  $("logoutBtn").addEventListener("click",clearAuthForms);
   showAcct();
 }
 
@@ -825,7 +831,8 @@ const ORDER_MSG={
   AIMN_ITEMS_INVALID:"Der Warenkorb enthält ungültige Angaben. Bitte prüfe die Mengen.",
   AIMN_PAYMENT_INVALID:"Bitte wähle eine Zahlungsart.",
   AIMN_INPUT_TOO_LARGE:"Der Warenkorb ist zu groß. Bitte bestelle in mehreren Schritten.",
-  AIMN_RATE_LIMIT:"Gerade gehen sehr viele Bestellungen ein. Bitte warte ein paar Minuten und versuche es dann erneut."};
+  AIMN_RATE_LIMIT:"Gerade gehen sehr viele Bestellungen ein. Bitte warte ein paar Minuten und versuche es dann erneut.",
+  AIMN_ADMIN_NO_ORDER:"Als Admin kannst du nicht bestellen. Bitte abmelden oder ein Kundenkonto nutzen."};
 const STATUS={eingegangen:"Eingegangen",bereitgestellt:"Bereitgestellt",storniert:"Storniert"};
 const fmtDate=v=>{const d=new Date(v);return isNaN(d)?"–":d.toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})};
 async function placeOrder(){
@@ -929,9 +936,9 @@ function flushTrack(){trackQ.splice(0).forEach(([n,p])=>track(n,p))}
 /* Ist die angemeldete Person Admin? Im Zweifel wird nicht gezählt. */
 async function checkTrackRole(){
   const run=++roleRun;
-  if(!authUser){isAdminUser=false;flushTrack();return}
+  if(!authUser){isAdminUser=false;if(shopAdmin){shopAdmin=false;refresh()}flushTrack();return}
   isAdminUser=null;
-  try{const {data,error}=await withTimeout(dbClient().rpc("is_admin"));if(run!==roleRun)return;isAdminUser=error?true:data===true}
+  try{const {data,error}=await withTimeout(dbClient().rpc("is_admin"));if(run!==roleRun)return;isAdminUser=error?true:data===true;const a=!error&&data===true;if(a!==shopAdmin){shopAdmin=a;refresh();if(a&&$("checkout")&&$("checkout").classList.contains("open"))closePanels()}}
   catch(e){if(run!==roleRun)return;isAdminUser=true}
   flushTrack();
 }
@@ -1034,7 +1041,7 @@ async function adToggle(cb){
 async function adLoadOrders(run){
   amsg("adOrdMsg","Bestellungen werden geladen …");
   try{
-    const {data,error,status}=await withTimeout(dbClient().from("orders").select("id,created_at,customer_id,billing_first_name,billing_last_name,total_cents,status").order("id",{ascending:false}).limit(50));
+    const {data,error,status}=await withTimeout(dbClient().from("orders").select("id,created_at,customer_id,billing_first_name,billing_last_name,billing_email,billing_company,billing_street,billing_postal_code,billing_city,payment_method,coupon_code,subtotal_cents,discount_cents,vat_cents,total_cents,status,order_items(product_id,quantity,unit_price_cents)").order("id",{ascending:false}).limit(50));
     if(run!==adRun)return;
     if(status===401){await dropSession();return}
     if(error)throw error;
@@ -1050,10 +1057,40 @@ async function adLoadOrders(run){
       const td=document.createElement("td"),sel=document.createElement("select");
       sel.dataset.oid=r.id;sel.dataset.old=r.status;sel.setAttribute("aria-label",`Status von Bestellung AIMN-${r.id}`);
       Object.entries(STATUS).forEach(([k,l])=>{const o=document.createElement("option");o.value=k;o.textContent=l;o.selected=k===r.status;sel.append(o)});
-      td.append(sel);tr.append(td);tb.append(tr);
+      td.append(sel);tr.append(td);
+      const tdd=document.createElement("td"),bt=document.createElement("button");
+      bt.type="button";bt.className="btn linkbtn";bt.textContent="Details";bt.setAttribute("aria-expanded","false");bt.setAttribute("aria-controls","ordd-"+r.id);
+      bt.addEventListener("click",()=>adOrdDetail(bt,tr,r));tdd.append(bt);tr.append(tdd);tb.append(tr);
     });
     amsg("adOrdMsg",data.length?`${data.length} ${data.length===1?"Bestellung":"Bestellungen"}${data.length===50?" (die neuesten 50)":""}.`:"Noch keine Bestellungen.");
   }catch(e){if(run!==adRun)return;console.warn("AIMN: Bestellungen (Verwaltung) nicht geladen:",e&&e.message||e);amsg("adOrdMsg",dbMsg(e)+" (Bestellungen konnten nicht geladen werden.)","err")}
+}
+/* Details einer Bestellung (nur Admin; RLS liefert sie nur dem Admin). Alles per textContent. */
+const PAY={rechnung:"Rechnung (Demo)",karte:"Kreditkarte (Testkarte)",wallet:"AIMN Demo-Wallet",frei:"kostenlos"};
+function adOrdDetail(bt,tr,r){
+  const id="ordd-"+r.id,old=document.getElementById(id);
+  if(old){old.remove();bt.setAttribute("aria-expanded","false");bt.textContent="Details";return}
+  const row=document.createElement("tr"),td=document.createElement("td");row.id=id;row.className="ordd";td.colSpan=tr.children.length;
+  const add=(parent,tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e};
+  const grid=add(td,"div",null,"orddgrid");
+  const a=add(grid,"div");add(a,"h3","Wer hat bestellt?");
+  add(a,"p",[str(r.billing_first_name,40),str(r.billing_last_name,40)].filter(Boolean).join(" ")||"–");
+  if(str(r.billing_company,60))add(a,"p",str(r.billing_company,60));
+  add(a,"p",str(r.billing_street,60)||"–");add(a,"p",[str(r.billing_postal_code,5),str(r.billing_city,40)].filter(Boolean).join(" ")||"–");
+  add(a,"p",str(r.billing_email,254)||"–");
+  add(a,"p",r.customer_id?"mit Kundenkonto bestellt":"als Gast bestellt (ohne Konto)","note");
+  const b=add(grid,"div");add(b,"h3","Was wurde bestellt?");const ul=add(b,"ul");
+  (Array.isArray(r.order_items)?r.order_items:[]).forEach(i=>{if(!i||!Number.isInteger(i.quantity))return;const n=byId[i.product_id]?byId[i.product_id].name:String(i.product_id||"–");
+    add(ul,"li",`${n}: ${platz(i.quantity)} × ${Number.isInteger(i.unit_price_cents)?fmt(i.unit_price_cents):"–"}`)});
+  if(!ul.children.length)add(ul,"li","keine Positionen");
+  const c=add(grid,"div");add(c,"h3","Zahlung und Summen");
+  add(c,"p","Zahlungsart: "+(PAY[r.payment_method]||"–"));
+  add(c,"p","Gutschein: "+(str(r.coupon_code,20)||"keiner"));
+  if(Number.isInteger(r.subtotal_cents))add(c,"p","Zwischensumme: "+fmt(r.subtotal_cents));
+  if(Number.isInteger(r.discount_cents)&&r.discount_cents>0)add(c,"p","Rabatt: − "+fmt(r.discount_cents));
+  if(Number.isInteger(r.total_cents))add(c,"p","Gesamt: "+fmt(r.total_cents)+(Number.isInteger(r.vat_cents)?` (enthält ${fmt(r.vat_cents)} MwSt.)`:""));
+  add(td,"p","Demo: Es wurde nichts bezahlt. Personendaten nur für die Abwicklung verwenden.","note");
+  row.append(td);tr.after(row);bt.setAttribute("aria-expanded","true");bt.textContent="Schließen";
 }
 async function adOrdStatus(sel){
   const id=+sel.dataset.oid,want=sel.value,old=sel.dataset.old,run=adRun;

@@ -1,6 +1,6 @@
 # Datenmodell AIMN Tool Store
 
-Version V3.7 · Stand: 04.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus) und `supabase/statistik.sql` (V3.6, Tag 49)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
+Version V3.8 · Stand: 04.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus) und `supabase/statistik.sql` (V3.6, Tag 49)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
 
 > **Regel:** Änderungen am Datenmodell kommen **zuerst in diese Datei**, danach erst in die Datenbank und in den Code (siehe `CLAUDE.md`).
 
@@ -391,7 +391,7 @@ Rollen bei Supabase: `anon` = Besucher ohne Login, `authenticated` = angemeldet 
 | product_features, product_environments, bundle_items | lesen (zu aktiven Produkten) | ebenso | alle lesen, anlegen, ändern, löschen (Listen pflegen) |
 | coupons | – | – | lesen, anlegen, ändern |
 | profiles | – | eigenes lesen; ändern nur Name, Firma, Adresse, **nie die Rolle** | alle lesen |
-| orders | **nur über `place_order()`** anlegen (Gast), nicht lesen | eigene lesen; anlegen nur über `place_order()` | alle lesen, **nur Status** ändern |
+| orders | **nur über `place_order()`** anlegen (Gast), nicht lesen | eigene lesen; anlegen nur über `place_order()` | alle lesen inkl. Positionen und Rechnungsdaten („Details“), **nur Status** ändern; **bestellt nicht selbst** (V3.8) |
 | order_items | – (entstehen nur in `place_order()`) | Positionen eigener Bestellungen lesen | alle lesen |
 | events (V3.6) | nur **eintragen** (erlaubte Spalten), nicht lesen | nur **eintragen**, nicht lesen | lesen, löschen; **wird selbst nicht gezählt** (Eintragen abgelehnt) |
 
@@ -441,6 +441,7 @@ Umgesetzt in `supabase/bestellung.sql`; Website: Abschnitt „Bestellung speiche
 | Woher kommen Preise und Summen? | Nur aus der Datenbank: Die Funktion liest `price_cents` und `price_model` aus `products` (nur aktive), prüft den Gutschein in `coupons`, rechnet Rabatt (kaufmännisch gerundet), Gesamt und enthaltene MwSt. (19 %) in Cent, genau wie die Website. Der Browser schickt nur Produkt-ID und Menge; ein mitgeschickter Preis wird ignoriert. |
 | Schutz vor Missbrauch? | Feste Grenzen für alle Eingaben (1–24 Positionen, Menge 1–10, keine doppelten IDs, Adresse wie in der Kasse, Eingaben höchstens 4 KB). Höchstens 20 Bestellungen pro Minute insgesamt und 3 pro E-Mail in 10 Minuten. Fehler kommen als feste Codes (`AIMN_…`), die Website übersetzt sie ins Deutsche und verrät nichts Internes. Kartendaten werden nie gesendet. |
 | Angemeldet bestellen? | Dann setzt die Funktion `customer_id = auth.uid()`; die Bestellung erscheint unter „Mein Konto“. |
+| Darf der Admin bestellen? | **Nein (V3.8).** Der Admin verwaltet nur. Die Website sperrt „Zur Kasse“ für den Admin, und `place_order()` lehnt ihn zusätzlich ab (`AIMN_ADMIN_NO_ORDER`, Test B11). In der Verwaltung zeigt „Details“ je Bestellung Käufer, E-Mail, Adresse, Positionen, Zahlungsart und Summen. |
 
 Getestet am 04.12.2026 in einer PostgreSQL-16-Testdatenbank mit nachgebautem Supabase-Login (Gast, Kunde, Admin, 15 Angriffs- und Rechentests) und mit `supabase/tests_bestellung_statistik.sql` (B1–B10).
 

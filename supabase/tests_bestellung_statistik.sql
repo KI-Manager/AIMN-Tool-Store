@@ -57,6 +57,8 @@ begin
        'select * from public.orders where customer_id is distinct from auth.uid()', 'rows=0'),
       ('B10','Kunde ändert Bestellstatus',                    'authenticated','kunde',
        'update public.orders set status = ''storniert''', 'rows=0'),
+      ('B11','Admin bestellt (nicht erlaubt)',                'authenticated','admin',
+       format('select public.place_order(''[{"id":"review","qty":1}]'', %L, ''karte'')', format(addr, 'b11')), 'AIMN_ADMIN_NO_ORDER'),
       ('S1','Besucher trägt Ereignis ein',                    'anon','',
        'insert into public.events (session_id, event_name, page_path) values (gen_random_uuid(), ''page_view'', ''/index.html'')', 'ok'),
       ('S2','Besucher liest Ereignisse',                      'anon','',
