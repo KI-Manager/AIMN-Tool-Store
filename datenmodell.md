@@ -512,8 +512,8 @@ MwSt-Rechnung: Gesamt − Gesamt ÷ 1,19, auf ganze Cent gerundet (3300 → 526,
 - [x] Rechte getestet mit `supabase/tests.sql` (04.12.2026, SQL Editor): A1–A6, B1–B11, C1–C6, D1–D3, E1–E3 alle wie erwartet; Kontrollabfrage danach: nichts dauerhaft geändert
 - [x] V3.5/V3.6 lokal geprüft (04.12.2026, PostgreSQL 16 mit nachgebautem Supabase-Login): `bestellung.sql` und `statistik.sql` je zweimal ohne Fehler; `tests_bestellung_statistik.sql` 20 von 20 „ja“
 - [x] Website im Testbrowser geprüft (04.12.2026, Supabase simuliert): Banner, Ablehnen/Erlauben gleichwertig, vor dem Ja nichts gespeichert, alle sechs Ereignisse, Widerruf, Gastbestellung ohne Preise aus dem Browser, Verwaltung mit Bestellungen und Statistik, Admin nicht gezählt, 320 px, keine Konsolenfehler
-- [ ] `bestellung.sql`, `statistik.sql` und `tests_bestellung_statistik.sql` im Supabase SQL Editor ausgeführt
-- [ ] Gastbestellung und Bestellung als Kunde gegen die echte Datenbank getestet
+- [x] `bestellung.sql`, `statistik.sql` und `tests_bestellung_statistik.sql` im Supabase SQL Editor ausgeführt (04.12.2026, Tests 20/20; Korrektur: DELETE braucht in Supabase ein WHERE)
+- [ ] Gastbestellung gegen die echte Datenbank getestet (lokal AIMN-1008, online AIMN-1009); Bestellung als Kunde noch offen
 - [ ] Statistik-Tests T1–T9 aus `implementierungsplan.md` mit echter Datenbank; Testdaten vor dem Livegang gelöscht
 
 ## 9. Offene Fragen

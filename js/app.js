@@ -858,9 +858,10 @@ async function placeOrder(){
 let ordRun=0;
 async function loadOrders(){
   const run=++ordRun,tb=$("ordList");if(!tb)return;
+  if(!authUser)return;
   tb.replaceChildren();amsg("ordMsg","Bestellungen werden geladen …");
   try{
-    const {data,error,status}=await withTimeout(dbClient().from("orders").select("id,created_at,total_cents,status,order_items(quantity)").order("id",{ascending:false}).limit(20));
+    const {data,error,status}=await withTimeout(dbClient().from("orders").select("id,created_at,total_cents,status,order_items(quantity)").eq("customer_id",authUser.id).order("id",{ascending:false}).limit(20));
     if(run!==ordRun)return;
     if(status===401){await dropSession();return}
     if(error)throw error;

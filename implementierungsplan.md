@@ -156,7 +156,7 @@ Kein Bezug zu `profiles`, keine Konto-ID: Statistik bleibt von Konten getrennt.
 | T6 | Rechte | ohne Login und als Kunde: kein Tab, keine Daten, auch nicht über die Adresse; SQL Editor als `anon`: `select` auf `events` → Fehler 42501, `insert` erlaubt | ✓ Testdatenbank (S1–S9), offen: echte DB |
 | T7 | Admin zählt nicht | als Admin klicken: keine neuen Ereignisse | ✓ Testbrowser und Testdatenbank |
 | T8 | Keine Personendaten | in `events` keine Namen, E-Mails, Konto-IDs, Suchbegriffe | ✓ Testbrowser |
-| T9 | Online | alles noch einmal auf GitHub Pages, auch bei 320 px; Webbkoll: Anfragen nur an die eigene Seite und Supabase | offen |
+| T9 | Online | alles noch einmal auf GitHub Pages, auch bei 320 px; Webbkoll: Anfragen nur an die eigene Seite und Supabase | bestanden 04.12.2026: Gastbestellung AIMN-1009, Ereignisse mit Pfad /AIMN-Tool-Store/, 320 px ohne Querscrollen, Webbkoll: HTTPS, CSP gut, 0 Cookies, Anfragen nur an Supabase; Referrer-Policy ergänzt |
 
 ## 9. Bewertungsmatrix (Werkzeugwahl)
 
