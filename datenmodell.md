@@ -435,7 +435,7 @@ MwSt-Rechnung: Gesamt − Gesamt ÷ 1,19, auf ganze Cent gerundet (3300 → 526,
 - [x] Admin-Seite `admin.html` gebaut (V3.4, Abschnitt 6.2): Produkte ein-/ausschalten, Kundenkonten lesen
 - [x] Admin-Seite getestet (04.12.2026): ohne Anmeldung und als Kunde „Kein Zugriff“ ohne Admin-Daten, RLS blockiert auch direkte Abfragen; als Admin 24 Produkte und alle Konten, Schalter aus/ein gespeichert, Fehlerfall „keine Zeile geändert“ gemeldet
 - [x] `schema.sql` und `seed.sql` im Supabase SQL Editor ausgeführt, zweiter Lauf ohne Fehler (04.12.2026: Rechte, Regeln, Trigger und Daten danach unverändert, Seed fügt nichts doppelt ein; Funktionstexte entsprechen jetzt genau `schema.sql`)
-- [ ] Registrierung getestet: Profil entsteht (mit Namen, ohne Namen, mit zu langem Namen)
+- [x] Registrierung getestet: Profil entsteht (mit Namen, ohne Namen, mit zu langem Namen) – 04.12.2026 über `konto.html`: mit Namen Konto und Profil mit richtigen Namen (Rolle `kunde`); ohne Namen und über 40 Zeichen lehnt das Formular ab, keine Anfrage an Supabase; Datenbank-Seite (leer, zu lang, Steuerzeichen) mit `tests.sql` E1–E3 geprüft. Hinweise: Feld kürzt beim Tippen ohne Meldung auf 40 Zeichen; „Confirm email“ ist in Supabase aus (Konten sofort bestätigt)
 - [x] Rechte getestet mit `supabase/tests.sql` (04.12.2026, SQL Editor): A1–A6, B1–B11, C1–C6, D1–D3, E1–E3 alle wie erwartet; Kontrollabfrage danach: nichts dauerhaft geändert
 
 ## 9. Offene Fragen
