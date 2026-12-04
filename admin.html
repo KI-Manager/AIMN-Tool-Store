@@ -33,6 +33,11 @@
 
   <!-- Admin-Bereich: erst sichtbar, wenn die Datenbank is_admin() = true meldet -->
   <section id="adMain" hidden aria-labelledby="dTitle">
+    <div class="atabs" id="adTabs" role="tablist" aria-label="Bereiche der Verwaltung">
+      <button type="button" role="tab" id="tabAdm" aria-controls="panAdm" aria-selected="true">Verwaltung</button>
+      <button type="button" role="tab" id="tabStat" aria-controls="panStat" aria-selected="false" tabindex="-1">Statistik</button>
+    </div>
+    <div id="panAdm" role="tabpanel" aria-labelledby="tabAdm">
     <div class="acard">
       <h2 id="adProdH">Produkte</h2>
       <p class="note">Alle Produkte, auch die nicht im Shop. Der Schalter „im Shop“ blendet ein Produkt im Katalog ein oder aus; gelöscht wird nichts.</p>
@@ -50,6 +55,53 @@
         <thead><tr><th scope="col">Vorname</th><th scope="col">Nachname</th><th scope="col">Ort</th><th scope="col">Rolle</th></tr></thead>
         <tbody id="adCust"></tbody>
       </table></div>
+    </div>
+    <div class="acard">
+      <h2 id="adOrdH">Bestellungen</h2>
+      <p class="note">Die neuesten 50 Bestellungen, auch von Gästen. Preise und Summen hat die Datenbank berechnet. Nur der Status ist änderbar; gelöscht wird nichts.</p>
+      <p class="amsg" id="adOrdMsg" role="status" aria-live="polite"></p>
+      <div class="atable"><table aria-labelledby="adOrdH">
+        <thead><tr><th scope="col">Nr.</th><th scope="col" class="hide-s">Datum</th><th scope="col">Name</th><th scope="col" class="hide-s">Konto</th><th scope="col" class="num">Gesamt</th><th scope="col">Status</th></tr></thead>
+        <tbody id="adOrd"></tbody>
+      </table></div>
+    </div>
+    </div>
+
+    <!-- Statistik (Tag 49): Kennzahlen aus der eigenen Datenbank, nur für den Admin; diese Seite zählt sich nicht selbst -->
+    <div id="panStat" role="tabpanel" aria-labelledby="tabStat" hidden>
+    <div class="acard">
+      <div class="sthead"><h2 id="stH">Statistik</h2>
+        <label for="stDays">Zeitraum</label><select id="stDays"><option value="7">letzte 7 Tage</option><option value="30" selected>letzte 30 Tage</option></select>
+        <button class="btn" id="stReload" type="button">Aktualisieren</button></div>
+      <p class="note">Gezählt wird nur nach Einwilligung im Banner; Besuche der Verwaltung zählen nicht. Die Zahlen zeigen Trends, keine exakte Anzahl von Menschen (Ablehnen, Blocker, gelöschter Speicher). Alle Quoten beziehen sich auf Sitzungen. Weil jeder Besucher eintragen darf, sind auch gefälschte Einträge möglich.</p>
+      <p class="amsg" id="stMsg" role="status" aria-live="polite"></p>
+      <div class="kpis" id="stKpi"></div>
+    </div>
+    <div class="acard">
+      <h2 id="stFunH">Trichter</h2>
+      <p class="note">Wie viele Sitzungen haben welchen Schritt erreicht?</p>
+      <div class="atable"><table aria-labelledby="stFunH">
+        <thead><tr><th scope="col">Schritt</th><th scope="col" class="num">Sitzungen</th><th scope="col">Anteil an allen Sitzungen</th></tr></thead>
+        <tbody id="stFun"></tbody>
+      </table></div>
+    </div>
+    <div class="acard stcols">
+      <div><h2 id="stTopVH">Am häufigsten angesehen</h2><ol class="sttop" id="stTopV" aria-labelledby="stTopVH"></ol></div>
+      <div><h2 id="stTopAH">Am häufigsten in den Warenkorb</h2><ol class="sttop" id="stTopA" aria-labelledby="stTopAH"></ol></div>
+    </div>
+    <div class="acard">
+      <h2 id="stDayH">Sitzungen pro Tag</h2>
+      <div class="atable"><table aria-labelledby="stDayH">
+        <thead><tr><th scope="col">Tag</th><th scope="col" class="num">Sitzungen</th></tr></thead>
+        <tbody id="stDay"></tbody>
+      </table></div>
+    </div>
+    <div class="acard">
+      <h2>Daten löschen</h2>
+      <p class="note">Ereignisse werden nach 30 Tagen automatisch gelöscht (täglicher Auftrag in der Datenbank). Vor dem Livegang alle Testdaten löschen.</p>
+      <div class="stdel"><button class="btn" id="stPurge" type="button">Älter als 30 Tage löschen</button><button class="btn" id="stClear" type="button">Alle Ereignisse löschen (Testdaten)</button></div>
+      <p class="amsg" id="stDelMsg" role="status" aria-live="polite"></p>
+    </div>
     </div>
   </section>
 </div>

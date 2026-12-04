@@ -163,10 +163,10 @@ const bottom=`
         <form class="news" id="news"><label class="sr" for="nmail">E-Mail für Neuigkeiten</label><input id="nmail" type="email" placeholder="E-Mail für Neuigkeiten"><button class="btn buy" type="submit">Eintragen</button></form><p class="note" id="newsMsg" style="color:#a9bcc3;min-height:1.4em"></p></div>
       <div><h4>Store</h4><p><a href="${H0}#katalog">Alle Werkzeuge</a></p><p><a href="${H0}#sammlungen">Sammlungen</a></p><p><a href="${H0}#pruefung">So prüfen wir</a></p><p><a href="#impressum">Impressum</a></p></div>
       <div><h4>Hilfe (fiktiv)</h4><p>Widerruf: 14 Tage bei Einmalkäufen</p><p>Abos monatlich kündbar</p><p>hallo@aimn-demo.example</p></div>
-      <div><h4>Datenschutz</h4><p>Ohne Konto gespeichert werden nur Warenkorb, Merkliste und zuletzt angesehene Produkte, lokal in deinem Browser. Eingaben in der Kasse verlassen die Seite nicht.</p><p>Produktdaten werden beim Seitenaufruf aus unserer Datenbank bei Supabase (Serverstandort Frankfurt, EU) geladen. Dabei wird technisch deine IP-Adresse übertragen.</p><p>Legst du ein Konto an, speichern wir Name und E-Mail (freiwillig auch Firma und Adresse) bei Supabase in Frankfurt. Dein Passwort wird nur als Hashwert gespeichert. Nach dem Anmelden merkt sich dein Browser die Anmeldung im lokalen Speicher; das ist technisch nötig und wird beim Abmelden gelöscht.</p></div>
+      <div><h4>Datenschutz</h4><p>Warenkorb und Merkliste bleiben in deinem Browser. Produktdaten, Konten und Bestellungen liegen in unserer Datenbank bei Supabase in Frankfurt (EU); Passwörter nur als Hashwert, Kartendaten nie. Statistik nur mit deinem Ja, ohne Namen, 30 Tage.</p><p><a href="${BASE}datenschutz.html">Datenschutzerklärung</a></p><p><button class="linkbtn" type="button" data-consent>Datenschutz-Einstellungen</button></p></div>
       <div id="impressum"><h4>Impressum</h4><p>Platzhalter, alle Angaben sind erfunden: AIMN Demo GmbH (fiktiv), Musterstraße 1, 12345 Beispielstadt. Vertreten durch Erika Mustermann (fiktiv). Kontakt: hallo@aimn-demo.example</p></div>
     </div>
-    <div class="bottom"><span>© 2026 AIMN · Musterstraße 1, 12345 Beispielstadt (fiktiv)</span><span>AIMN Tool Store V2.2 · Barrierefreiheit</span></div>
+    <div class="bottom"><span>© 2026 AIMN · Musterstraße 1, 12345 Beispielstadt (fiktiv)</span><span>AIMN Tool Store V3.6 · Barrierefreiheit</span></div>
   </div>
 </footer>
 <div class="ov" id="ov"></div>
@@ -175,6 +175,12 @@ const bottom=`
 <section class="panel sheet" id="checkout" role="dialog" aria-modal="true" aria-labelledby="kTitle">
   <div class="dh"><a class="logo" href="#start" data-close><img src="${BASE}img/logo.png" alt=""><b>AIMN</b></a><h2 id="kTitle" style="font-size:17px;display:flex;gap:8px;align-items:center;color:var(--ink2)"><svg class="ico"><use href="#i-lock"/></svg>Demo-Kasse</h2><button class="x" data-close aria-label="Kasse schließen"><svg class="ico"><use href="#i-x"/></svg></button></div>
   <div class="db" style="padding:0"><div class="kwrap" id="kBody"></div></div>
+</section>
+<section class="consent" id="consent" aria-labelledby="consentH" hidden>
+  <h2 id="consentH">Statistik erlauben?</h2>
+  <p>Wir möchten zählen, wie unser Shop genutzt wird (Seitenaufrufe, angesehene Werkzeuge, Warenkorb, Bestellungen), um ihn zu verbessern. Dafür merkt sich dein Browser eine zufällige Sitzungsnummer, bis du den Tab schließt. Die Ereignisse speichern wir ohne Namen, E-Mail oder Konto in unserer Datenbank bei Supabase (Frankfurt, EU) und löschen sie nach 30 Tagen. Sehen kann sie nur die Shop-Verwaltung. Ohne dein Ja wird nichts gezählt; der Shop funktioniert genauso. Deine Wahl kannst du jederzeit unter „Datenschutz-Einstellungen“ im Fuß jeder Seite ändern. <a href="${BASE}datenschutz.html#statistik">Mehr in der Datenschutzerklärung</a></p>
+  <p class="note" id="consentNow"></p>
+  <div class="cbtns"><button class="btn" id="consentNo" type="button">Ablehnen</button><button class="btn" id="consentYes" type="button">Statistik erlauben</button></div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAct" hidden>Rückgängig</button></div>
 `;
@@ -323,15 +329,16 @@ const platz=n=>`${n} ${n>1?"Plätze":"Platz"}`;
 /* Statusmeldung im Warenkorb-Fenster: sichtbar und per Screenreader (role="status") */
 function cartStatus(m){const els=[$("cStatus"),$("cpStatus")].filter(Boolean);els.forEach(el=>{el.textContent=""});setTimeout(()=>{els.forEach(el=>{el.textContent=m})},30)}
 /* Warenkorb zeigen: auf der Warenkorb-Seite ist er schon da, sonst öffnet sich das Fenster */
-function showCart(){renderCart();if(CARTPAGE){$("dTitle").focus();return}$("cStatus").textContent="";openPanel("cart")}
+function showCart(){renderCart();trackCart();if(CARTPAGE){$("dTitle").focus();return}$("cStatus").textContent="";openPanel("cart")}
 let undo=null;
-function add(id,q=1){if(!canBuy(id)){toast(dbState==="ok"?"Dieses Werkzeug ist derzeit nicht erhältlich.":"Gerade nicht möglich: Die aktuellen Preise sind noch nicht geladen.");return}const cur=cart[id]||0;if(cur+q>10){toast("Höchstens 10 Plätze je Werkzeug");return}cart[id]=cur+q;save();refresh();toast(`„${byId[id].name}“ liegt im Warenkorb (${platz(cart[id])})`,null,"Ansehen",showCart)}
+function add(id,q=1){if(!canBuy(id)){toast(dbState==="ok"?"Dieses Werkzeug ist derzeit nicht erhältlich.":"Gerade nicht möglich: Die aktuellen Preise sind noch nicht geladen.");return}const cur=cart[id]||0;if(cur+q>10){toast("Höchstens 10 Plätze je Werkzeug");return}cart[id]=cur+q;save();refresh();track("add_to_cart",{item:id,qty:q,value:byId[id].cents*q});toast(`„${byId[id].name}“ liegt im Warenkorb (${platz(cart[id])})`,null,"Ansehen",showCart)}
 function setQty(id,q){
   if(q>10){cartStatus("Höchstens 10 Plätze je Werkzeug.");return}
   if(q<1){cartStatus("Mindestens 1 Platz. Zum Entfernen „Entfernen“ wählen.");return}
-  cart[id]=q;save();refresh();
+  const old=cart[id]||0;cart[id]=q;save();refresh();
+  if(q!==old){const d=Math.abs(q-old);track(q>old?"add_to_cart":"remove_from_cart",{item:id,qty:d,value:byId[id].cents*d})}
   cartStatus(`Menge geändert: ${byId[id].name}, ${platz(q)}, ${fmt(byId[id].cents*q)}. Gesamtsumme ${fmt(totals().total)}.`)}
-function removeItem(id){delete cart[id];save();refresh()}
+function removeItem(id){const q=cart[id]||0;delete cart[id];save();refresh();if(q)track("remove_from_cart",{item:id,qty:q,value:byId[id].cents*q})}
 function toggleFav(id){const on=favs.includes(id);favs=on?favs.filter(x=>x!==id):[id,...favs];saveFav();refresh();toast(on?"Von der Merkliste entfernt":"Auf der Merkliste gespeichert, ohne Konto")}
 function focusKey(el){if(!el||el===document.body)return null;const scope=el.closest("#product,#grid,#feature,#cBody,#cpBody,#fBody");if(!scope)return el.id?"#"+el.id:null;for(const a of ["fav","add","seat","gview","qty","rm"]){if(el.dataset[a]!==undefined)return `#${scope.id} [data-${a}="${CSS.escape(el.dataset[a])}"]${el.dataset.d?`[data-d="${el.dataset.d}"]`:""}`}return el.id?"#"+el.id:null}
 function keepFocus(fn){const k=focusKey(document.activeElement);fn();const lost=!document.activeElement||document.activeElement===document.body||!document.activeElement.isConnected;if(k&&lost){const n=document.querySelector(k);if(n&&n.getClientRects().length)n.focus({preventScroll:true})}}
@@ -382,7 +389,7 @@ function renderCheckout(){
   const side=`<aside><h3>Deine Bestellung</h3>${t.items.map(({p,q,line})=>`<div class="oi">${appIcon(p,"sm")}<span>${q} × ${esc(p.name)} <small class="note">(${unitText(p)})</small></span><b class="price">${fmt(line)}</b></div>`).join("")}${sumTable(t)}</aside>`;
   let main="";
   if(K.step===1){
-    main=`<h2 class="kh" tabindex="-1" style="font-size:26px;margin-bottom:6px">Kontakt und Rechnungsadresse</h2><p class="note" style="margin:0 0 16px">Kein Konto nötig. Pflichtfelder sind mit * markiert.</p><div class="alert">${ico("alert")}<span>Bitte nur erfundene Testdaten eingeben, z. B. Max Mustermann.</span></div><form class="f" id="addr" novalidate>${FIELDS.map(([k,l,ac,full])=>`<div class="${full?"full":""}"><label for="k_${k}">${l}${k==="company"?"":" *"}</label><input id="k_${k}" name="${k}" autocomplete="${ac}" ${k==="email"?'type="email"':k==="zip"?'inputmode="numeric" maxlength="5"':'maxlength="60"'} value="${esc(K.data[k]||"")}" aria-describedby="e_${k}" ${k==="company"?"":'aria-required="true"'}><span class="err" id="e_${k}" aria-live="polite"></span></div>`).join("")}<div class="full"><button class="btn buy cta" type="submit">${free()?"Weiter zur Prüfung":"Weiter zur Zahlung"}</button></div></form>`;
+    main=`<h2 class="kh" tabindex="-1" style="font-size:26px;margin-bottom:6px">Kontakt und Rechnungsadresse</h2><p class="note" style="margin:0 0 16px">Kein Konto nötig. Pflichtfelder sind mit * markiert.</p><div class="alert">${ico("alert")}<span>Bitte nur erfundene Testdaten eingeben, z. B. Max Mustermann. Name, E-Mail und Adresse werden mit der Bestellung in unserer Datenbank gespeichert (<a href="${BASE}datenschutz.html#bestellung">Datenschutz</a>).</span></div><form class="f" id="addr" novalidate>${FIELDS.map(([k,l,ac,full])=>`<div class="${full?"full":""}"><label for="k_${k}">${l}${k==="company"?"":" *"}</label><input id="k_${k}" name="${k}" autocomplete="${ac}" ${k==="email"?'type="email"':k==="zip"?'inputmode="numeric" maxlength="5"':'maxlength="60"'} value="${esc(K.data[k]||"")}" aria-describedby="e_${k}" ${k==="company"?"":'aria-required="true"'}><span class="err" id="e_${k}" aria-live="polite"></span></div>`).join("")}<div class="full"><button class="btn buy cta" type="submit">${free()?"Weiter zur Prüfung":"Weiter zur Zahlung"}</button></div></form>`;
   }else if(K.step===2){
     main=`<h2 class="kh" tabindex="-1" style="font-size:26px;margin-bottom:16px">Zahlungsart</h2><div class="alert">${ico("alert")}<span>Simulation: Es wird keine Zahlung ausgeführt und nichts übertragen.</span></div><form id="payf" novalidate><div class="pay">
     <label><input type="radio" name="pay" value="rechnung" ${K.pay==="rechnung"?"checked":""}><span>Rechnung<small>Zahlbar in 14 Tagen (Demo)</small></span></label>
@@ -397,13 +404,13 @@ function renderCheckout(){
     <label class="check"><input type="checkbox" id="agb" aria-describedby="e_agb" aria-required="true"> Ich habe die fiktiven AGB, die Widerrufsbelehrung und die Datenschutzhinweise gelesen. Mir ist klar, dass dies eine Demo ist.</label><span class="err" id="e_agb"></span>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn" id="back" style="flex:1">Zurück</button><button class="btn buy" id="place" style="flex:2;min-height:52px;font-size:17px">${free()?"Jetzt kostenlos bestellen":"Zahlungspflichtig bestellen"} (Demo)</button></div>`;
   }else{
-    $("kBody").innerHTML=stepsHTML()+`<div class="done"><span class="ok">${ico("check")}</span><h2 class="kh" tabindex="-1">Danke, ${esc(K.data.first)}. Deine Demo-Bestellung ist eingegangen.</h2><p>Bestellnummer <b class="num">${K.order}</b> · Gesamt <b class="price">${fmt(K.paid)}</b></p><p class="note">Es wurde keine echte Zahlung ausgelöst und keine E-Mail versendet. In einem echten Shop stünden deine Werkzeuge jetzt in deinem Konto bereit.</p><button class="btn dark" id="again" style="margin-top:12px">Weiter einkaufen</button></div>`;
+    $("kBody").innerHTML=stepsHTML()+`<div class="done"><span class="ok">${ico("check")}</span><h2 class="kh" tabindex="-1">Danke, ${esc(K.data.first)}. Deine Demo-Bestellung ist eingegangen.</h2><p>Bestellnummer <b class="num">${K.order}</b> · Gesamt <b class="price">${fmt(K.paid)}</b></p><p class="note">Deine Bestellung ist als Beleg in unserer Datenbank gespeichert${K.mine?" und erscheint unter „Mein Konto“":""}. Es wurde keine echte Zahlung ausgelöst und keine E-Mail versendet.</p><button class="btn dark" id="again" style="margin-top:12px">Weiter einkaufen</button></div>`;
     return;
   }
   $("kBody").innerHTML=stepsHTML()+`<div class="co"><div>${main}</div>${side}</div>`;
 }
 function focusStep(){const h=document.querySelector("#kBody .kh");if(h)h.focus()}
-function startCheckout(){if(!canCheckout(totals()))return;K.step=1;renderCheckout();openPanel("checkout")}
+function startCheckout(){if(!canCheckout(totals()))return;if(authUser&&typeof authUser.email==="string"&&!K.data.email)K.data.email=authUser.email;K.step=1;renderCheckout();openPanel("checkout")}
 
 /* Ereignisse */
 document.addEventListener("click",e=>{
@@ -417,11 +424,12 @@ document.addEventListener("click",e=>{
   if(ds.pop){S.q=ds.pop==="Kostenlos"?"":ds.pop;if(ds.pop==="Kostenlos"){S.models.add("frei")}syncFilterInputs();render();$("katalog").scrollIntoView({behavior:motion()});return}
   if(ds.coll){resetAll();const c=COLL.find(x=>x.k===ds.coll);const [k,v]=Object.entries(c.f)[0];S[k].add(v);syncFilterInputs();render();$("katalog").scrollIntoView({behavior:motion()});return}
   if(ds.chip){const k=ds.chip,v=ds.v;if(k==="q")S.q="";else if(k==="max")S.max=250;else S[k].delete(v);syncFilterInputs();render();return}
+  if(t.hasAttribute("data-consent")){showConsent(true);return}
   if(t.hasAttribute("data-resetall")){resetAll();return}
   if(t.hasAttribute("data-cartlink")){e.preventDefault();showCart();return}
   if(t.hasAttribute("data-close")){if(t.tagName==="A")e.preventDefault();closePanels();return}
   if(ds.qty){setQty(ds.qty,(cart[ds.qty]||0)+ +ds.d);return}
-  if(ds.rm){const id=ds.rm,q=cart[id],n=byId[id].name;removeItem(id);toast(`„${n}“ entfernt`,null,"Rückgängig",()=>{cart[id]=q;save();refresh()});return}
+  if(ds.rm){const id=ds.rm,q=cart[id],n=byId[id].name;removeItem(id);toast(`„${n}“ entfernt`,null,"Rückgängig",()=>{cart[id]=q;save();refresh();track("add_to_cart",{item:id,qty:q,value:byId[id].cents*q})});return}
   if(ds.goto){K.step=+ds.goto;renderCheckout();focusStep();return}
   switch(t.id){
     case "home":if(!HOME)break;e.preventDefault();closePanels();resetAll();history.pushState(null,"",location.pathname+location.search);route();window.scrollTo(0,0);break;
@@ -434,10 +442,10 @@ document.addEventListener("click",e=>{
     case "ftoggle":{const o=$("filters").classList.toggle("show");t.setAttribute("aria-expanded",o);break}
     case "back":K.step=K.step===3&&free()?1:K.step-1;renderCheckout();focusStep();break;
     case "place":{if(!canCheckout(totals())){$("e_agb").textContent="Bestellen ist gerade nicht möglich: Die aktuellen Preise sind nicht geladen.";break}if(!$("agb").checked){$("e_agb").textContent="Bitte bestätige die Hinweise.";$("agb").focus();break}
-      K.paid=totals().total;K.order="AIMN-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+String(Math.floor(Math.random()*9000)+1000);
-      t.disabled=true;t.textContent="Bestellung wird simuliert …";
-      setTimeout(()=>{cart={};coupon=null;save();refresh();K.step=4;K.last4="";renderCheckout();focusStep();announce("Demo-Bestellung abgeschlossen. Es wurde nichts bezahlt. Dein Warenkorb ist jetzt leer.")},800);break}
+      t.disabled=true;t.textContent="Bestellung wird gespeichert …";$("e_agb").textContent="";placeOrder();break}
     case "again":closePanels();break;
+    case "consentYes":{const was=consent();setConsent(true);hideConsent();toast("Danke. Die Statistik ist eingeschaltet.");if(was!==true)trackPageStart();break}
+    case "consentNo":setConsent(false);hideConsent();toast("Die Statistik ist ausgeschaltet. Es wird nichts gezählt.");break;
     case "toastAct":if(undo){undo();undo=null}$("toast").classList.remove("show");break;
   }
 });
@@ -690,8 +698,8 @@ function acctView(v){
   const t={vLoad:"Konto",vLogin:"Anmelden",vReg:"Registrieren",vAcct:"Mein Konto"}[v];
   $("dTitle").textContent=t;document.title=`${t} · AIMN Tool Store (Demo)`;
 }
-function showAcct(){if(!authKnown){acctView("vLoad");return}if(authUser){acctView("vAcct");loadProfile()}else acctView(location.hash==="#registrieren"?"vReg":"vLogin")}
-function clearProfile(){PROF.forEach(([id])=>{$(id).value="";$(id+"_e").textContent="";$(id).removeAttribute("aria-invalid")});$("aName").textContent="";$("aEmail").textContent="";amsg("profMsg","")}
+function showAcct(){if(!authKnown){acctView("vLoad");return}if(authUser){acctView("vAcct");loadProfile();loadOrders()}else acctView(location.hash==="#registrieren"?"vReg":"vLogin")}
+function clearProfile(){ordRun++;if($("ordList"))$("ordList").replaceChildren();amsg("ordMsg","");PROF.forEach(([id])=>{$(id).value="";$(id+"_e").textContent="";$(id).removeAttribute("aria-invalid")});$("aName").textContent="";$("aEmail").textContent="";amsg("profMsg","")}
 function setProfDisabled(on){document.querySelectorAll("#profF input,#profF button").forEach(el=>{el.disabled=on})}
 function fillProfile(r){PROF.forEach(([id,k])=>{$(id).value=typeof r[k]==="string"?r[k]:""});
   $("aName").textContent=[r.first_name,r.last_name].filter(x=>typeof x==="string"&&x).join(" ")||"Noch kein Name hinterlegt"}
@@ -778,6 +786,7 @@ async function doLogout(){
 function onSession(session,ev){
   const u=session&&session.user||null,changed=(u&&u.id)!==(authUser&&authUser.id),first=!authKnown;
   authUser=u;authKnown=true;authMenu();
+  if(changed||first)checkTrackRole();
   if(ADMIN&&(changed||first))adCheck();
   if(!ACCT||(!changed&&!first))return;
   if(!u)clearProfile();
@@ -805,6 +814,132 @@ function initAuth(){
   showAcct();
 }
 
+/* ===== Bestellung speichern (Bonus): auch als Gast =====
+   Der Browser schickt nur Produkt-IDs, Mengen, Gutscheincode, Rechnungsadresse und Zahlungsart.
+   Preise, Rabatt, Summen und MwSt. rechnet die Datenbank-Funktion place_order() selbst (supabase/bestellung.sql).
+   Kartendaten werden nie gesendet, nur die Zahlungsart. */
+const ORDER_MSG={
+  AIMN_PRODUCT_UNAVAILABLE:"Ein Werkzeug in deinem Warenkorb ist nicht mehr erhältlich. Bitte prüfe den Warenkorb.",
+  AIMN_COUPON_INVALID:"Der Gutschein ist nicht mehr gültig. Bitte entferne ihn im Warenkorb.",
+  AIMN_BILLING_INVALID:"Bitte prüfe Name, E-Mail und Rechnungsadresse.",
+  AIMN_ITEMS_INVALID:"Der Warenkorb enthält ungültige Angaben. Bitte prüfe die Mengen.",
+  AIMN_PAYMENT_INVALID:"Bitte wähle eine Zahlungsart.",
+  AIMN_INPUT_TOO_LARGE:"Der Warenkorb ist zu groß. Bitte bestelle in mehreren Schritten.",
+  AIMN_RATE_LIMIT:"Gerade gehen sehr viele Bestellungen ein. Bitte warte ein paar Minuten und versuche es dann erneut."};
+const STATUS={eingegangen:"Eingegangen",bereitgestellt:"Bereitgestellt",storniert:"Storniert"};
+const fmtDate=v=>{const d=new Date(v);return isNaN(d)?"–":d.toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})};
+async function placeOrder(){
+  const t=totals(),d=K.data;
+  const items=t.items.map(({p,q})=>({id:p.id,qty:q}));
+  const billing={first:d.first,last:d.last,email:d.email,company:d.company||"",street:d.street,zip:d.zip,city:d.city};
+  const again=()=>{const b=$("place");if(b&&b.isConnected){b.disabled=false;b.textContent=(free()?"Jetzt kostenlos bestellen":"Zahlungspflichtig bestellen")+" (Demo)"}};
+  try{
+    const c=dbClient();if(!c)throw Object.assign(new Error("Keine Datenbank-Konfiguration"),{name:"TypeError"});
+    const {data,error,status}=await withTimeout(c.rpc("place_order",{p_items:items,p_billing:billing,p_payment:free()?"frei":K.pay,p_coupon:coupon}));
+    if(status===401&&!K.retried){K.retried=true;await dropSession();return placeOrder()}   /* abgelaufene Anmeldung: einmal als Gast */
+    if(error)throw error;
+    if(!data||!Number.isInteger(data.order_id)||!Number.isInteger(data.total_cents))throw new Error("Unerwartete Antwort");
+    K.retried=false;K.order="AIMN-"+data.order_id;K.paid=data.total_cents;K.mine=!!authUser;
+    track("purchase",{tx:K.order,value:data.total_cents,qty:Number.isInteger(data.positions)?data.positions:items.length,coupon:data.coupon_used===true});
+    cart={};coupon=null;save();refresh();K.step=4;K.last4="";renderCheckout();focusStep();
+    announce("Bestellung gespeichert. Es wurde nichts bezahlt. Dein Warenkorb ist jetzt leer.");
+  }catch(e){
+    K.retried=false;
+    const code=String(e&&e.message||"").trim();
+    console.warn("AIMN: Bestellung nicht gespeichert:",e&&(e.code||e.message)||e);
+    const m=ORDER_MSG[code]||(e&&e.name==="Timeout"?"Die Datenbank antwortet gerade nicht. Deine Bestellung ist vermutlich nicht gespeichert. Bitte versuche es in einer Minute erneut.":netErr(e)?"Keine Verbindung zur Datenbank. Deine Bestellung wurde nicht gespeichert. Bitte versuche es erneut.":dbMsg(e)+" Deine Bestellung wurde nicht gespeichert.");
+    const er=$("e_agb");if(er)er.textContent=m;
+    again();
+    if(code==="AIMN_PRODUCT_UNAVAILABLE"||code==="AIMN_COUPON_INVALID")loadCatalog(false);
+  }
+}
+
+/* Mein Konto: eigene Bestellungen (RLS liefert nur die eigenen; Gastbestellungen gehören zu keinem Konto) */
+let ordRun=0;
+async function loadOrders(){
+  const run=++ordRun,tb=$("ordList");if(!tb)return;
+  tb.replaceChildren();amsg("ordMsg","Bestellungen werden geladen …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("orders").select("id,created_at,total_cents,status,order_items(quantity)").order("id",{ascending:false}).limit(20));
+    if(run!==ordRun)return;
+    if(status===401){await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data))throw new Error("Unerwartete Antwort");
+    data.forEach(r=>{
+      if(!r||!Number.isInteger(r.id))return;
+      const tr=document.createElement("tr");
+      const n=Array.isArray(r.order_items)?r.order_items.reduce((a,i)=>a+(i&&Number.isInteger(i.quantity)?i.quantity:0),0):0;
+      cell(tr,"AIMN-"+r.id,"","th");cell(tr,fmtDate(r.created_at),"hide-s");cell(tr,platz(n),"num");
+      cell(tr,Number.isInteger(r.total_cents)?fmt(r.total_cents):"–","num price");cell(tr,STATUS[r.status]||"–");
+      tb.append(tr);
+    });
+    amsg("ordMsg",data.length?`${data.length} ${data.length===1?"Bestellung":"Bestellungen"}${data.length===20?" (die neuesten 20)":""}.`:"Noch keine Bestellungen mit diesem Konto. Bestellungen als Gast erscheinen hier nicht.");
+  }catch(e){if(run!==ordRun)return;console.warn("AIMN: Bestellungen nicht geladen:",e&&e.message||e);amsg("ordMsg",dbMsg(e)+" (Bestellungen konnten nicht geladen werden.)","err")}
+}
+
+/* ===== Statistik (Tag 49, siehe implementierungsplan.md) =====
+   Erst fragen, dann zählen: Ohne "Ja" im Banner wird nichts im Browser gespeichert und nichts gesendet.
+   Gesendet werden nur Ereignisname, Seitenpfad und Produktdetails; nie Namen, E-Mail, Konto-ID, Eingaben oder Suchbegriffe.
+   Die Verwaltung (Admin) wird nicht gezählt: Die Website prüft das, und die Datenbank lehnt Einträge des Admins zusätzlich ab. */
+const CONSENT_KEY="aimn-consent",CONSENT_V=1,SID_KEY="aimn-sid",SESSION_MS=30*60*1000;
+const EVENTS=["page_view","view_item","add_to_cart","remove_from_cart","view_cart","purchase"];
+const NOSTATS=!!document.getElementById("adminPage");   /* Verwaltung zählt sich nicht selbst */
+let isAdminUser=null,roleRun=0;const trackQ=[];
+function consent(){const c=store.get(CONSENT_KEY,null);return c&&c.v===CONSENT_V&&typeof c.stats==="boolean"?c.stats:null}
+function setConsent(ok){
+  store.set(CONSENT_KEY,{stats:ok,date:new Date().toISOString().slice(0,10),v:CONSENT_V});
+  if(!ok){trackQ.length=0;try{sessionStorage.removeItem(SID_KEY)}catch(e){}}
+}
+function showConsent(focus){
+  const c=consent();
+  $("consentNow").textContent=c===true?"Aktuell: Statistik erlaubt.":c===false?"Aktuell: Statistik abgelehnt.":"";
+  $("consent").hidden=false;if(focus)$("consentH").setAttribute("tabindex","-1"),$("consentH").focus();
+}
+function hideConsent(){$("consent").hidden=true}
+/* Sitzungsnummer: zufällig, nur im Sitzungsspeicher, neu nach 30 Minuten ohne Aktivität */
+function sessionId(){
+  try{
+    const now=Date.now();let v=JSON.parse(sessionStorage.getItem(SID_KEY)||"null");
+    if(!v||typeof v.id!=="string"||!/^[0-9a-f-]{36}$/.test(v.id)||!(now-v.t<SESSION_MS))v={id:crypto.randomUUID(),t:now};
+    v.t=now;sessionStorage.setItem(SID_KEY,JSON.stringify(v));return v.id;
+  }catch(e){return null}
+}
+const pagePath=()=>{const p=String(location.pathname||"/").replace(/[\s\u0000-\u001f]/g,"");return (p.startsWith("/")?p:"/"+p).slice(0,200)};
+function track(name,p={}){
+  if(NOSTATS||consent()!==true||!EVENTS.includes(name))return;
+  if(!authKnown||(authUser&&isAdminUser===null)){if(trackQ.length<30)trackQ.push([name,p]);return}
+  if(isAdminUser)return;
+  sendEvent(name,p);
+}
+async function sendEvent(name,p){
+  const c=dbClient();if(!c)return;
+  const sid=sessionId();if(!sid)return;
+  const row={session_id:sid,event_name:name,page_path:pagePath()};
+  if(typeof p.item==="string"&&/^[a-z0-9-]{1,40}$/.test(p.item))row.item_id=p.item;
+  if(Number.isInteger(p.qty)&&p.qty>=0&&p.qty<=100)row.quantity=p.qty;
+  if(Number.isInteger(p.value)&&p.value>=0&&p.value<=10000000)row.value_cents=p.value;
+  if(typeof p.tx==="string"&&/^[A-Z0-9-]{1,40}$/.test(p.tx))row.transaction_id=p.tx;
+  if(typeof p.coupon==="boolean")row.coupon_used=p.coupon;
+  /* Fehler beim Zählen stören den Einkauf nie */
+  try{const {error}=await withTimeout(c.from("events").insert(row));if(error)console.info("AIMN: Statistik-Ereignis nicht gespeichert:",error.code||error.message)}catch(e){}
+}
+function flushTrack(){trackQ.splice(0).forEach(([n,p])=>track(n,p))}
+/* Ist die angemeldete Person Admin? Im Zweifel wird nicht gezählt. */
+async function checkTrackRole(){
+  const run=++roleRun;
+  if(!authUser){isAdminUser=false;flushTrack();return}
+  isAdminUser=null;
+  try{const {data,error}=await withTimeout(dbClient().rpc("is_admin"));if(run!==roleRun)return;isAdminUser=error?true:data===true}
+  catch(e){if(run!==roleRun)return;isAdminUser=true}
+  flushTrack();
+}
+function trackCart(){const t=totals();track("view_cart",{qty:t.items.length,value:t.total})}
+function trackPageStart(){
+  track("page_view");
+  if(PRODUCT&&byId[PRODUCT.dataset.id]){const p=byId[PRODUCT.dataset.id];track("view_item",{item:p.id,value:p.cents})}
+  if(CARTPAGE)trackCart();
+}
+
 /* ===== Verwaltung (admin.html): nur für die Rolle admin =====
    Ob jemand Admin ist, entscheidet die Datenbank (Funktion is_admin() prüft profiles.role), nie der Browser.
    Erst bei is_admin() = true werden alle Produkte und alle Profile geladen. Den eigentlichen Schutz
@@ -814,7 +949,7 @@ const ADMIN=!!document.getElementById("adminPage");   /* true nur auf admin.html
 const ROLE={kunde:"Kunde",admin:"Admin"};
 let adRun=0;
 function adView(v){["adLoad","adDeny","adMain"].forEach(id=>{$(id).hidden=id!==v})}
-function adClear(){$("adProd").replaceChildren();$("adCust").replaceChildren();amsg("adProdMsg","");amsg("adCustMsg","")}
+function adClear(){$("adProd").replaceChildren();$("adCust").replaceChildren();$("adOrd").replaceChildren();amsg("adProdMsg","");amsg("adCustMsg","");amsg("adOrdMsg","");stClear()}
 /* "Kein Zugriff": Admin-Daten sofort von der Seite entfernen, laufende Anfragen verwerfen */
 function adDeny(m){adRun++;adClear();adView("adDeny");amsg("adDenyMsg",m||"",m?"err":"")}
 const cell=(tr,text,cls,tag)=>{const d=document.createElement(tag||"td");d.textContent=text;if(cls)d.className=cls;if(tag==="th")d.scope="row";tr.append(d);return d};
@@ -833,7 +968,7 @@ async function adCheck(){
     if(data!==true){adDeny("Dein Konto hat keine Admin-Rechte.");return}
   }catch(e){if(run!==adRun)return;console.warn("AIMN: Admin-Prüfung fehlgeschlagen:",e&&e.message||e);adDeny(dbMsg(e)+" (Zugriff konnte nicht geprüft werden.)");return}
   adView("adMain");
-  adLoadProducts(run);adLoadCustomers(run);
+  adLoadProducts(run);adLoadCustomers(run);adLoadOrders(run);if(!$("panStat").hidden)stLoad();
 }
 async function adLoadProducts(run){
   amsg("adProdMsg","Produkte werden geladen …");
@@ -893,6 +1028,115 @@ async function adToggle(cb){
   }catch(e){if(run!==adRun)return;undo();console.warn("AIMN: Produkt nicht gespeichert:",e&&e.message||e);amsg("adProdMsg",dbMsg(e)+" Nichts gespeichert.","err")}
   finally{if(run===adRun)cb.disabled=false}
 }
+/* Bestellungen: die neuesten 50, auch von Gästen; nur der Status ist änderbar */
+async function adLoadOrders(run){
+  amsg("adOrdMsg","Bestellungen werden geladen …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("orders").select("id,created_at,customer_id,billing_first_name,billing_last_name,total_cents,status").order("id",{ascending:false}).limit(50));
+    if(run!==adRun)return;
+    if(status===401){await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data))throw new Error("Unerwartete Antwort");
+    const tb=$("adOrd");tb.replaceChildren();
+    data.forEach(r=>{
+      if(!r||!Number.isInteger(r.id))return;
+      const tr=document.createElement("tr");
+      cell(tr,"AIMN-"+r.id,"","th");cell(tr,fmtDate(r.created_at),"hide-s");
+      cell(tr,[str(r.billing_first_name,40),str(r.billing_last_name,40)].filter(Boolean).join(" ")||"–");
+      cell(tr,r.customer_id?"Kunde":"Gast","hide-s");
+      cell(tr,Number.isInteger(r.total_cents)?fmt(r.total_cents):"–","num price");
+      const td=document.createElement("td"),sel=document.createElement("select");
+      sel.dataset.oid=r.id;sel.dataset.old=r.status;sel.setAttribute("aria-label",`Status von Bestellung AIMN-${r.id}`);
+      Object.entries(STATUS).forEach(([k,l])=>{const o=document.createElement("option");o.value=k;o.textContent=l;o.selected=k===r.status;sel.append(o)});
+      td.append(sel);tr.append(td);tb.append(tr);
+    });
+    amsg("adOrdMsg",data.length?`${data.length} ${data.length===1?"Bestellung":"Bestellungen"}${data.length===50?" (die neuesten 50)":""}.`:"Noch keine Bestellungen.");
+  }catch(e){if(run!==adRun)return;console.warn("AIMN: Bestellungen (Verwaltung) nicht geladen:",e&&e.message||e);amsg("adOrdMsg",dbMsg(e)+" (Bestellungen konnten nicht geladen werden.)","err")}
+}
+async function adOrdStatus(sel){
+  const id=+sel.dataset.oid,want=sel.value,old=sel.dataset.old,run=adRun;
+  sel.disabled=true;amsg("adOrdMsg","Wird gespeichert …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("orders").update({status:want}).eq("id",id).select("id,status"));
+    if(run!==adRun)return;
+    if(status===401){sel.value=old;await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data)||data.length!==1||data[0].status!==want){sel.value=old;amsg("adOrdMsg",`Nicht gespeichert: Bei Bestellung AIMN-${id} wurde keine Zeile geändert.`,"err");return}
+    sel.dataset.old=want;amsg("adOrdMsg",`Gespeichert: AIMN-${id} ist jetzt „${STATUS[want]}“.`,"ok");
+  }catch(e){if(run!==adRun)return;sel.value=old;console.warn("AIMN: Status nicht gespeichert:",e&&e.message||e);amsg("adOrdMsg",dbMsg(e)+" Nichts gespeichert.","err")}
+  finally{if(run===adRun)sel.disabled=false}
+}
+
+/* Reiter "Verwaltung" und "Statistik" (Tastatur: Pfeil links/rechts) */
+function adTab(id,focus){
+  ["tabAdm","tabStat"].forEach(t=>{const on=t===id,b=$(t);b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;$(b.getAttribute("aria-controls")).hidden=!on});
+  if(focus)$(id).focus();
+  if(id==="tabStat"&&!stLoaded)stLoad();
+}
+/* Statistik: Kennzahlen kommen fertig gerechnet aus der Datenbank (analytics_summary), nur für den Admin */
+let stLoaded=false,stRun=0,clearArm=null;
+const num=v=>Number.isInteger(v)&&v>=0?v:0;
+const pct=(a,b)=>b?(Math.round(a/b*1000)/10).toLocaleString("de-DE",{minimumFractionDigits:1})+" %":"–";
+function stClear(){stLoaded=false;stRun++;["stKpi","stFun","stTopV","stTopA","stDay"].forEach(id=>$(id).replaceChildren());amsg("stMsg","");amsg("stDelMsg","")}
+function kpi(label,value,basis){const d=document.createElement("div"),l=document.createElement("span"),b=document.createElement("b"),s=document.createElement("small");d.className="kpi";l.className="note";l.textContent=label;b.textContent=value;s.textContent=basis||"";d.append(l,b,s);$("stKpi").append(d)}
+function topList(id,list,unit){
+  const ol=$(id);ol.replaceChildren();
+  (Array.isArray(list)?list:[]).forEach(x=>{if(!x||typeof x.id!=="string")return;const li=document.createElement("li"),n=document.createElement("b");li.textContent=(byId[x.id]?byId[x.id].name:x.id)+" ";n.textContent=`${num(x.n)} ${unit}`;li.append(n);ol.append(li)});
+  if(!ol.children.length){const li=document.createElement("li");li.className="note";li.textContent="Noch keine Daten.";ol.append(li)}
+}
+async function stLoad(){
+  const run=++stRun,days=+$("stDays").value===7?7:30;
+  amsg("stMsg","Statistik wird geladen …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().rpc("analytics_summary",{p_days:days}));
+    if(run!==stRun)return;
+    if(status===401){await dropSession();return}
+    if(error)throw error;
+    if(!data||typeof data!=="object")throw new Error("Unerwartete Antwort");
+    const s=data,ses=num(s.sessions),cartS=num(s.sessions_cart),buyS=num(s.sessions_purchase),orders=num(s.orders),rev=num(s.revenue_cents);
+    $("stKpi").replaceChildren();
+    kpi("Sitzungen",ses.toLocaleString("de-DE"),`${num(s.events).toLocaleString("de-DE")} Ereignisse`);
+    kpi("Warenkorb-Quote",pct(cartS,ses),`${cartS} von ${ses} Sitzungen`);
+    kpi("Bestellquote",pct(buyS,ses),`${buyS} von ${ses} Sitzungen`);
+    kpi("Abbruch im Warenkorb",pct(num(s.sessions_abandon),cartS),`${num(s.sessions_abandon)} von ${cartS} Sitzungen mit Warenkorb`);
+    kpi("Bestellungen",orders.toLocaleString("de-DE"),`Umsatz ${fmt(rev)} (Demo)`);
+    kpi("Ø Bestellwert",orders?fmt(Math.round(rev/orders)):"–",`mit Gutschein: ${pct(num(s.orders_coupon),orders)}`);
+    const tb=$("stFun");tb.replaceChildren();
+    [["Seite geladen","sessions_page_view"],["Produkt angesehen","sessions_view_item"],["In den Warenkorb","sessions_cart"],["Warenkorb angesehen","sessions_view_cart"],["Bestellung","sessions_purchase"]].forEach(([l,k])=>{
+      const n=num(s[k]),tr=document.createElement("tr");cell(tr,l,"","th");cell(tr,n.toLocaleString("de-DE"),"num");
+      const td=document.createElement("td"),bar=document.createElement("span"),fill=document.createElement("span"),t=document.createElement("span");
+      bar.className="bar";bar.setAttribute("aria-hidden","true");fill.style.width=(ses?Math.min(100,n/ses*100):0)+"%";bar.append(fill);t.textContent=pct(n,ses);td.append(bar,t);tr.append(td);tb.append(tr);
+    });
+    topList("stTopV",s.top_viewed,"Ansichten");topList("stTopA",s.top_added,"Plätze");
+    const dt=$("stDay");dt.replaceChildren();
+    (Array.isArray(s.per_day)?s.per_day:[]).forEach(x=>{if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(x.day))return;const tr=document.createElement("tr");cell(tr,new Date(x.day+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"}),"","th");cell(tr,num(x.sessions).toLocaleString("de-DE"),"num");dt.append(tr)});
+    stLoaded=true;
+    amsg("stMsg",ses?`Zeitraum: letzte ${days} Tage. Stand: ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr.`:`Noch keine Ereignisse in den letzten ${days} Tagen. Gezählt wird erst nach Einwilligung im Banner.`);
+  }catch(e){if(run!==stRun)return;console.warn("AIMN: Statistik nicht geladen:",e&&e.message||e);amsg("stMsg",dbMsg(e)+" (Statistik konnte nicht geladen werden.)","err")}
+}
+/* Löschen: alte Ereignisse (älter als 30 Tage) oder alle Testdaten; "Alle löschen" braucht einen zweiten Klick */
+async function stDelete(kind){
+  const b=$(kind==="clear"?"stClear":"stPurge"),label="Alle Ereignisse löschen (Testdaten)";
+  if(kind==="clear"&&!clearArm){b.textContent="Wirklich alle löschen? Zum Bestätigen noch einmal klicken";clearArm=setTimeout(()=>{clearArm=null;b.textContent=label},6000);return}
+  if(clearArm){clearTimeout(clearArm);clearArm=null;$("stClear").textContent=label}
+  b.disabled=true;amsg("stDelMsg","Wird gelöscht …");
+  try{
+    const {data,error}=await withTimeout(dbClient().rpc(kind==="clear"?"clear_events":"purge_old_events"));
+    if(error)throw error;
+    amsg("stDelMsg",`${num(data)} ${num(data)===1?"Ereignis":"Ereignisse"} gelöscht.`,"ok");stLoad();
+  }catch(e){console.warn("AIMN: Löschen fehlgeschlagen:",e&&e.message||e);amsg("stDelMsg",dbMsg(e)+" Nichts gelöscht.","err")}
+  finally{b.disabled=false}
+}
+if(ADMIN){
+  $("adOrd").addEventListener("change",e=>{const t=e.target;if(t instanceof HTMLSelectElement&&t.dataset.oid)adOrdStatus(t)});
+  ["tabAdm","tabStat"].forEach(id=>$(id).addEventListener("click",()=>adTab(id)));
+  $("adTabs").addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft"&&e.key!=="Home"&&e.key!=="End")return;e.preventDefault();adTab(document.activeElement&&document.activeElement.id==="tabAdm"?"tabStat":"tabAdm",true)});
+  $("stReload").addEventListener("click",stLoad);$("stDays").addEventListener("change",stLoad);
+  $("stPurge").addEventListener("click",()=>stDelete("purge"));$("stClear").addEventListener("click",()=>stDelete("clear"));
+}
 if(ADMIN)$("adProd").addEventListener("change",e=>{const t=e.target;if(t instanceof HTMLInputElement&&t.dataset.pid)adToggle(t)});
+/* Statistik: Banner beim ersten Besuch (nicht in der Verwaltung), danach Seitenaufruf zählen – nur nach "Ja" */
+if(!NOSTATS&&consent()===null)showConsent(false);
+trackPageStart();
 initAuth();
 }

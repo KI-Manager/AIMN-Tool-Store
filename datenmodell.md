@@ -1,6 +1,6 @@
 # Datenmodell AIMN Tool Store
 
-Version V3.4 · Stand: 04.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql` und `supabase/seed.sql`) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
+Version V3.6 · Stand: 04.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus) und `supabase/statistik.sql` (V3.6, Tag 49)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
 
 > **Regel:** Änderungen am Datenmodell kommen **zuerst in diese Datei**, danach erst in die Datenbank und in den Code (siehe `CLAUDE.md`).
 
@@ -12,8 +12,9 @@ Quellen: `js/app.js` (24 Produkte, Filter, Warenkorb, Gutschein `DEMO10`, Bundle
 |---|---|
 | Produkte samt Anbieter, Merkmalen, Umgebungen, technischen Daten, Produktbild, Bundle-Inhalten | **Warenkorb**, **Merkliste** und **Gutschein-Merker**: nur im Browser (`localStorage`: `aimn-cart`, `aimn-fav`, `aimn-coupon`; `aimn-coupon` enthält nur den Demo-Code und wird mit dem leeren Warenkorb gelöscht) |
 | Kundenprofile (Name, Rechnungsadresse) | **Passwörter** und **E-Mail**: beim Login-Dienst (nur als Hashwert) |
-| Bestellungen mit Positionen, Gutscheinen, Summen | **Zahlungsdaten**: im Kurs wird nicht bezahlt (Karten-Eingabe ist nur Simulation) |
-| Gutscheine | **Ereignisse / Statistik** (Tracking): kommen am Donnerstag |
+| Bestellungen mit Positionen, Gutscheinen, Summen, Rechnungsadresse und Zahlungsart (V3.5, auch als Gast) | **Zahlungsdaten**: im Kurs wird nicht bezahlt (Karten-Eingabe ist nur Simulation, Kartendaten werden nie gesendet) |
+| Gutscheine | **Entscheidung zur Statistik** (`aimn-consent`, ohne Kennung) und **Sitzungsnummer** (`aimn-sid`, nur nach Einwilligung, Sitzungsspeicher): im Browser |
+| Ereignisse für die Statistik (V3.6, Tabelle `events`, nur nach Einwilligung, ohne Personenbezug, 30 Tage) | |
 | | Hell-/Dunkelmodus, Einwilligung: im Browser |
 | | **Anmeldung (Sitzung)**: im Browser (`localStorage`, Schlüssel `sb-<projekt>-auth-token`, von supabase-js angelegt); entsteht erst beim Anmelden, wird beim Abmelden gelöscht; technisch nötig |
 
@@ -29,7 +30,7 @@ erDiagram
     environments ||--o{ product_environments : "gilt für"
     products ||--o{ bundle_items : "ist Bundle"
     products ||--o{ bundle_items : "steckt in Bundle"
-    profiles ||--o{ orders : "gibt auf"
+    profiles |o--o{ orders : "gibt auf (Gast: kein Profil)"
     coupons |o--o{ orders : "wird eingelöst in"
     orders ||--|{ order_items : "enthält"
     products ||--o{ order_items : "wird verkauft als"
@@ -104,6 +105,26 @@ erDiagram
         integer vat_rate_percent
         integer vat_cents
         timestamptz created_at
+        text billing_first_name
+        text billing_last_name
+        text billing_email
+        text billing_company
+        text billing_street
+        text billing_postal_code
+        text billing_city
+        text payment_method
+    }
+    events {
+        bigint id PK
+        timestamptz created_at
+        uuid session_id
+        text event_name
+        text page_path
+        text item_id
+        integer quantity
+        integer value_cents
+        text transaction_id
+        boolean coupon_used
     }
     order_items {
         bigint id PK
@@ -132,7 +153,7 @@ erDiagram
 | products – product_features | Ein Produkt hat keine oder viele Merkmale. | Jedes Merkmal gehört zu genau einem Produkt. |
 | products – product_environments – environments | Ein Produkt läuft in keiner oder mehreren Umgebungen. | Eine Umgebung gilt für keine oder viele Produkte. (n : m, aufgelöst) |
 | products – bundle_items (2 Linien) | Ein Bundle enthält keine oder viele Produkte; ein Produkt steckt in keinem oder vielen Bundles. | Jede Zeile nennt genau ein Bundle und genau ein enthaltenes Produkt. (n : m auf sich selbst) |
-| profiles – orders | Ein Kunde gibt keine oder viele Bestellungen auf. | Jede Bestellung gehört zu genau einem Kunden. |
+| profiles – orders | Ein Kunde gibt keine oder viele Bestellungen auf. | Jede Bestellung gehört zu keinem (Gast) oder genau einem Kunden (V3.5). |
 | coupons – orders | Ein Gutschein wird in keiner oder vielen Bestellungen eingelöst. | Eine Bestellung hat keinen oder genau einen Gutschein. |
 | orders – order_items | Eine Bestellung hat eine oder viele Positionen. | Jede Position gehört zu genau einer Bestellung. |
 | products – order_items | Ein Produkt steckt in keiner oder vielen Positionen. | Jede Position nennt genau ein Produkt. (Bestellung und Produkt: n : m, aufgelöst) |
@@ -272,7 +293,7 @@ Beide Spalten verweisen auf dieselbe Tabelle `products` (Bundles sind selbst Pro
 | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|
 | id | bigint | **Primärschlüssel**, fortlaufend ab 1001 | `1002` |
-| customer_id | uuid | Pflicht; **Fremdschlüssel** → profiles.id, Löschen verhindert | `7b1d…` (Jonas Muster) |
+| customer_id | uuid | **optional (V3.5)**; Fremdschlüssel → profiles.id, Löschen verhindert; leer bei Gastbestellung | `7b1d…` (Jonas Muster) |
 | coupon_code | text | optional; Fremdschlüssel → coupons.code, beim Löschen leeren | `DEMO10` |
 | status | text | Pflicht; nur `eingegangen`, `bereitgestellt`, `storniert`; Standard `eingegangen` | `eingegangen` |
 | subtotal_cents | integer | Pflicht, mindestens 0; Zwischensumme zum Bestellzeitpunkt | `1800` |
@@ -281,6 +302,15 @@ Beide Spalten verweisen auf dieselbe Tabelle `products` (Bundles sind selbst Pro
 | vat_rate_percent | integer | Pflicht, Standard 19; Steuersatz zum Bestellzeitpunkt | `19` |
 | vat_cents | integer | Pflicht, mindestens 0; enthaltene MwSt zum Bestellzeitpunkt | `259` |
 | created_at | timestamptz | Standard: jetzt | `2026-11-29 14:30+01` |
+| billing_first_name, billing_last_name | text | Pflicht für neue Bestellungen (V3.5); 2 bis 40 Zeichen, keine Steuerzeichen | `Max`, `Muster` |
+| billing_email | text | Pflicht; gültige Form, höchstens 254 Zeichen, klein geschrieben | `max@beispiel.de` |
+| billing_company | text | optional; höchstens 60 Zeichen | `Beispiel GmbH` |
+| billing_street | text | Pflicht; 3 bis 60 Zeichen | `Musterweg 1` |
+| billing_postal_code | text | Pflicht; genau 5 Ziffern | `01099` |
+| billing_city | text | Pflicht; 2 bis 40 Zeichen | `Dresden` |
+| payment_method | text | Pflicht; nur `rechnung`, `karte`, `wallet`, `frei` (bei 0 €) – **nie** Kartendaten | `rechnung` |
+
+**Rechnungsadresse als Beleg (V3.5, offene Frage 2 gelöst):** Name, E-Mail und Adresse stehen in der Bestellung selbst, so wie zum Bestellzeitpunkt eingegeben. Zieht ein Kunde um, bleiben alte Bestellungen richtig. Gäste haben kein Profil; ihre Angaben gibt es nur in der Bestellung. Die Prüfregeln gelten für alle neuen Bestellungen (`not valid`: ältere Zeilen würden nicht nachträglich geprüft; es gab keine).
 
 Warum die Summen speichern, obwohl man sie ausrechnen könnte? Die Bestellung ist wie ein **Beleg**: Ändern sich später Preise, Gutschein oder Steuersatz, bleibt die alte Bestellung richtig (bewusste Ausnahme von der Normalisierung, „Denormalisierung“ mit Grund).
 
@@ -297,6 +327,25 @@ Warum die Summen speichern, obwohl man sie ausrechnen könnte? Die Bestellung is
 
 Regel: (order_id, product_id) ist eindeutig, jedes Produkt steht je Bestellung einmal (Menge steht in `quantity`).
 
+### 3.11 `events` (Ereignisse für die Statistik, V3.6, Tag 49)
+
+Grundlage: `implementierungsplan.md`. Gespeichert wird **nur nach Einwilligung** im Banner. Kein Bezug zu `profiles` oder Bestellungen per Fremdschlüssel: Statistik bleibt von Konten getrennt.
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| id | bigint | **Primärschlüssel**, fortlaufend | `1` |
+| created_at | timestamptz | setzt **immer** der Server (Trigger), nie der Browser | `2026-12-04 10:00+01` |
+| session_id | uuid | Pflicht; zufällige Sitzungsnummer, neu nach 30 Minuten ohne Aktivität | `3c1e…` |
+| event_name | text | Pflicht; nur `page_view`, `view_item`, `add_to_cart`, `remove_from_cart`, `view_cart`, `purchase` | `add_to_cart` |
+| page_path | text | Pflicht; nur der Pfad (beginnt mit `/`), ohne `?…` und `#…`, höchstens 200 Zeichen | `/produkte/inbox.html` |
+| item_id | text | optional; Produkt-ID (klein, Ziffern, Bindestrich), kein Fremdschlüssel | `inbox` |
+| quantity | integer | optional; 0 bis 100 (Plätze bzw. Positionen) | `2` |
+| value_cents | integer | optional; 0 bis 10.000.000 | `1200` |
+| transaction_id | text | optional; Bestellnummer (Großbuchstaben, Ziffern, Bindestrich) | `AIMN-1007` |
+| coupon_used | boolean | optional; nur bei `purchase` | `true` |
+
+**Nie gespeichert:** Name, E-Mail, Konto-ID, Eingaben, Suchbegriffe, IP-Adresse, Gerätemerkmale. **Speicherdauer:** 30 Tage (täglicher Löschauftrag mit `pg_cron`, zusätzlich Knopf in der Verwaltung). **Schutz:** höchstens 60 Ereignisse je Sitzung und Minute.
+
 ## 4. Schlüssel und Beziehungen auf einen Blick
 
 | Verweisende Tabelle (Fremdschlüssel) | → Tabelle | Art | Beim Löschen des Elternteils |
@@ -307,7 +356,7 @@ Regel: (order_id, product_id) ist eindeutig, jedes Produkt steht je Bestellung e
 | product_environments.environment_id | environments | n : m (mit products) | verhindert |
 | bundle_items.bundle_id | products | n : m (Bundle ↔ Produkt) | mitgelöscht |
 | bundle_items.product_id | products | n : m | verhindert |
-| orders.customer_id | profiles | 1 : n | verhindert |
+| orders.customer_id | profiles | 1 : n (optional, Gast = leer) | verhindert |
 | orders.coupon_code | coupons | 1 : n (optional) | Feld wird geleert |
 | order_items.order_id | orders | 1 : n | mitgelöscht |
 | order_items.product_id | products | 1 : n | verhindert |
@@ -342,13 +391,14 @@ Rollen bei Supabase: `anon` = Besucher ohne Login, `authenticated` = angemeldet 
 | product_features, product_environments, bundle_items | lesen (zu aktiven Produkten) | ebenso | alle lesen, anlegen, ändern, löschen (Listen pflegen) |
 | coupons | – | – | lesen, anlegen, ändern |
 | profiles | – | eigenes lesen; ändern nur Name, Firma, Adresse, **nie die Rolle** | alle lesen |
-| orders | – | eigene lesen (anlegen: später, Bonus) | alle lesen, **nur Status** ändern |
-| order_items | – | Positionen eigener Bestellungen lesen (anlegen: später, Bonus) | alle lesen |
+| orders | **nur über `place_order()`** anlegen (Gast), nicht lesen | eigene lesen; anlegen nur über `place_order()` | alle lesen, **nur Status** ändern |
+| order_items | – (entstehen nur in `place_order()`) | Positionen eigener Bestellungen lesen | alle lesen |
+| events (V3.6) | nur **eintragen** (erlaubte Spalten), nicht lesen | nur **eintragen**, nicht lesen | lesen, löschen; **wird selbst nicht gezählt** (Eintragen abgelehnt) |
 
 - **Rolle vergeben:** nur im Supabase SQL Editor, z. B. `update public.profiles set role = 'admin' where id = '<uuid>';` Über die Website ist das unmöglich, weil Angemeldete kein Änderungsrecht auf die Spalte `role` haben.
 - **Profile anlegen:** nur der Trigger bei der Registrierung, niemand über die Website.
-- **Gutscheine:** sieht nur der Admin. Die Prüfung von `DEMO10` beim Bestellen kommt später über eine Server-Funktion.
-- **Bestellungen anlegen** ist heute bewusst nicht erlaubt (kommt als Bonus, siehe offene Fragen).
+- **Gutscheine:** sieht nur der Admin. `DEMO10` prüft beim Bestellen die Server-Funktion `place_order()` (V3.5).
+- **Bestellungen anlegen** geht nur über die Funktion `place_order()` (V3.5, Abschnitt 6.3). Direktes `insert` auf `orders`/`order_items` hat niemand.
 - **Anonyme Anmeldung** (Supabase: Authentication > Sign In / Providers > User Signups) bleibt **ausgeschaltet**. Sonst bekämen anonyme Konten die Rolle `authenticated` und ein leeres Profil (ohne zusätzliche Rechte, aber unnötige Datensätze).
 
 ### 6.1 Sicherheitsprüfung vor dem ersten Lauf (02.12.2026)
@@ -379,6 +429,29 @@ Die Seite nutzt **nur die vorhandenen Rechte und Regeln** aus Abschnitt 6; Tabel
 - **Anzeige:** Alle Werte aus der Datenbank werden nur als Text eingesetzt (`textContent`), nie als HTML. Die E-Mail wird nicht angezeigt (sie liegt im Login-Dienst, nicht in `profiles`).
 - **Folge im Shop:** Ein Produkt mit `active = false` verschwindet aus Katalog und Suche; seine Produktseite zeigt „derzeit nicht erhältlich“.
 - Der öffentliche Katalog (nur aktive Produkte) wird wie auf jeder Seite für den Warenkorb im Kopf geladen; das sind dieselben Daten, die jeder Besucher sieht.
+
+### 6.3 Bestellung auch als Gast (V3.5, Bonus)
+
+Umgesetzt in `supabase/bestellung.sql`; Website: Abschnitt „Bestellung speichern“ in `js/app.js`.
+
+| Frage aus der Aufgabe | Antwort |
+|---|---|
+| Was ändert sich im Datenmodell? | `orders.customer_id` wird optional (Gast). Neue Spalten `billing_*` und `payment_method` halten Rechnungsadresse und Zahlungsart wie auf einem Beleg fest (Abschnitt 3.9). |
+| Was ändert sich bei den Rechten? | Besucher und Kunden bekommen **kein** `insert` auf `orders`/`order_items`. Sie dürfen nur die Funktion `place_order()` ausführen (`security definer`, fester `search_path`). Lesen bleibt: Kunden eigene, Admin alle, Gäste keine. |
+| Woher kommen Preise und Summen? | Nur aus der Datenbank: Die Funktion liest `price_cents` und `price_model` aus `products` (nur aktive), prüft den Gutschein in `coupons`, rechnet Rabatt (kaufmännisch gerundet), Gesamt und enthaltene MwSt. (19 %) in Cent, genau wie die Website. Der Browser schickt nur Produkt-ID und Menge; ein mitgeschickter Preis wird ignoriert. |
+| Schutz vor Missbrauch? | Feste Grenzen für alle Eingaben (1–24 Positionen, Menge 1–10, keine doppelten IDs, Adresse wie in der Kasse, Eingaben höchstens 4 KB). Höchstens 20 Bestellungen pro Minute insgesamt und 3 pro E-Mail in 10 Minuten. Fehler kommen als feste Codes (`AIMN_…`), die Website übersetzt sie ins Deutsche und verrät nichts Internes. Kartendaten werden nie gesendet. |
+| Angemeldet bestellen? | Dann setzt die Funktion `customer_id = auth.uid()`; die Bestellung erscheint unter „Mein Konto“. |
+
+Getestet am 04.12.2026 in einer PostgreSQL-16-Testdatenbank mit nachgebautem Supabase-Login (Gast, Kunde, Admin, 15 Angriffs- und Rechentests) und mit `supabase/tests_bestellung_statistik.sql` (B1–B10).
+
+### 6.4 Statistik (V3.6, Tag 49)
+
+Umgesetzt in `supabase/statistik.sql`; Website: Abschnitt „Statistik“ in `js/app.js`, Banner aus `buildShell`, Reiter „Statistik“ in `admin.html`, Datenschutzseite `datenschutz.html`. Plan: `implementierungsplan.md`.
+
+- **Zwei Schlösser:** `grant insert (Spaltenliste)` für `anon` und `authenticated`; `select` und `delete` nur für `authenticated`, und RLS lässt dabei nur den Admin durch. Eintragen erlaubt RLS allen **außer dem Admin**.
+- **Auswertung:** `analytics_summary(p_days)` rechnet Sitzungen, Quoten, Trichter, Top-Produkte und Sitzungen pro Tag in der Datenbank (`security invoker`, also mit RLS; für Nicht-Admins Fehler `AIMN_NOT_ADMIN`). Einzelereignisse verlassen die Datenbank dafür nicht.
+- **Löschen:** `purge_old_events()` (älter als 30 Tage; täglicher `pg_cron`-Auftrag `aimn-events-30-tage`) und `clear_events()` (Testdaten), beide nur für den Admin.
+- **Einwilligung:** Die Datenbank kann sie nicht sehen; die Website sendet nur nach „Statistik erlauben“. Vorher wird auch keine Sitzungsnummer gespeichert.
 
 ## 7. Beispieldaten (erfunden, Summen geprüft)
 
@@ -437,19 +510,27 @@ MwSt-Rechnung: Gesamt − Gesamt ÷ 1,19, auf ganze Cent gerundet (3300 → 526,
 - [x] `schema.sql` und `seed.sql` im Supabase SQL Editor ausgeführt, zweiter Lauf ohne Fehler (04.12.2026: Rechte, Regeln, Trigger und Daten danach unverändert, Seed fügt nichts doppelt ein; Funktionstexte entsprechen jetzt genau `schema.sql`)
 - [x] Registrierung getestet: Profil entsteht (mit Namen, ohne Namen, mit zu langem Namen) – 04.12.2026 über `konto.html`: mit Namen Konto und Profil mit richtigen Namen (Rolle `kunde`); ohne Namen und über 40 Zeichen lehnt das Formular ab, keine Anfrage an Supabase; Datenbank-Seite (leer, zu lang, Steuerzeichen) mit `tests.sql` E1–E3 geprüft. Hinweise: Feld kürzt beim Tippen ohne Meldung auf 40 Zeichen; „Confirm email“ ist in Supabase aus (Konten sofort bestätigt)
 - [x] Rechte getestet mit `supabase/tests.sql` (04.12.2026, SQL Editor): A1–A6, B1–B11, C1–C6, D1–D3, E1–E3 alle wie erwartet; Kontrollabfrage danach: nichts dauerhaft geändert
+- [x] V3.5/V3.6 lokal geprüft (04.12.2026, PostgreSQL 16 mit nachgebautem Supabase-Login): `bestellung.sql` und `statistik.sql` je zweimal ohne Fehler; `tests_bestellung_statistik.sql` 20 von 20 „ja“
+- [x] Website im Testbrowser geprüft (04.12.2026, Supabase simuliert): Banner, Ablehnen/Erlauben gleichwertig, vor dem Ja nichts gespeichert, alle sechs Ereignisse, Widerruf, Gastbestellung ohne Preise aus dem Browser, Verwaltung mit Bestellungen und Statistik, Admin nicht gezählt, 320 px, keine Konsolenfehler
+- [ ] `bestellung.sql`, `statistik.sql` und `tests_bestellung_statistik.sql` im Supabase SQL Editor ausgeführt
+- [ ] Gastbestellung und Bestellung als Kunde gegen die echte Datenbank getestet
+- [ ] Statistik-Tests T1–T9 aus `implementierungsplan.md` mit echter Datenbank; Testdaten vor dem Livegang gelöscht
 
 ## 9. Offene Fragen
 
-1. **Gastbestellung:** Der Shop sagt „Kein Konto nötig“. Das Modell verlangt aber ein Profil (`customer_id` ist Pflicht). Soll die Bestellung künftig ein Konto voraussetzen oder Gastkäufe erlauben?
-2. **Rechnungsadresse:** Sie steht im Profil. Zieht ein Kunde um, ändert sich auch die Adresse alter Bestellungen. Soll die Adresse wie ein Beleg **in der Bestellung** festgehalten werden?
+1. ~~**Gastbestellung:** Der Shop sagt „Kein Konto nötig“. Das Modell verlangt aber ein Profil (`customer_id` ist Pflicht). Soll die Bestellung künftig ein Konto voraussetzen oder Gastkäufe erlauben?~~ **Erledigt (V3.5):** Gäste bestellen über `place_order()`, `customer_id` bleibt leer.
+2. ~~**Rechnungsadresse:** Sie steht im Profil. Zieht ein Kunde um, ändert sich auch die Adresse alter Bestellungen. Soll die Adresse wie ein Beleg **in der Bestellung** festgehalten werden?~~ **Erledigt (V3.5):** Adresse steht als Beleg in der Bestellung (`billing_*`).
 3. ~~**Bewertungen:** `rating_avg` und `review_count` sind Demo-Werte. Gibt es später echte Bewertungen, braucht es eine Tabelle `reviews` und die beiden Spalten werden berechnet.~~ **Erledigt (V3.1):** Felder entfernt, keine Bewertungen im Shop.
 4. **Abo-Verlängerung:** Abos „fielen monatlich an“, das ist nur simuliert. Ein echtes Abo bräuchte z. B. `subscriptions` mit Laufzeit und Kündigung.
 5. ~~**Bundles prüfen:** Dass `bundle_id` ein Produkt vom Typ `bundle` ist, braucht eine Sonderregel (Trigger).~~ **Erledigt (V3.2):** Trigger auf `bundle_items`. Offen bleibt: Ändert der Admin später den Typ eines Bundles in etwas anderes, prüft das niemand (zweiter Trigger auf `products` oder Regel „Typ nicht ändern“?).
 6. **Einsatzbereiche:** Bleiben die 7 Bereiche als Textliste mit Prüfregel, oder bekommen sie eine eigene Tabelle `areas`?
 7. **Gutschein-Regeln:** Gültigkeitszeitraum und Höchstzahl der Einlösungen fehlen noch.
 8. **Plätze:** Gilt `quantity` bei Abos pro Monat, und was bei Einmalkauf (Lizenzen)?
-9. **Ereignisse (Tracking):** wird am Donnerstag ergänzt (eigene Tabelle `events` ohne Kundenbezug, Löschung nach 30 Tagen). ~~Login/Rollen~~ **erledigt (V3.2)**, siehe Abschnitt 3.7 und 6.
-10. **Bestellung anlegen (Bonus):** Kunden dürfen heute keine Bestellungen anlegen. Geplant ist eine Server-Funktion, die Preise und Preismodell aus `products` übernimmt (nie aus dem Browser), `DEMO10` prüft, die Summen in Cent berechnet und Bestellung samt Positionen in einem Schritt speichert. Muss dafür die Adresse vollständig sein?
+9. ~~**Ereignisse (Tracking):** wird am Donnerstag ergänzt.~~ **Erledigt (V3.6):** Tabelle `events`, Abschnitt 3.11 und 6.4. ~~Login/Rollen~~ **erledigt (V3.2)**, siehe Abschnitt 3.7 und 6.
+10. ~~**Bestellung anlegen (Bonus):** Kunden dürfen heute keine Bestellungen anlegen. Geplant ist eine Server-Funktion, die Preise und Preismodell aus `products` übernimmt (nie aus dem Browser), `DEMO10` prüft, die Summen in Cent berechnet und Bestellung samt Positionen in einem Schritt speichert. Muss dafür die Adresse vollständig sein?~~ **Erledigt (V3.5):** `place_order()`, Abschnitt 6.3. Die Adresse muss für die Bestellung vollständig sein (wie in der Kasse).
 11. **Konto löschen (DSGVO):** Hat ein Kunde Bestellungen, kann sein Login-Konto nicht gelöscht werden (Profil wird mitgelöscht, Bestellungen verhindern das). Lösung später: Profil anonymisieren statt löschen, Bestellungen wegen Aufbewahrungspflicht behalten?
 12. **E-Mail-Bestätigung im Testprojekt:** Bleibt sie eingeschaltet (Bestätigungsmail an die Plus-Adresse) oder wird sie im Testprojekt ausgeschaltet? Der eingebaute Maildienst von Supabase verschickt nur wenige Mails pro Stunde. Die Website kann beides: Ohne Sitzung nach der Registrierung bittet sie um Bestätigung per Mail. Der Bestätigungslink führt nur dann auf `konto.html`, wenn deren Adresse in Supabase unter Authentication > URL Configuration als Redirect URL eingetragen ist.
 13. **Bildnachweis:** `img/BILDLISTE.md` und `bildnachweis.html` fehlen noch im Projekt; die Alternativtexte in `image_alt` wurden deshalb nur mit den Produktseiten abgeglichen.
+14. **„Zuletzt angesehen“ (`aimn-recent`):** wird beim Aufruf einer Produktseite im Browser gespeichert, ohne dass jemand etwas anklickt, und nie gesendet. Reicht das als „unbedingt erforderlich“, oder sollte es nur nach Einwilligung oder per Schalter gespeichert werden?
+15. **Grenzen gegen Fluten:** 20 Bestellungen pro Minute, 3 pro E-Mail in 10 Minuten und 60 Ereignisse je Sitzung und Minute sind Schätzwerte für den Demo-Shop. Für einen echten Shop zusätzlich CAPTCHA oder Grenze je IP über eine Edge Function?
+16. **Gefälschte Ereignisse:** Weil der Schlüssel öffentlich ist, kann jemand erfundene Ereignisse senden und die Statistik verfälschen. Für den Demo-Shop akzeptiert und in der Verwaltung als Hinweis genannt.

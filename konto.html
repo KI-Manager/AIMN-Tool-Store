@@ -70,6 +70,15 @@
         <p class="amsg full" id="profMsg" role="status" aria-live="polite"></p>
       </form>
     </div>
+    <div class="acard">
+      <h2 id="ordH">Meine Bestellungen</h2>
+      <p class="note">Bestellungen, die du angemeldet aufgegeben hast. Bestellungen als Gast gehören zu keinem Konto.</p>
+      <p class="amsg" id="ordMsg" role="status" aria-live="polite"></p>
+      <div class="atable"><table aria-labelledby="ordH">
+        <thead><tr><th scope="col">Nr.</th><th scope="col" class="hide-s">Datum</th><th scope="col" class="num">Umfang</th><th scope="col" class="num">Gesamt</th><th scope="col">Status</th></tr></thead>
+        <tbody id="ordList"></tbody>
+      </table></div>
+    </div>
     <div class="acard aout">
       <p class="note" style="margin:0">Beim Abmelden wird die gespeicherte Anmeldung aus diesem Browser gelöscht.</p>
       <button class="btn dark" id="logoutBtn" type="button">Abmelden</button>

@@ -51,3 +51,6 @@ desktop.ini
 .idea/
 *.swp
 *~
+
+# Lokaler Testserver von Claude Code
+.claude/launch.json

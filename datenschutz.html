@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://chggwbvdebziwftzsfcl.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Datenschutzerklärung · AIMN Tool Store (Demo)</title>
+<meta name="description" content="Datenschutzerklärung des AIMN Demo-Shops: Datenbank, Konto, Bestellung und Statistik. Platzhalter, alle Angaben erfunden.">
+<meta name="color-scheme" content="light dark">
+<script src="js/theme-init.js"></script>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-2.119.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body data-base="">
+<main id="start" data-bg>
+<div class="wrap acctpage legal">
+  <nav class="crumbs" aria-label="Brotkrumen"><a href="index.html#katalog">Katalog</a><span>/</span><span aria-current="page">Datenschutz</span></nav>
+  <h1 id="dTitle" tabindex="-1">Datenschutzerklärung</h1>
+  <p class="alert">Platzhalter für einen Übungs-Shop der Weiterbildung KI-Manager. Alle Firmen- und Personenangaben sind erfunden. Keine Rechtsberatung: Ein echter Shop braucht eine geprüfte Datenschutzerklärung.</p>
+
+  <nav class="acard toc" aria-labelledby="tocH">
+    <h2 id="tocH">Inhalt</h2>
+    <ol>
+      <li><a href="#verantwortlich">Verantwortlicher</a></li>
+      <li><a href="#hosting">Bereitstellung der Website</a></li>
+      <li><a href="#datenbank">Produktdaten aus unserer Datenbank</a></li>
+      <li><a href="#browser">Speicher in deinem Browser</a></li>
+      <li><a href="#konto">Kundenkonto</a></li>
+      <li><a href="#bestellung">Bestellung</a></li>
+      <li><a href="#statistik">Statistik (nur mit Einwilligung)</a></li>
+      <li><a href="#rechte">Deine Rechte</a></li>
+    </ol>
+  </nav>
+
+  <section class="acard" id="verantwortlich" aria-labelledby="h1v">
+    <h2 id="h1v">1. Verantwortlicher</h2>
+    <p>AIMN Demo GmbH (fiktiv), Musterstraße 1, 12345 Beispielstadt, vertreten durch Erika Mustermann (fiktiv). E-Mail: hallo@aimn-demo.example</p>
+  </section>
+
+  <section class="acard" id="hosting" aria-labelledby="h1h">
+    <h2 id="h1h">2. Bereitstellung der Website</h2>
+    <p>Die Seiten liefert GitHub Pages aus (GitHub Inc., USA). Beim Aufruf verarbeitet GitHub technisch nötige Daten wie deine IP-Adresse, um die Seite auszuliefern und vor Angriffen zu schützen. Die Übermittlung in die USA stützt sich auf das EU-US Data Privacy Framework. Rechtsgrundlage: berechtigtes Interesse an einer sicheren, erreichbaren Website (Art. 6 Abs. 1 lit. f DSGVO).</p>
+    <p>Schriften, Bilder und Programmbibliotheken liegen auf unserer eigenen Seite. Es werden keine Inhalte von fremden Servern geladen, außer von unserer Datenbank (Abschnitt 3).</p>
+  </section>
+
+  <section class="acard" id="datenbank" aria-labelledby="h1d">
+    <h2 id="h1d">3. Produktdaten aus unserer Datenbank</h2>
+    <p>Name, Preis und Beschreibung der Werkzeuge lädt die Seite beim Aufruf aus unserer Datenbank bei Supabase (Serverstandort Frankfurt, EU). Dabei wird technisch deine IP-Adresse übertragen. Supabase verarbeitet die Daten in unserem Auftrag (Art. 28 DSGVO). Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
+  </section>
+
+  <section class="acard" id="browser" aria-labelledby="h1b">
+    <h2 id="h1b">4. Speicher in deinem Browser</h2>
+    <div class="atable"><table aria-labelledby="h1b">
+      <thead><tr><th scope="col">Name</th><th scope="col">Zweck</th><th scope="col">Dauer</th><th scope="col">Einwilligung nötig?</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">aimn-cart, aimn-coupon</th><td>Warenkorb und eingelöster Gutschein, erst wenn du etwas hineinlegst</td><td>bis der Warenkorb leer ist</td><td>nein, unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG)</td></tr>
+        <tr><th scope="row">aimn-fav</th><td>Merkliste, erst wenn du etwas merkst</td><td>bis du sie leerst</td><td>nein, von dir ausdrücklich genutzt</td></tr>
+        <tr><th scope="row">aimn-recent</th><td>zuletzt angesehene Werkzeuge auf der Startseite, gespeichert beim Aufruf einer Produktseite, nur in deinem Browser</td><td>die letzten 6</td><td>nein (Komfortfunktion, wird nie gesendet; als offene Frage geprüft)</td></tr>
+        <tr><th scope="row">aimn-theme</th><td>Hell- oder Dunkelmodus, wenn du ihn wählst</td><td>dauerhaft</td><td>nein</td></tr>
+        <tr><th scope="row">sb-…-auth-token</th><td>Anmeldung im Kundenkonto (von supabase-js)</td><td>bis zum Abmelden</td><td>nein, für den gewünschten Login nötig</td></tr>
+        <tr><th scope="row">aimn-consent</th><td>deine Entscheidung zur Statistik, ohne Kennung</td><td>bis du sie änderst</td><td>nein</td></tr>
+        <tr><th scope="row">aimn-sid</th><td>zufällige Sitzungsnummer für die Statistik (Sitzungsspeicher)</td><td>bis du den Tab schließt; neu nach 30 Minuten Pause</td><td><b>ja</b>, nur nach deinem Ja im Banner</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="acard" id="konto" aria-labelledby="h1k">
+    <h2 id="h1k">5. Kundenkonto</h2>
+    <p>Legst du ein Konto an, speichern wir Vor- und Nachname und E-Mail-Adresse, freiwillig auch Firma und Adresse, bei Supabase in Frankfurt. Dein Passwort wird nur als Hashwert gespeichert; niemand kann es auslesen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Nutzungsvertrag). Die Daten bleiben, bis du die Löschung verlangst.</p>
+  </section>
+
+  <section class="acard" id="bestellung" aria-labelledby="h1o">
+    <h2 id="h1o">6. Bestellung</h2>
+    <p>Bestellst du, auch ohne Konto, speichern wir wie auf einem Beleg: Name, E-Mail, Rechnungsadresse, Firma (freiwillig), Zahlungsart, bestellte Werkzeuge mit Menge und Preis, Gutschein, Summen und Zeitpunkt. Kartendaten werden nie übertragen; in dieser Demo wird nichts bezahlt. Bist du angemeldet, wird die Bestellung deinem Konto zugeordnet. Speicherort: Supabase, Frankfurt. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag). In einem echten Shop gelten für Rechnungen gesetzliche Aufbewahrungsfristen (bis zu 10 Jahre); hier sind alle Daten erfunden.</p>
+  </section>
+
+  <section class="acard" id="statistik" aria-labelledby="h1s">
+    <h2 id="h1s">7. Statistik (nur mit Einwilligung)</h2>
+    <p><b>Zweck:</b> Wir wollen verstehen, welche Werkzeuge angesehen werden und wo Besucher vor der Bestellung aussteigen, um den Shop zu verbessern.</p>
+    <p><b>Rechtsgrundlage:</b> deine Einwilligung im Banner (§ 25 Abs. 1 TDDDG, Art. 6 Abs. 1 lit. a DSGVO). Ohne dein Ja wird nichts gespeichert und nichts gesendet.</p>
+    <p><b>Welche Daten:</b> Art des Ereignisses (Seite geladen, Werkzeug angesehen, in den Warenkorb gelegt, aus dem Warenkorb genommen, Warenkorb angesehen, Bestellung), Pfad der Seite ohne Zusätze, Werkzeug, Menge, Wert in Cent, Bestellnummer, ob ein Gutschein genutzt wurde, eine zufällige Sitzungsnummer und der Zeitpunkt. <b>Nicht</b> gespeichert werden Name, E-Mail, Konto, Eingaben, Suchbegriffe, IP-Adresse oder Gerätemerkmale. Besucher werden über Sitzungen hinweg nicht wiedererkannt.</p>
+    <p><b>Wo und wie lange:</b> in unserer Datenbank bei Supabase in Frankfurt (EU), als Auftragsverarbeiter; keine Übermittlung in Drittländer, keine Weitergabe an Werbe- oder Analysedienste. Gelöscht wird automatisch nach 30 Tagen.</p>
+    <p><b>Wer hat Zugriff:</b> nur die Shop-Verwaltung (Rolle Admin), und nur zusammengefasst als Kennzahlen. Besuche der Verwaltung werden nicht gezählt.</p>
+    <p><b>Widerruf:</b> jederzeit, so einfach wie die Zustimmung, mit „Datenschutz-Einstellungen“ im Fuß jeder Seite oder hier: <button class="btn" type="button" data-consent>Datenschutz-Einstellungen öffnen</button> Danach wird nichts mehr gezählt und die Sitzungsnummer gelöscht. Bereits gezählte Ereignisse enthalten keine Angaben zu dir und werden nach 30 Tagen gelöscht.</p>
+  </section>
+
+  <section class="acard" id="rechte" aria-labelledby="h1r">
+    <h2 id="h1r">8. Deine Rechte</h2>
+    <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO) sowie das Recht, eine Einwilligung jederzeit zu widerrufen (Art. 7 Abs. 3 DSGVO). Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO). Schreib uns dazu an hallo@aimn-demo.example (fiktiv).</p>
+    <p class="note">Stand: 04.12.2026</p>
+  </section>
+</div>
+</main>
+</body>
+</html>
