@@ -1,5 +1,5 @@
 -- =====================================================================
--- AIMN Tool Store – Tests für Bonus (Bestellung) und Statistik (Tag 49)
+-- AIMN Tool Store – Tests für Bonus (Bestellung), Statistik (Tag 49) und Kontoverwaltung (V3.9)
 --
 -- WAS DIESE DATEI TUT
 --   Prüft wie ein Angreifer, ob Besucher, Kunde und Admin bei Bestellungen
@@ -59,6 +59,18 @@ begin
        'update public.orders set status = ''storniert''', 'rows=0'),
       ('B11','Admin bestellt (nicht erlaubt)',                'authenticated','admin',
        format('select public.place_order(''[{"id":"review","qty":1}]'', %L, ''karte'')', format(addr, 'b11')), 'AIMN_ADMIN_NO_ORDER'),
+      ('K1','Gast listet Konten auf',                         'anon','',
+       'select * from public.admin_list_users()', '42501'),
+      ('K2','Kunde listet Konten auf',                        'authenticated','kunde',
+       'select * from public.admin_list_users()', 'AIMN_NOT_ADMIN'),
+      ('K3','Admin listet Konten mit E-Mail auf',             'authenticated','admin',
+       'select 1 from public.admin_list_users() where email is not null limit 1', 'rows=1'),
+      ('K4','Kunde löscht ein Konto',                         'authenticated','kunde',
+       format('select public.admin_delete_user(%L::uuid)', v_admin), 'AIMN_NOT_ADMIN'),
+      ('K5','Admin löscht sich selbst',                       'authenticated','admin',
+       format('select public.admin_delete_user(%L::uuid)', v_admin), 'AIMN_SELF_DELETE'),
+      ('K6','Admin löscht Kundenkonto (zurückgerollt)',       'authenticated','admin',
+       format('select public.admin_delete_user(%L::uuid)', v_kunde), 'ok'),
       ('S1','Besucher trägt Ereignis ein',                    'anon','',
        'insert into public.events (session_id, event_name, page_path) values (gen_random_uuid(), ''page_view'', ''/index.html'')', 'ok'),
       ('S2','Besucher liest Ereignisse',                      'anon','',

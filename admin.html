@@ -73,15 +73,16 @@
       <h2 id="adCustH">Kundenkonten</h2>
       <details class="ahelp"><summary>Hilfe<span class="sr"> zu Kundenkonten</span></summary><div>
         <ul>
-          <li>Die Liste zeigt alle registrierten Konten, sortiert nach Nachname. Sie können hier nichts ändern.</li>
+          <li>Die Liste zeigt alle registrierten Konten mit Anmelde-E-Mail, Datum der Registrierung und letzter Anmeldung, die neuesten oben.</li>
+          <li><b>Passwort-Link senden:</b> Die Person bekommt eine E-Mail und setzt ihr neues Passwort selbst. Passwörter sind nur als Hashwert gespeichert; niemand kann sie lesen, auch der Admin nicht.</li>
+          <li><b>Konto löschen:</b> zweimal klicken. Gelöscht werden Konto und Profil. Bestellungen bleiben als Beleg erhalten (Aufbewahrungspflicht), ohne Verbindung zum Konto. Admin-Konten sind geschützt.</li>
           <li>„Rolle“ ist <b>Kunde</b> oder <b>Admin</b>. Admin vergeben oder entziehen Sie nur im Supabase SQL Editor.</li>
-          <li>E-Mail-Adressen und Passwörter werden hier bewusst nicht angezeigt.</li>
         </ul>
       </div></details>
-      <p class="note">Nur zum Lesen. Die Rolle wird ausschließlich im Supabase SQL Editor vergeben.</p>
+      <p class="note">Die Rolle wird ausschließlich im Supabase SQL Editor vergeben. E-Mail-Adressen sind personenbezogene Daten: nur für die Verwaltung der Konten nutzen.</p>
       <p class="amsg" id="adCustMsg" role="status" aria-live="polite"></p>
       <div class="atable"><table aria-labelledby="adCustH">
-        <thead><tr><th scope="col">Vorname</th><th scope="col">Nachname</th><th scope="col">Ort</th><th scope="col">Rolle</th></tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col">Anmelde-E-Mail</th><th scope="col" class="hide-s">Registriert</th><th scope="col" class="hide-s">Letzte Anmeldung</th><th scope="col">Rolle</th><th scope="col" class="num hide-s">Bestellungen</th><th scope="col">Aktionen</th></tr></thead>
         <tbody id="adCust"></tbody>
       </table></div>
     </div>

@@ -1,6 +1,6 @@
 # Datenmodell AIMN Tool Store
 
-Version V3.8 · Stand: 04.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus) und `supabase/statistik.sql` (V3.6, Tag 49)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
+Version V3.9 · Stand: 04.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus) und `supabase/statistik.sql` (V3.6, Tag 49)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
 
 > **Regel:** Änderungen am Datenmodell kommen **zuerst in diese Datei**, danach erst in die Datenbank und in den Code (siehe `CLAUDE.md`).
 
@@ -391,6 +391,7 @@ Rollen bei Supabase: `anon` = Besucher ohne Login, `authenticated` = angemeldet 
 | product_features, product_environments, bundle_items | lesen (zu aktiven Produkten) | ebenso | alle lesen, anlegen, ändern, löschen (Listen pflegen) |
 | coupons | – | – | lesen, anlegen, ändern |
 | profiles | – | eigenes lesen; ändern nur Name, Firma, Adresse, **nie die Rolle** | alle lesen |
+| Konten (V3.9, Login-Dienst) | – | eigenes Passwort neu setzen (Link per E-Mail) | über `admin_list_users()` Anmelde-E-Mail, Registrierung, letzte Anmeldung sehen; Passwort-Link anstoßen; Kundenkonto über `admin_delete_user()` löschen. **Passwörter nie lesbar** (nur Hashwert). Admin-Konten und eigenes Konto geschützt. |
 | orders | **nur über `place_order()`** anlegen (Gast), nicht lesen | eigene lesen; anlegen nur über `place_order()` | alle lesen inkl. Positionen und Rechnungsdaten („Details“), **nur Status** ändern; **bestellt nicht selbst** (V3.8) |
 | order_items | – (entstehen nur in `place_order()`) | Positionen eigener Bestellungen lesen | alle lesen |
 | events (V3.6) | nur **eintragen** (erlaubte Spalten), nicht lesen | nur **eintragen**, nicht lesen | lesen, löschen; **wird selbst nicht gezählt** (Eintragen abgelehnt) |
@@ -444,6 +445,18 @@ Umgesetzt in `supabase/bestellung.sql`; Website: Abschnitt „Bestellung speiche
 | Darf der Admin bestellen? | **Nein (V3.8).** Der Admin verwaltet nur. Die Website sperrt „Zur Kasse“ für den Admin, und `place_order()` lehnt ihn zusätzlich ab (`AIMN_ADMIN_NO_ORDER`, Test B11). In der Verwaltung zeigt „Details“ je Bestellung Käufer, E-Mail, Adresse, Positionen, Zahlungsart und Summen. |
 
 Getestet am 04.12.2026 in einer PostgreSQL-16-Testdatenbank mit nachgebautem Supabase-Login (Gast, Kunde, Admin, 15 Angriffs- und Rechentests) und mit `supabase/tests_bestellung_statistik.sql` (B1–B10).
+
+### 6.5 Kontoverwaltung für den Admin (V3.9)
+
+Umgesetzt in `supabase/kontoverwaltung.sql`; Website: Karte „Kundenkonten“ in `admin.html`, Formular „Neues Passwort“ in `konto.html`.
+
+| Frage | Antwort |
+|---|---|
+| Was sieht der Admin? | Name, Anmelde-E-Mail, Registrierung, letzte Anmeldung, Rolle, Anzahl Bestellungen. Die Funktion `admin_list_users()` (`security definer`, fester `search_path`) liest `auth.users` nur, wenn der Aufrufer Admin ist; sonst `AIMN_NOT_ADMIN`. Besucher dürfen sie gar nicht aufrufen. |
+| Und Passwörter? | **Nie.** Der Login-Dienst speichert nur einen Hashwert (Einweg-Fingerabdruck). Niemand kann ein Passwort lesen, auch der Admin nicht (Art. 32 DSGVO). |
+| Passwort vergessen? | Der Admin stößt „Passwort-Link senden“ an (`resetPasswordForEmail`). Die Person öffnet den Link, landet auf `konto.html` und setzt selbst ein neues Passwort. Rückleitung nur auf erlaubte Adressen (Supabase: Redirect URLs). Ohne eigenen E-Mail-Server stellt Supabase nur wenige E-Mails pro Stunde zu, nur an Adressen aus dem Supabase-Team. |
+| Konto löschen? | `admin_delete_user(id)`: nur Admin, nicht das eigene Konto, keine Admin-Konten. Profil wird mitgelöscht (`on delete cascade`). Bestellungen bleiben als Beleg (Aufbewahrungspflicht § 147 AO, § 257 HGB), `customer_id` wird geleert. Auf der Website erst nach zweitem Klick. |
+| Getestet | K1–K6 in `tests_bestellung_statistik.sql` (Gast/Kunde abgewiesen, Admin sieht E-Mails, Admin kann sich nicht selbst löschen, Löschen eines Kunden klappt und wird zurückgerollt). |
 
 ### 6.4 Statistik (V3.6, Tag 49)
 

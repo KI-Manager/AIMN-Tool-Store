@@ -696,11 +696,12 @@ function amsg(id,m,kind){const el=$(id);if(!el)return;el.textContent="";el.datas
 function fieldErr(ids,er){ids.forEach(id=>{$(id+"_e").textContent=er[id]||"";$(id).setAttribute("aria-invalid",!!er[id])});const f=ids.find(id=>er[id]);if(f)$(f).focus();return !!f}
 function busy(id,on,txt){const b=$(id);if(on){b.dataset.label=b.textContent;b.textContent=txt;b.disabled=true}else{if(b.dataset.label)b.textContent=b.dataset.label;b.disabled=false}}
 function acctView(v){
-  ["vLoad","vLogin","vReg","vAcct"].forEach(id=>{$(id).hidden=id!==v});
-  const t={vLoad:"Konto",vLogin:"Anmelden",vReg:"Registrieren",vAcct:"Mein Konto"}[v];
+  ["vLoad","vLogin","vReg","vAcct","vPw"].forEach(id=>{if($(id))$(id).hidden=id!==v});
+  const t={vLoad:"Konto",vLogin:"Anmelden",vReg:"Registrieren",vAcct:"Mein Konto",vPw:"Neues Passwort"}[v];
   $("dTitle").textContent=t;document.title=`${t} · AIMN Tool Store (Demo)`;
 }
-function showAcct(){if(!authKnown){acctView("vLoad");return}if(authUser){acctView("vAcct");loadProfile();loadOrders()}else acctView(location.hash==="#registrieren"?"vReg":"vLogin")}
+let pwRecovery=false;
+function showAcct(){if(!authKnown){acctView("vLoad");return}if(pwRecovery&&authUser){acctView("vPw");return}if(authUser){acctView("vAcct");loadProfile();loadOrders()}else acctView(location.hash==="#registrieren"?"vReg":"vLogin")}
 function clearProfile(){ordRun++;if($("ordList"))$("ordList").replaceChildren();amsg("ordMsg","");PROF.forEach(([id])=>{$(id).value="";$(id+"_e").textContent="";$(id).removeAttribute("aria-invalid")});$("aName").textContent="";$("aEmail").textContent="";amsg("profMsg","")}
 function setProfDisabled(on){document.querySelectorAll("#profF input,#profF button").forEach(el=>{el.disabled=on})}
 function fillProfile(r){PROF.forEach(([id,k])=>{$(id).value=typeof r[k]==="string"?r[k]:""});
@@ -759,6 +760,19 @@ async function doLogin(){
   }catch(e){$("l_pw").value="";amsg("loginMsg",authMsg(e,"login"),"err");$("l_pw").focus()}
   finally{busy("loginBtn",false)}
 }
+async function saveNewPw(){
+  const pw=$("n_pw").value,pw2=$("n_pw2").value,er={};
+  if(pw.length<8)er.n_pw="Das Passwort braucht mindestens 8 Zeichen.";else if(pw.length>72)er.n_pw="Höchstens 72 Zeichen.";
+  if(!er.n_pw&&pw!==pw2)er.n_pw2="Die beiden Eingaben sind nicht gleich.";
+  amsg("pwMsg","");if(fieldErr(["n_pw","n_pw2"],er))return;
+  busy("pwBtn",true,"Wird gespeichert …");
+  try{
+    const {error}=await withTimeout(dbClient().auth.updateUser({password:pw}));
+    if(error)throw error;
+    $("pwF").reset();pwRecovery=false;showAcct();announce("Neues Passwort gespeichert.");
+  }catch(e){console.warn("AIMN: Passwort nicht geändert:",e&&e.message||e);amsg("pwMsg",(e&&/same|different/i.test(e.message||"")?"Bitte ein anderes Passwort als bisher wählen.":dbMsg(e))+" Das Passwort wurde nicht geändert.","err")}
+  finally{busy("pwBtn",false,"Passwort speichern")}
+}
 async function doRegister(){
   const d={first:$("r_first").value.trim().replace(/\s+/g," "),last:$("r_last").value.trim().replace(/\s+/g," "),email:$("r_email").value.trim(),pw:$("r_pw").value},er={};
   if(!NAME_RE.test(d.first))er.r_first="Bitte Vornamen angeben (1 bis 40 Buchstaben).";
@@ -790,9 +804,11 @@ function onSession(session,ev){
   authUser=u;authKnown=true;authMenu();
   if(changed||first)checkTrackRole();
   if(ADMIN&&(changed||first))adCheck();
+  if(ACCT&&ev==="PASSWORD_RECOVERY"&&$("vPw")){pwRecovery=true;showAcct();$("dTitle").focus();return}
   if(!ACCT||(!changed&&!first))return;
   if(!u)clearProfile();
   showAcct();
+  if(ev==="PASSWORD_RECOVERY"&&$("vPw")){pwRecovery=true;showAcct();$("dTitle").focus();return}
   if(ev==="SIGNED_IN"){announce("Du bist angemeldet.");$("dTitle").focus()}
   if(ev==="SIGNED_OUT"){amsg("loginMsg",sessionExpired?"Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.":"Du bist abgemeldet.",sessionExpired?"err":"ok");sessionExpired=false;$("dTitle").focus()}
   if(ev==="SIGNED_IN")sessionExpired=false;
@@ -811,7 +827,7 @@ function initAuth(){
   const hp=new URLSearchParams(location.hash.slice(1));
   if(hp.get("error_code")||hp.get("error")){amsg("loginMsg","Der Bestätigungslink ist abgelaufen oder ungültig. Bitte melde dich an oder registriere dich erneut.","err");history.replaceState(null,"",location.pathname+location.search)}
   window.addEventListener("hashchange",()=>{if(authKnown&&!authUser){amsg("loginMsg","");amsg("regMsg","");showAcct();$("dTitle").focus()}});
-  document.addEventListener("submit",e=>{const id=e.target.id;if(id==="loginF")doLogin();else if(id==="regF")doRegister();else if(id==="profF")saveProfile()});
+  document.addEventListener("submit",e=>{const id=e.target.id;if(id==="loginF")doLogin();else if(id==="regF")doRegister();else if(id==="profF")saveProfile();else if(id==="pwF")saveNewPw()});
   $("logoutBtn").addEventListener("click",doLogout);
   /* Anmelden und Registrieren starten immer leer: nach "Zurück" (Seiten-Cache) und beim Abmelden werden die Felder geleert */
   const clearAuthForms=()=>{$("loginF").reset();$("regF").reset()};
@@ -1005,7 +1021,7 @@ async function adLoadProducts(run){
 async function adLoadCustomers(run){
   amsg("adCustMsg","Kundenkonten werden geladen …");
   try{
-    const {data,error,status}=await withTimeout(dbClient().from("profiles").select("first_name,last_name,city,role").order("last_name",{ascending:true,nullsFirst:false}).order("first_name",{ascending:true,nullsFirst:false}));
+    const {data,error,status}=await withTimeout(dbClient().rpc("admin_list_users"));
     if(run!==adRun)return;
     if(status===401){await dropSession();return}
     if(error)throw error;
@@ -1013,9 +1029,24 @@ async function adLoadCustomers(run){
     const tb=$("adCust");tb.replaceChildren();
     data.forEach(r=>{
       const tr=document.createElement("tr");
-      cell(tr,str(r&&r.first_name,60)??"–","","th");cell(tr,str(r&&r.last_name,60)??"–");cell(tr,str(r&&r.city,60)??"–");
-      cell(tr,ROLE[r&&r.role]||"unbekannt",r&&r.role==="admin"?"role admin":"role");
-      tb.append(tr);
+      if(!r||typeof r.id!=="string")return;
+      cell(tr,[str(r.first_name,60),str(r.last_name,60)].filter(Boolean).join(" ")||"–","","th");
+      cell(tr,str(r.email,254)??"–","amail");
+      cell(tr,r.created_at?fmtDate(r.created_at):"–","hide-s");
+      cell(tr,r.last_sign_in_at?fmtDate(r.last_sign_in_at):"noch nie","hide-s");
+      cell(tr,ROLE[r.role]||"ohne Profil",r.role==="admin"?"role admin":"role");
+      cell(tr,Number.isInteger(r.orders)?String(r.orders):"–","num hide-s");
+      const td=document.createElement("td"),wa=document.createElement("div");wa.className="aacts";td.append(wa);
+      if(r.role!=="admin"&&!(authUser&&authUser.id===r.id)){
+        const bp=document.createElement("button");bp.type="button";bp.className="btn";bp.textContent="Passwort-Link senden";
+        bp.setAttribute("aria-label",`Passwort-Link an ${str(r.email,254)||"dieses Konto"} senden`);
+        bp.addEventListener("click",()=>adResetPw(bp,r));
+        const bd=document.createElement("button");bd.type="button";bd.className="btn danger";bd.textContent="Konto löschen";
+        bd.setAttribute("aria-label",`Konto ${str(r.email,254)||""} löschen`);
+        bd.addEventListener("click",()=>adDeleteUser(bd,r));
+        wa.append(bp,bd);
+      }else{const s=document.createElement("span");s.className="note";s.textContent=r.role==="admin"?"geschützt (Admin)":"eigenes Konto";wa.append(s)}
+      tr.append(td);tb.append(tr);
     });
     amsg("adCustMsg",data.length?`${data.length} ${data.length===1?"Konto":"Konten"}.`:"Noch keine Kundenkonten.");
   }catch(e){if(run!==adRun)return;console.warn("AIMN: Kundenkonten nicht geladen:",e&&e.message||e);amsg("adCustMsg",dbMsg(e)+" (Kundenkonten konnten nicht geladen werden.)","err")}
@@ -1154,6 +1185,38 @@ async function stLoad(){
   }catch(e){if(run!==stRun)return;console.warn("AIMN: Statistik nicht geladen:",e&&e.message||e);amsg("stMsg",dbMsg(e)+" (Statistik konnte nicht geladen werden.)","err")}
 }
 /* Löschen: alte Ereignisse (älter als 30 Tage) oder alle Testdaten; "Alle löschen" braucht einen zweiten Klick */
+/* Kontoverwaltung (V3.9). Passwörter sind nur als Hashwert gespeichert und nie lesbar. */
+const ACC_MSG={AIMN_NOT_ADMIN:"Nur der Admin darf Konten verwalten.",AIMN_SELF_DELETE:"Das eigene Admin-Konto kann hier nicht gelöscht werden.",
+  AIMN_ADMIN_PROTECTED:"Admin-Konten sind geschützt und können hier nicht gelöscht werden.",AIMN_USER_NOT_FOUND:"Dieses Konto gibt es nicht mehr. Die Liste wird neu geladen."};
+async function adResetPw(b,r){
+  const email=str(r.email,254);if(!email||!EMAIL_RE.test(email)){amsg("adCustMsg","Für dieses Konto ist keine gültige E-Mail hinterlegt.","err");return}
+  b.disabled=true;amsg("adCustMsg","Passwort-Link wird angefordert …");
+  try{
+    const to=/^https?:$/.test(location.protocol)?new URL("konto.html",location.href).href:undefined;
+    const {error}=await withTimeout(dbClient().auth.resetPasswordForEmail(email,{redirectTo:to}));
+    if(error)throw error;
+    amsg("adCustMsg",`Link zum Zurücksetzen an ${email} angefordert. Die Person setzt ihr neues Passwort selbst. Hinweis: Ohne eigenen E-Mail-Server stellt Supabase nur wenige E-Mails pro Stunde zu, und nur an Adressen aus dem Supabase-Team.`,"ok");
+  }catch(e){console.warn("AIMN: Passwort-Link nicht angefordert:",e&&e.message||e);amsg("adCustMsg",(e&&e.status===429?"Zu viele E-Mails in kurzer Zeit. Bitte später erneut versuchen.":dbMsg(e))+" (Kein Link verschickt.)","err")}
+  finally{b.disabled=false}
+}
+const delArm=new WeakMap();
+async function adDeleteUser(b,r){
+  const label="Konto löschen";
+  if(!delArm.has(b)){b.textContent="Endgültig löschen? Noch einmal klicken";delArm.set(b,setTimeout(()=>{delArm.delete(b);b.textContent=label},6000));return}
+  clearTimeout(delArm.get(b));delArm.delete(b);b.textContent=label;
+  b.disabled=true;amsg("adCustMsg","Konto wird gelöscht …");
+  try{
+    const {data,error}=await withTimeout(dbClient().rpc("admin_delete_user",{p_id:r.id}));
+    if(error)throw error;
+    const k=data&&Number.isInteger(data.orders_kept)?data.orders_kept:0;
+    const run=++adRun;adLoadOrders(run);await adLoadCustomers(run);
+    amsg("adCustMsg",`Konto ${str(r.email,254)||""} gelöscht.${k?` ${k} ${k===1?"Bestellung bleibt":"Bestellungen bleiben"} als Beleg erhalten (Aufbewahrungspflicht), ohne Verbindung zum Konto.`:""}`,"ok");
+  }catch(e){
+    const code=String(e&&e.message||"").trim();console.warn("AIMN: Konto nicht gelöscht:",code);
+    amsg("adCustMsg",(ACC_MSG[code]||dbMsg(e))+" Nichts gelöscht.","err");b.disabled=false;
+    if(code==="AIMN_USER_NOT_FOUND"){const run=++adRun;adLoadCustomers(run)}
+  }
+}
 async function stDelete(kind){
   const b=$(kind==="clear"?"stClear":"stPurge"),label="Alle Ereignisse löschen (Testdaten)";
   if(kind==="clear"&&!clearArm){b.textContent="Wirklich alle löschen? Zum Bestätigen noch einmal klicken";clearArm=setTimeout(()=>{clearArm=null;b.textContent=label},6000);return}
