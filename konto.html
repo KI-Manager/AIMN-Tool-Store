@@ -64,6 +64,11 @@
   </section>
 
   <section id="vAcct" hidden aria-labelledby="dTitle">
+    <!-- Nur für die Rolle admin sichtbar (Prüfung über is_admin() in der Datenbank) -->
+    <div class="acard aadmin" id="aAdmin" hidden>
+      <p style="margin:0"><b>Du bist als Admin angemeldet.</b> Produkte, Kundenkonten, Bestellungen und Statistik findest du in der Verwaltung.</p>
+      <a class="btn buy cta" href="admin.html">Zur Verwaltung</a>
+    </div>
     <div class="acard awho">
       <p><span class="note">Name</span><b id="aName"></b></p>
       <p><span class="note">E-Mail</span><b id="aEmail"></b></p>

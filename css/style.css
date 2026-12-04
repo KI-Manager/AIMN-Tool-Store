@@ -545,6 +545,10 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 .orddgrid p{margin:2px 0}
 .orddgrid ul{margin:0;padding-left:18px}
 
+/* Mein Konto: Hinweis und Knopf "Zur Verwaltung" nur für den Admin */
+.aadmin{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-color:var(--tq);background:var(--tqS)}
+.aadmin p{flex:1 1 260px}
+.aadmin .btn{margin:0;width:auto;text-decoration:none}
 /* Verwaltung: Knöpfe zu Supabase */
 .sblinks{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .sblinks .btn{text-decoration:none}

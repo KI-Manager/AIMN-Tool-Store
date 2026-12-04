@@ -700,8 +700,8 @@ function acctView(v){
   const t={vLoad:"Konto",vLogin:"Anmelden",vReg:"Registrieren",vAcct:"Mein Konto",vPw:"Neues Passwort"}[v];
   $("dTitle").textContent=t;document.title=`${t} · AIMN Tool Store (Demo)`;
 }
-let pwRecovery=false;
-function showAcct(){if(!authKnown){acctView("vLoad");return}if(pwRecovery&&authUser){acctView("vPw");return}if(authUser){acctView("vAcct");loadProfile();loadOrders()}else acctView(location.hash==="#registrieren"?"vReg":"vLogin")}
+let pwRecovery=false,loginRoleCheck=false;
+function showAcct(){if(!authKnown||(loginRoleCheck&&authUser)){acctView("vLoad");return}if(pwRecovery&&authUser){acctView("vPw");return}if(authUser){acctView("vAcct");loadProfile();loadOrders()}else acctView(location.hash==="#registrieren"?"vReg":"vLogin")}
 function clearProfile(){ordRun++;if($("ordList"))$("ordList").replaceChildren();amsg("ordMsg","");PROF.forEach(([id])=>{$(id).value="";$(id+"_e").textContent="";$(id).removeAttribute("aria-invalid")});$("aName").textContent="";$("aEmail").textContent="";amsg("profMsg","")}
 function setProfDisabled(on){document.querySelectorAll("#profF input,#profF button").forEach(el=>{el.disabled=on})}
 function fillProfile(r){PROF.forEach(([id,k])=>{$(id).value=typeof r[k]==="string"?r[k]:""});
@@ -754,10 +754,16 @@ async function doLogin(){
   amsg("loginMsg","");if(fieldErr(["l_email","l_pw"],er))return;
   busy("loginBtn",true,"Wird angemeldet …");
   try{
+    loginRoleCheck=true;   /* bis die Rolle feststeht, "Konto" statt "Mein Konto" zeigen */
     const {error}=await withTimeout(dbClient().auth.signInWithPassword({email:em,password:pw}));
     if(error)throw error;
     $("loginF").reset();   /* Ansicht wechselt über onAuthStateChange */
-  }catch(e){$("l_pw").value="";amsg("loginMsg",authMsg(e,"login"),"err");$("l_pw").focus()}
+    /* Admin? Dann direkt zur Verwaltung. Die Datenbank entscheidet (is_admin), nie der Browser. */
+    let admin=false;
+    try{const {data,error:re}=await withTimeout(dbClient().rpc("is_admin"));admin=!re&&data===true}catch(_){}
+    if(admin){location.replace("admin.html");return}
+    loginRoleCheck=false;showAcct();
+  }catch(e){loginRoleCheck=false;$("l_pw").value="";amsg("loginMsg",authMsg(e,"login"),"err");$("l_pw").focus()}
   finally{busy("loginBtn",false)}
 }
 async function saveNewPw(){
@@ -952,9 +958,9 @@ function flushTrack(){trackQ.splice(0).forEach(([n,p])=>track(n,p))}
 /* Ist die angemeldete Person Admin? Im Zweifel wird nicht gezählt. */
 async function checkTrackRole(){
   const run=++roleRun;
-  if(!authUser){isAdminUser=false;if(shopAdmin){shopAdmin=false;refresh()}flushTrack();return}
+  if(!authUser){isAdminUser=false;if(shopAdmin){shopAdmin=false;refresh()}if(ACCT&&$("aAdmin"))$("aAdmin").hidden=true;flushTrack();return}
   isAdminUser=null;
-  try{const {data,error}=await withTimeout(dbClient().rpc("is_admin"));if(run!==roleRun)return;isAdminUser=error?true:data===true;const a=!error&&data===true;if(a!==shopAdmin){shopAdmin=a;refresh();if(a&&$("checkout")&&$("checkout").classList.contains("open"))closePanels()}}
+  try{const {data,error}=await withTimeout(dbClient().rpc("is_admin"));if(run!==roleRun)return;isAdminUser=error?true:data===true;const a=!error&&data===true;if(a!==shopAdmin){shopAdmin=a;refresh();if(a&&$("checkout")&&$("checkout").classList.contains("open"))closePanels()}if(ACCT&&$("aAdmin"))$("aAdmin").hidden=!shopAdmin}
   catch(e){if(run!==roleRun)return;isAdminUser=true}
   flushTrack();
 }
