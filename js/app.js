@@ -770,7 +770,7 @@ async function saveNewPw(){
     const {error}=await withTimeout(dbClient().auth.updateUser({password:pw}));
     if(error)throw error;
     $("pwF").reset();pwRecovery=false;showAcct();announce("Neues Passwort gespeichert.");
-  }catch(e){console.warn("AIMN: Passwort nicht geändert:",e&&e.message||e);amsg("pwMsg",(e&&/same|different/i.test(e.message||"")?"Bitte ein anderes Passwort als bisher wählen.":dbMsg(e))+" Das Passwort wurde nicht geändert.","err")}
+  }catch(e){console.warn("AIMN: Passwort nicht geändert:",e&&e.message||e);$("n_pw").value="";$("n_pw2").value="";$("n_pw").focus();amsg("pwMsg",(e&&/same|different/i.test(e.message||"")?"Bitte ein anderes Passwort als bisher wählen.":dbMsg(e))+" Das Passwort wurde nicht geändert.","err")}
   finally{busy("pwBtn",false,"Passwort speichern")}
 }
 async function doRegister(){
