@@ -49,7 +49,7 @@
 
   <section class="acard" id="datenbank" aria-labelledby="h1d">
     <h2 id="h1d">3. Produktdaten aus unserer Datenbank</h2>
-    <p>Name, Preis und Beschreibung der Werkzeuge lädt die Seite beim Aufruf aus unserer Datenbank bei Supabase (Serverstandort Frankfurt, EU). Dabei wird technisch deine IP-Adresse übertragen. Supabase verarbeitet die Daten in unserem Auftrag (Art. 28 DSGVO). Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
+    <p>Name, Preis und Beschreibung der Werkzeuge lädt die Seite beim Aufruf aus unserer Datenbank bei Supabase (Serverstandort Frankfurt, EU). Dabei wird technisch deine IP-Adresse übertragen. Supabase nutzt sie auch zur Sicherheit, zum Beispiel um Anmeldeversuche je IP-Adresse zu begrenzen; in unsere Statistik gelangt sie nicht. Supabase verarbeitet die Daten in unserem Auftrag (Art. 28 DSGVO). Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
   </section>
 
   <section class="acard" id="browser" aria-labelledby="h1b">
@@ -62,7 +62,7 @@
         <tr><th scope="row">aimn-recent</th><td>zuletzt angesehene Werkzeuge auf der Startseite, gespeichert beim Aufruf einer Produktseite, nur in deinem Browser</td><td>die letzten 6</td><td>nein (Komfortfunktion, wird nie gesendet; als offene Frage geprüft)</td></tr>
         <tr><th scope="row">aimn-theme</th><td>Hell- oder Dunkelmodus, wenn du ihn wählst</td><td>dauerhaft</td><td>nein</td></tr>
         <tr><th scope="row">sb-…-auth-token</th><td>Anmeldung im Kundenkonto (von supabase-js)</td><td>bis zum Abmelden</td><td>nein, für den gewünschten Login nötig</td></tr>
-        <tr><th scope="row">aimn-consent</th><td>deine Entscheidung zur Statistik, ohne Kennung</td><td>bis du sie änderst</td><td>nein</td></tr>
+        <tr><th scope="row">aimn-consent</th><td>deine Entscheidung zur Statistik, ohne Kennung</td><td>12 Monate, danach fragen wir neu; jederzeit änderbar</td><td>nein</td></tr>
         <tr><th scope="row">aimn-sid</th><td>zufällige Sitzungsnummer für die Statistik (Sitzungsspeicher)</td><td>bis du den Tab schließt; neu nach 30 Minuten Pause</td><td><b>ja</b>, nur nach deinem Ja im Banner</td></tr>
       </tbody>
     </table></div>
@@ -82,7 +82,7 @@
     <h2 id="h1s">7. Statistik (nur mit Einwilligung)</h2>
     <p><b>Zweck:</b> Wir wollen verstehen, welche Werkzeuge angesehen werden und wo Besucher vor der Bestellung aussteigen, um den Shop zu verbessern.</p>
     <p><b>Rechtsgrundlage:</b> deine Einwilligung im Banner (§ 25 Abs. 1 TDDDG, Art. 6 Abs. 1 lit. a DSGVO). Ohne dein Ja wird nichts gespeichert und nichts gesendet.</p>
-    <p><b>Welche Daten:</b> Art des Ereignisses (Seite geladen, Werkzeug angesehen, in den Warenkorb gelegt, aus dem Warenkorb genommen, Warenkorb angesehen, Bestellung), Pfad der Seite ohne Zusätze, Werkzeug, Menge, Wert in Cent, Bestellnummer, ob ein Gutschein genutzt wurde, eine zufällige Sitzungsnummer und der Zeitpunkt. <b>Nicht</b> gespeichert werden Name, E-Mail, Konto, Eingaben, Suchbegriffe, IP-Adresse oder Gerätemerkmale. Besucher werden über Sitzungen hinweg nicht wiedererkannt.</p>
+    <p><b>Welche Daten:</b> Art des Ereignisses (Seite geladen, Werkzeug angesehen, in den Warenkorb gelegt, aus dem Warenkorb genommen, Warenkorb angesehen, Kasse begonnen, Bestellung), Pfad der Seite ohne Zusätze, Werkzeug, Menge, Wert in Cent, Bestellnummer, ob ein Gutschein genutzt wurde, eine zufällige Sitzungsnummer und der Zeitpunkt. <b>Nicht</b> gespeichert werden Name, E-Mail, Konto, Eingaben, Suchbegriffe, IP-Adresse oder Gerätemerkmale. Besucher werden über Sitzungen hinweg nicht wiedererkannt.</p>
     <p><b>Wo und wie lange:</b> in unserer Datenbank bei Supabase in Frankfurt (EU), als Auftragsverarbeiter; keine Übermittlung in Drittländer, keine Weitergabe an Werbe- oder Analysedienste. Gelöscht wird automatisch nach 30 Tagen.</p>
     <p><b>Wer hat Zugriff:</b> nur die Shop-Verwaltung (Rolle Admin), und nur zusammengefasst als Kennzahlen. Besuche der Verwaltung werden nicht gezählt.</p>
     <p><b>Widerruf:</b> jederzeit, so einfach wie die Zustimmung, mit „Datenschutz-Einstellungen“ im Fuß jeder Seite oder hier: <button class="btn" type="button" data-consent>Datenschutz-Einstellungen öffnen</button> Danach wird nichts mehr gezählt und die Sitzungsnummer gelöscht. Bereits gezählte Ereignisse enthalten keine Angaben zu dir und werden nach 30 Tagen gelöscht.</p>

@@ -1,6 +1,6 @@
 # Implementierungsplan: Statistik im AIMN Tool Store
 
-Stand: 04.12.2026 · Version 1.1 (umgesetzt) · Grundlage: Kurs Tag 49 „Webanalyse im Shop“
+Stand: 04.12.2026 · Version 1.2 (umgesetzt, mit Bonus) · Grundlage: Kurs Tag 49 „Webanalyse im Shop“
 **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen). Keine Rechtsberatung.
 
 > **Regel:** Jede Änderung an Shop oder Messung wird zuerst hier eingetragen, dann umgesetzt und getestet (siehe `CLAUDE.md`).
@@ -46,10 +46,11 @@ Jedes Ereignis bekommt automatisch: Zeitpunkt (Server), Sitzungsnummer, Pfad der
 | Ereignis | Auslöser (erst wenn die Handlung passiert ist) | Details | Frage |
 |---|---|---|---|
 | `page_view` | Seite fertig geladen | nur Pfad, z. B. `/produkte/inbox.html` (ohne `?` und `#`) | Grundlage |
-| `view_item` | Produktseite aufgerufen **oder** Produktfenster im Katalog geöffnet | `item_id`, `value_cents` (Preis pro Platz) | F1, F4 |
+| `view_item` | Produktseite (`produkte/*.html`) aufgerufen | `item_id`, `value_cents` (Preis pro Platz) | F1, F4 |
 | `add_to_cart` | Artikel liegt **wirklich** im Warenkorb | `item_id`, `quantity` (Plätze 1–10), `value_cents` | F2, F4 |
 | `remove_from_cart` | Artikel aus dem Warenkorb entfernt | `item_id`, `quantity` | F3 |
 | `view_cart` | Warenkorb-Fenster oder `warenkorb.html` geöffnet | `quantity` (Anzahl Positionen), `value_cents` (Summe) | F3 |
+| `begin_checkout` (**Bonus**) | „Zur Kasse“ geklickt, Kasse geöffnet | `quantity` (Positionen), `value_cents` (Summe) | F3: Wo genau brechen Käufer ab, im Warenkorb oder erst in der Kasse? |
 | `purchase` | Demo-Bestellung erfolgreich abgeschlossen | `transaction_id` (Bestellnummer), `value_cents` (Gesamt), `quantity` (Positionen), `coupon_used` (ja/nein) | F3, F5 |
 
 **Nie gesendet:** Namen, E-Mail, Adresse, Konto-ID, Eingaben aus Formularen, Suchbegriffe, IP-Adresse (wird nicht gespeichert), Gerätemerkmale.
@@ -61,14 +62,14 @@ Jedes Ereignis bekommt automatisch: Zeitpunkt (Server), Sitzungsnummer, Pfad der
 Rechtsgrundlage: § 25 Abs. 1 TDDDG (Speichern auf dem Gerät nur mit Einwilligung), Art. 6 Abs. 1 lit. a DSGVO.
 
 **Banner beim ersten Besuch**
-- Zwei **gleichwertige** Schaltflächen auf der ersten Ebene: „Ablehnen“ und „Statistik erlauben“, gleich groß, gleich gestaltet.
+- Zwei **gleichwertige** Schaltflächen auf der ersten Ebene: „Ablehnen“ und „Annehmen“, gleich groß, gleich gestaltet.
 - Nichts vorausgewählt, kein „Schließen“-Kreuz, das als Zustimmung zählt.
 - Text nennt: Zweck (anonyme Nutzungsstatistik des Shops), was gespeichert wird (Sitzungsnummer bis zum Schließen des Tabs, Ereignisse 30 Tage), wer Zugriff hat (nur der Shop-Admin; Supabase in Frankfurt als Auftragsverarbeiter), Link zur Datenschutzseite.
 - **Bis zur Entscheidung wird nichts gezählt** und keine Sitzungsnummer angelegt.
 - Ohne JavaScript oder ohne Datenbank: kein Banner nötig, es wird ohnehin nichts gezählt.
 
 **Gespeicherte Entscheidung (ohne Einwilligung erlaubt, § 25 Abs. 2 Nr. 2 TDDDG)**
-`localStorage` `aimn-consent` = `{"stats": true|false, "date": "2026-12-04", "v": 1}`, **ohne Kennung**. Neue Banner-Version → erneut fragen.
+`localStorage` `aimn-consent` = `{"stats": true|false, "date": "2026-12-04", "v": 1}`, **ohne Kennung**. Neue Banner-Version **oder älter als 12 Monate** → erneut fragen.
 
 **Widerruf**
 „Datenschutz-Einstellungen“ im Fuß **jeder** Seite öffnet den Banner wieder. Nach „Ablehnen“: Sitzungsnummer wird gelöscht, ab sofort wird nichts mehr gesendet.
@@ -179,3 +180,4 @@ Kein Bezug zu `profiles`, keine Konto-ID: Statistik bleibt von Konten getrennt.
 |---|---|
 | 04.12.2026 | Version 1.0 erstellt |
 | 04.12.2026 | Version 1.1: umgesetzt in `supabase/statistik.sql`, `js/app.js`, `admin.html` (Reiter „Statistik“), `datenschutz.html`; Ergebnisse der Tests eingetragen („Testbrowser“ = Website mit simulierter Datenbank, „Testdatenbank“ = PostgreSQL 16 mit nachgebautem Supabase-Login) |
+| 04.12.2026 | Version 1.2: **Bonus** `begin_checkout` (Kasse begonnen) als zusätzlicher Trichterschritt, erst im Plan, dann in `statistik.sql` (Prüfregel, Auswertung `sessions_checkout`) und `js/app.js`; Test S10. Banner-Knopf heißt „Annehmen“ wie in der Aufgabe; Einwilligung gilt 12 Monate, danach fragt der Banner neu. |

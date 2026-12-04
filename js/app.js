@@ -166,7 +166,7 @@ const bottom=`
       <div><h4>Datenschutz</h4><p>Warenkorb und Merkliste bleiben in deinem Browser. Produktdaten, Konten und Bestellungen liegen in unserer Datenbank bei Supabase in Frankfurt (EU); Passwörter nur als Hashwert, Kartendaten nie. Statistik nur mit deinem Ja, ohne Namen, 30 Tage.</p><p><a href="${BASE}datenschutz.html">Datenschutzerklärung</a></p><p><button class="linkbtn" type="button" data-consent>Datenschutz-Einstellungen</button></p></div>
       <div id="impressum"><h4>Impressum</h4><p>Platzhalter, alle Angaben sind erfunden: AIMN Demo GmbH (fiktiv), Musterstraße 1, 12345 Beispielstadt. Vertreten durch Erika Mustermann (fiktiv). Kontakt: hallo@aimn-demo.example</p></div>
     </div>
-    <div class="bottom"><span>© 2026 AIMN · Musterstraße 1, 12345 Beispielstadt (fiktiv)</span><span>AIMN Tool Store V3.6 · Barrierefreiheit</span></div>
+    <div class="bottom"><span>© 2026 AIMN · Musterstraße 1, 12345 Beispielstadt (fiktiv)</span><span>AIMN Tool Store V3.7 · Barrierefreiheit</span></div>
   </div>
 </footer>
 <div class="ov" id="ov"></div>
@@ -180,7 +180,7 @@ const bottom=`
   <h2 id="consentH">Statistik erlauben?</h2>
   <p>Wir möchten zählen, wie unser Shop genutzt wird (Seitenaufrufe, angesehene Werkzeuge, Warenkorb, Bestellungen), um ihn zu verbessern. Dafür merkt sich dein Browser eine zufällige Sitzungsnummer, bis du den Tab schließt. Die Ereignisse speichern wir ohne Namen, E-Mail oder Konto in unserer Datenbank bei Supabase (Frankfurt, EU) und löschen sie nach 30 Tagen. Sehen kann sie nur die Shop-Verwaltung. Ohne dein Ja wird nichts gezählt; der Shop funktioniert genauso. Deine Wahl kannst du jederzeit unter „Datenschutz-Einstellungen“ im Fuß jeder Seite ändern. <a href="${BASE}datenschutz.html#statistik">Mehr in der Datenschutzerklärung</a></p>
   <p class="note" id="consentNow"></p>
-  <div class="cbtns"><button class="btn" id="consentNo" type="button">Ablehnen</button><button class="btn" id="consentYes" type="button">Statistik erlauben</button></div>
+  <div class="cbtns"><button class="btn" id="consentNo" type="button">Ablehnen</button><button class="btn" id="consentYes" type="button">Annehmen</button></div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAct" hidden>Rückgängig</button></div>
 `;
@@ -410,7 +410,7 @@ function renderCheckout(){
   $("kBody").innerHTML=stepsHTML()+`<div class="co"><div>${main}</div>${side}</div>`;
 }
 function focusStep(){const h=document.querySelector("#kBody .kh");if(h)h.focus()}
-function startCheckout(){if(!canCheckout(totals()))return;if(authUser&&typeof authUser.email==="string"&&!K.data.email)K.data.email=authUser.email;K.step=1;renderCheckout();openPanel("checkout")}
+function startCheckout(){if(!canCheckout(totals()))return;if(authUser&&typeof authUser.email==="string"&&!K.data.email)K.data.email=authUser.email;K.step=1;renderCheckout();openPanel("checkout");const t=totals();track("begin_checkout",{qty:t.items.length,value:t.total})}
 
 /* Ereignisse */
 document.addEventListener("click",e=>{
@@ -883,10 +883,11 @@ async function loadOrders(){
    Gesendet werden nur Ereignisname, Seitenpfad und Produktdetails; nie Namen, E-Mail, Konto-ID, Eingaben oder Suchbegriffe.
    Die Verwaltung (Admin) wird nicht gezählt: Die Website prüft das, und die Datenbank lehnt Einträge des Admins zusätzlich ab. */
 const CONSENT_KEY="aimn-consent",CONSENT_V=1,SID_KEY="aimn-sid",SESSION_MS=30*60*1000;
-const EVENTS=["page_view","view_item","add_to_cart","remove_from_cart","view_cart","purchase"];
+const EVENTS=["page_view","view_item","add_to_cart","remove_from_cart","view_cart","begin_checkout","purchase"];
+const CONSENT_DAYS=365;   /* Einwilligung gilt 12 Monate, danach fragt der Banner neu */
 const NOSTATS=!!document.getElementById("adminPage");   /* Verwaltung zählt sich nicht selbst */
 let isAdminUser=null,roleRun=0;const trackQ=[];
-function consent(){const c=store.get(CONSENT_KEY,null);return c&&c.v===CONSENT_V&&typeof c.stats==="boolean"?c.stats:null}
+function consent(){const c=store.get(CONSENT_KEY,null);if(!c||c.v!==CONSENT_V||typeof c.stats!=="boolean")return null;const d=Date.parse(c.date);if(!Number.isFinite(d)||Date.now()-d>CONSENT_DAYS*864e5)return null;return c.stats}
 function setConsent(ok){
   store.set(CONSENT_KEY,{stats:ok,date:new Date().toISOString().slice(0,10),v:CONSENT_V});
   if(!ok){trackQ.length=0;try{sessionStorage.removeItem(SID_KEY)}catch(e){}}
@@ -1082,7 +1083,7 @@ function stClear(){stLoaded=false;stRun++;["stKpi","stFun","stTopV","stTopA","st
 function kpi(label,value,basis){const d=document.createElement("div"),l=document.createElement("span"),b=document.createElement("b"),s=document.createElement("small");d.className="kpi";l.className="note";l.textContent=label;b.textContent=value;s.textContent=basis||"";d.append(l,b,s);$("stKpi").append(d)}
 function topList(id,list,unit){
   const ol=$(id);ol.replaceChildren();
-  (Array.isArray(list)?list:[]).forEach(x=>{if(!x||typeof x.id!=="string")return;const li=document.createElement("li"),n=document.createElement("b");li.textContent=(byId[x.id]?byId[x.id].name:x.id)+" ";n.textContent=`${num(x.n)} ${unit}`;li.append(n);ol.append(li)});
+  (Array.isArray(list)?list:[]).forEach(x=>{if(!x||typeof x.id!=="string")return;const li=document.createElement("li"),n=document.createElement("b");li.textContent=(byId[x.id]?byId[x.id].name:x.id)+" ";n.textContent=`${num(x.n)} ${x.n===1?unit[0]:unit[1]}`;li.append(n);ol.append(li)});
   if(!ol.children.length){const li=document.createElement("li");li.className="note";li.textContent="Noch keine Daten.";ol.append(li)}
 }
 async function stLoad(){
@@ -1103,12 +1104,12 @@ async function stLoad(){
     kpi("Bestellungen",orders.toLocaleString("de-DE"),`Umsatz ${fmt(rev)} (Demo)`);
     kpi("Ø Bestellwert",orders?fmt(Math.round(rev/orders)):"–",`mit Gutschein: ${pct(num(s.orders_coupon),orders)}`);
     const tb=$("stFun");tb.replaceChildren();
-    [["Seite geladen","sessions_page_view"],["Produkt angesehen","sessions_view_item"],["In den Warenkorb","sessions_cart"],["Warenkorb angesehen","sessions_view_cart"],["Bestellung","sessions_purchase"]].forEach(([l,k])=>{
+    [["Seite geladen","sessions_page_view"],["Produkt angesehen","sessions_view_item"],["In den Warenkorb","sessions_cart"],["Warenkorb angesehen","sessions_view_cart"],["Kasse begonnen","sessions_checkout"],["Bestellung","sessions_purchase"]].forEach(([l,k])=>{
       const n=num(s[k]),tr=document.createElement("tr");cell(tr,l,"","th");cell(tr,n.toLocaleString("de-DE"),"num");
       const td=document.createElement("td"),bar=document.createElement("span"),fill=document.createElement("span"),t=document.createElement("span");
       bar.className="bar";bar.setAttribute("aria-hidden","true");fill.style.width=(ses?Math.min(100,n/ses*100):0)+"%";bar.append(fill);t.textContent=pct(n,ses);td.append(bar,t);tr.append(td);tb.append(tr);
     });
-    topList("stTopV",s.top_viewed,"Ansichten");topList("stTopA",s.top_added,"Plätze");
+    topList("stTopV",s.top_viewed,["Ansicht","Ansichten"]);topList("stTopA",s.top_added,["Platz","Plätze"]);
     const dt=$("stDay");dt.replaceChildren();
     (Array.isArray(s.per_day)?s.per_day:[]).forEach(x=>{if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(x.day))return;const tr=document.createElement("tr");cell(tr,new Date(x.day+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"}),"","th");cell(tr,num(x.sessions).toLocaleString("de-DE"),"num");dt.append(tr)});
     stLoaded=true;

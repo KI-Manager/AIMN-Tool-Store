@@ -74,7 +74,9 @@ begin
       ('S8','Admin wird nicht gezählt',                       'authenticated','admin',
        'insert into public.events (session_id, event_name, page_path) values (gen_random_uuid(), ''page_view'', ''/admin.html'')', '42501'),
       ('S9','Admin ruft Auswertung auf',                      'authenticated','admin',
-       'select public.analytics_summary(30)', 'ok')
+       'select public.analytics_summary(30)', 'ok'),
+      ('S10','Besucher: Kasse begonnen (Bonus)',              'anon','',
+       'insert into public.events (session_id, event_name, page_path) values (gen_random_uuid(), ''begin_checkout'', ''/index.html'')', 'ok')
     ) as x(nr, test, rolle, wer, sql, erwartet)
   loop
     v_who := case t.wer when 'kunde' then v_kunde when 'admin' then v_admin end;

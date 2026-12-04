@@ -1,6 +1,6 @@
 # Datenmodell AIMN Tool Store
 
-Version V3.6 · Stand: 04.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus) und `supabase/statistik.sql` (V3.6, Tag 49)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
+Version V3.7 · Stand: 04.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus) und `supabase/statistik.sql` (V3.6, Tag 49)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
 
 > **Regel:** Änderungen am Datenmodell kommen **zuerst in diese Datei**, danach erst in die Datenbank und in den Code (siehe `CLAUDE.md`).
 
@@ -336,7 +336,7 @@ Grundlage: `implementierungsplan.md`. Gespeichert wird **nur nach Einwilligung**
 | id | bigint | **Primärschlüssel**, fortlaufend | `1` |
 | created_at | timestamptz | setzt **immer** der Server (Trigger), nie der Browser | `2026-12-04 10:00+01` |
 | session_id | uuid | Pflicht; zufällige Sitzungsnummer, neu nach 30 Minuten ohne Aktivität | `3c1e…` |
-| event_name | text | Pflicht; nur `page_view`, `view_item`, `add_to_cart`, `remove_from_cart`, `view_cart`, `purchase` | `add_to_cart` |
+| event_name | text | Pflicht; nur `page_view`, `view_item`, `add_to_cart`, `remove_from_cart`, `view_cart`, `begin_checkout` (V3.7, Bonus), `purchase` | `add_to_cart` |
 | page_path | text | Pflicht; nur der Pfad (beginnt mit `/`), ohne `?…` und `#…`, höchstens 200 Zeichen | `/produkte/inbox.html` |
 | item_id | text | optional; Produkt-ID (klein, Ziffern, Bindestrich), kein Fremdschlüssel | `inbox` |
 | quantity | integer | optional; 0 bis 100 (Plätze bzw. Positionen) | `2` |
@@ -451,7 +451,7 @@ Umgesetzt in `supabase/statistik.sql`; Website: Abschnitt „Statistik“ in `js
 - **Zwei Schlösser:** `grant insert (Spaltenliste)` für `anon` und `authenticated`; `select` und `delete` nur für `authenticated`, und RLS lässt dabei nur den Admin durch. Eintragen erlaubt RLS allen **außer dem Admin**.
 - **Auswertung:** `analytics_summary(p_days)` rechnet Sitzungen, Quoten, Trichter, Top-Produkte und Sitzungen pro Tag in der Datenbank (`security invoker`, also mit RLS; für Nicht-Admins Fehler `AIMN_NOT_ADMIN`). Einzelereignisse verlassen die Datenbank dafür nicht.
 - **Löschen:** `purge_old_events()` (älter als 30 Tage; täglicher `pg_cron`-Auftrag `aimn-events-30-tage`) und `clear_events()` (Testdaten), beide nur für den Admin.
-- **Einwilligung:** Die Datenbank kann sie nicht sehen; die Website sendet nur nach „Statistik erlauben“. Vorher wird auch keine Sitzungsnummer gespeichert.
+- **Einwilligung:** Die Datenbank kann sie nicht sehen; die Website sendet nur nach „Annehmen“ (gilt 12 Monate). Vorher wird auch keine Sitzungsnummer gespeichert.
 
 ## 7. Beispieldaten (erfunden, Summen geprüft)
 
@@ -513,8 +513,10 @@ MwSt-Rechnung: Gesamt − Gesamt ÷ 1,19, auf ganze Cent gerundet (3300 → 526,
 - [x] V3.5/V3.6 lokal geprüft (04.12.2026, PostgreSQL 16 mit nachgebautem Supabase-Login): `bestellung.sql` und `statistik.sql` je zweimal ohne Fehler; `tests_bestellung_statistik.sql` 20 von 20 „ja“
 - [x] Website im Testbrowser geprüft (04.12.2026, Supabase simuliert): Banner, Ablehnen/Erlauben gleichwertig, vor dem Ja nichts gespeichert, alle sechs Ereignisse, Widerruf, Gastbestellung ohne Preise aus dem Browser, Verwaltung mit Bestellungen und Statistik, Admin nicht gezählt, 320 px, keine Konsolenfehler
 - [x] `bestellung.sql`, `statistik.sql` und `tests_bestellung_statistik.sql` im Supabase SQL Editor ausgeführt (04.12.2026, Tests 20/20; Korrektur: DELETE braucht in Supabase ein WHERE)
-- [ ] Gastbestellung gegen die echte Datenbank getestet (lokal AIMN-1008, online AIMN-1009); Bestellung als Kunde noch offen
-- [ ] Statistik-Tests T1–T9 aus `implementierungsplan.md` mit echter Datenbank; Testdaten vor dem Livegang gelöscht
+- [x] Gastbestellung und Bestellung mit Konto gegen die echte Datenbank getestet (04.12.2026: AIMN-1008/1009 als Gast, AIMN-1010 mit Konto; „Meine Bestellungen“ zeigt nur eigene)
+- [x] Statistik-Tests T1–T9 aus `implementierungsplan.md` mit echter Datenbank; Testdaten vor dem Livegang gelöscht (04.12.2026; danach Besuche aus der Kursgruppe)
+- [x] V3.7 (Bonus `begin_checkout`) in Supabase eingespielt; `tests_bestellung_statistik.sql` 20/20 in Supabase, 21/21 lokal (04.12.2026)
+- [x] Supabase Security Advisor (04.12.2026): 0 Fehler. Warnungen bewusst so: `place_order`, `is_admin`, `clear_events`, `purge_old_events` sind absichtlich aufrufbar und prüfen selbst, wer sie nutzt; `rls_auto_enable` stammt von Supabase. „Leaked Password Protection“ gibt es erst im kostenpflichtigen Plan.
 
 ## 9. Offene Fragen
 

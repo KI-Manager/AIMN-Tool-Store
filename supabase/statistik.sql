@@ -5,7 +5,7 @@
 -- WAS DIESE DATEI TUT
 --   1. Tabelle events: ein Eintrag je Ereignis aus dem Messplan
 --      (page_view, view_item, add_to_cart, remove_from_cart, view_cart,
---      purchase). Keine Namen, keine E-Mail, keine Konto-ID, keine IP.
+--      begin_checkout, purchase). Keine Namen, keine E-Mail, keine Konto-ID, keine IP.
 --   2. Rechte: Besucher und Kunden dürfen nur EINTRAGEN (nur erlaubte
 --      Spalten), nicht lesen. Lesen und Löschen darf nur der Admin.
 --      Der Admin selbst wird nicht gezählt (auch die Datenbank prüft das).
@@ -38,7 +38,8 @@ create table if not exists public.events (
   event_name     text not null
                  constraint events_name_check
                  check (event_name in ('page_view', 'view_item', 'add_to_cart',
-                                       'remove_from_cart', 'view_cart', 'purchase')),
+                                       'remove_from_cart', 'view_cart', 'begin_checkout',
+                                       'purchase')),
   -- nur der Pfad der Seite, ohne ?… und #…
   page_path      text not null
                  constraint events_page_path_format
@@ -58,6 +59,13 @@ create table if not exists public.events (
                  check (transaction_id is null or transaction_id ~ '^[A-Z0-9-]{1,40}$'),
   coupon_used    boolean
 );
+
+-- Bonus (V3.7): begin_checkout (Kasse begonnen). Bestehende Tabellen bekommen
+-- die erweiterte Prüfregel; vorhandene Zeilen bleiben unverändert gültig.
+alter table public.events drop constraint if exists events_name_check;
+alter table public.events add constraint events_name_check
+  check (event_name in ('page_view', 'view_item', 'add_to_cart', 'remove_from_cart',
+                        'view_cart', 'begin_checkout', 'purchase'));
 
 create index if not exists events_created_at_idx         on public.events (created_at);
 create index if not exists events_session_created_at_idx on public.events (session_id, created_at);
@@ -205,6 +213,7 @@ begin
            pg_catalog.bool_or(event_name = 'view_item')   as vi,
            pg_catalog.bool_or(event_name = 'add_to_cart') as ac,
            pg_catalog.bool_or(event_name = 'view_cart')   as vc,
+           pg_catalog.bool_or(event_name = 'begin_checkout') as bc,
            pg_catalog.bool_or(event_name = 'purchase')    as pu
     from e group by session_id
   )
@@ -216,6 +225,7 @@ begin
     'sessions_view_item', (select pg_catalog.count(*) from s where vi),
     'sessions_cart',      (select pg_catalog.count(*) from s where ac),
     'sessions_view_cart', (select pg_catalog.count(*) from s where vc),
+    'sessions_checkout',  (select pg_catalog.count(*) from s where bc),
     'sessions_purchase',  (select pg_catalog.count(*) from s where pu),
     'sessions_abandon',   (select pg_catalog.count(*) from s where ac and not pu),
     'orders',             (select pg_catalog.count(*) from e where event_name = 'purchase'),
