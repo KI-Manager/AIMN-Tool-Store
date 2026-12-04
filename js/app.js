@@ -131,7 +131,7 @@ const top=`
   <div class="wrap hbar">
     <a class="logo" href="${HOME?"#start":BASE+"index.html"}" id="home" aria-label="AIMN Tool Store, Startseite"><img src="${BASE}img/logo.png" alt=""><b>AIMN</b><span>Tool Store</span></a>
     <button class="btn menubtn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mainnav">Menü</button>
-    <nav class="mainnav" id="mainnav" aria-label="Hauptnavigation"><a href="${H0}#katalog">Katalog</a><a href="${H0}#sammlungen">Sammlungen</a><a href="${H0}#pruefung">So prüfen wir</a></nav>
+    <nav class="mainnav" id="mainnav" aria-label="Hauptnavigation"><a href="${H0}#katalog">Katalog</a><a href="${H0}#sammlungen">Sammlungen</a><a href="${H0}#pruefung">So prüfen wir</a><a href="${BASE}konto.html" id="authLink">Anmelden</a></nav>
     <form class="search" id="sform" role="search">
       <svg class="ico"><use href="#i-search"/></svg>
       <label class="sr" for="q">Produkte suchen</label>
@@ -163,7 +163,7 @@ const bottom=`
         <form class="news" id="news"><label class="sr" for="nmail">E-Mail für Neuigkeiten</label><input id="nmail" type="email" placeholder="E-Mail für Neuigkeiten"><button class="btn buy" type="submit">Eintragen</button></form><p class="note" id="newsMsg" style="color:#a9bcc3;min-height:1.4em"></p></div>
       <div><h4>Store</h4><p><a href="${H0}#katalog">Alle Werkzeuge</a></p><p><a href="${H0}#sammlungen">Sammlungen</a></p><p><a href="${H0}#pruefung">So prüfen wir</a></p><p><a href="#impressum">Impressum</a></p></div>
       <div><h4>Hilfe (fiktiv)</h4><p>Widerruf: 14 Tage bei Einmalkäufen</p><p>Abos monatlich kündbar</p><p>hallo@aimn-demo.example</p></div>
-      <div><h4>Datenschutz</h4><p>Gespeichert werden nur Warenkorb, Merkliste und zuletzt angesehene Produkte, lokal in deinem Browser. Eingaben in der Kasse verlassen die Seite nicht.</p><p>Produktdaten werden beim Seitenaufruf aus unserer Datenbank bei Supabase (Serverstandort Frankfurt, EU) geladen. Dabei wird technisch deine IP-Adresse übertragen.</p></div>
+      <div><h4>Datenschutz</h4><p>Ohne Konto gespeichert werden nur Warenkorb, Merkliste und zuletzt angesehene Produkte, lokal in deinem Browser. Eingaben in der Kasse verlassen die Seite nicht.</p><p>Produktdaten werden beim Seitenaufruf aus unserer Datenbank bei Supabase (Serverstandort Frankfurt, EU) geladen. Dabei wird technisch deine IP-Adresse übertragen.</p><p>Legst du ein Konto an, speichern wir Name und E-Mail (freiwillig auch Firma und Adresse) bei Supabase in Frankfurt. Dein Passwort wird nur als Hashwert gespeichert. Nach dem Anmelden merkt sich dein Browser die Anmeldung im lokalen Speicher; das ist technisch nötig und wird beim Abmelden gelöscht.</p></div>
       <div id="impressum"><h4>Impressum</h4><p>Platzhalter, alle Angaben sind erfunden: AIMN Demo GmbH (fiktiv), Musterstraße 1, 12345 Beispielstadt. Vertreten durch Erika Mustermann (fiktiv). Kontakt: hallo@aimn-demo.example</p></div>
     </div>
     <div class="bottom"><span>© 2026 AIMN · Musterstraße 1, 12345 Beispielstadt (fiktiv)</span><span>AIMN Tool Store V2.2 · Barrierefreiheit</span></div>
@@ -613,7 +613,9 @@ function setDb(s){
   /* Nach erfolgreichem neuen Versuch: Meldung ansagen und Fokus an den Seitenanfang (die Leiste ist verschwunden) */
   if(wasRetry){announce("Die aktuellen Produktdaten sind geladen.");const h=$("homeH1")||$("dTitle");if(h)h.focus()}
 }
-let loadRun=0;
+let loadRun=0,tokenReset=false,sessionExpired=false;
+/* Ungültige Anmeldung nur lokal entfernen (Server muss dafür nicht erreichbar sein) */
+async function dropSession(){sessionExpired=true;try{await dbClient().auth.signOut({scope:"local"})}catch(e){}}
 async function loadCatalog(retry){
   const run=++loadRun;
   if(retry)setDb("laden");
@@ -626,6 +628,8 @@ async function loadCatalog(retry){
         .eq("active",true).order("sort_order",{ascending:true}).abortSignal(ctl.signal),
       new Promise((_,rej)=>{timer=setTimeout(()=>{ctl.abort();rej(new Error("Zeitüberschreitung"))},DB_TIMEOUT)})
     ]).finally(()=>clearTimeout(timer));
+    /* 401: gespeicherte Anmeldung ist ungültig. Sie wird nur in diesem Browser gelöscht, dann einmal ohne Anmeldung neu laden */
+    if(res.error&&res.status===401&&!tokenReset){tokenReset=true;await dropSession();if(run!==loadRun)return;return loadCatalog(retry)}
     if(res.error)throw res.error;
     if(!Array.isArray(res.data))throw new Error("Unerwartete Antwort");
     if(run!==loadRun)return;
@@ -638,4 +642,257 @@ async function loadCatalog(retry){
 }
 $("dbRetry").addEventListener("click",()=>loadCatalog(true));
 loadCatalog(false);
+
+/* ===== Konto (Supabase Auth): Registrieren, Anmelden, Mein Konto =====
+   Nutzt denselben Client wie der Katalog (dbClient, nur Publishable Key).
+   Die Anmeldung (Sitzung) speichert supabase-js selbst im Browser; Passwörter und Profilwerte speichern wir nicht.
+   Werte aus der Datenbank kommen nur als Text auf die Seite (textContent bzw. value), nie als HTML. */
+const ACCT=!!document.getElementById("acctPage");   /* true nur auf konto.html */
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const NAME_RE=/^(?=.{1,40}$)[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u;   /* 1 bis 40 Zeichen wie in der Datenbank */
+const CTRL_RE=/[\u0000-\u001f\u007f]/;
+const PROF=[["p_first","first_name"],["p_last","last_name"],["p_company","company"],["p_street","street"],["p_zip","postal_code"],["p_city","city"]];
+let authUser=null,authKnown=false;
+/* Anfrage mit Zeitlimit, damit nichts ewig "lädt" */
+function withTimeout(pr){let t;return Promise.race([pr,new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error("Zeitüberschreitung"),{name:"Timeout"})),DB_TIMEOUT)})]).finally(()=>clearTimeout(t))}
+const netErr=e=>!!e&&(e.name==="Timeout"||e.name==="AuthRetryableFetchError"||e.name==="TypeError"||/fetch|network/i.test(String(e.message||"")));
+/* Fehlermeldungen auf Deutsch, erkannt am Fehlercode (error.code) bzw. HTTP-Status */
+function authMsg(e,ctx){
+  const code=String(e&&e.code||""),st=e&&e.status;
+  if(st===429||/^over_.*rate_limit$/.test(code))return "Zu viele Versuche. Bitte warte kurz und versuche es erneut.";
+  if(netErr(e))return "Der Anmeldedienst ist gerade nicht erreichbar. Bitte prüfe deine Internetverbindung und versuche es später erneut.";
+  if(ctx==="login")return code==="email_not_confirmed"?"Bitte bestätige zuerst deine E-Mail-Adresse über den Link in der Bestätigungsmail.":"E-Mail oder Passwort falsch.";
+  switch(code){
+    case "weak_password":return "Dieses Passwort ist zu schwach. Bitte wähle ein längeres, schwer zu erratendes Passwort.";
+    case "email_address_invalid":return "Diese E-Mail-Adresse wird nicht angenommen. Bitte verwende eine andere.";
+    case "signup_disabled":return "Registrieren ist gerade nicht möglich.";
+  }
+  /* auch user_already_exists / email_exists: bewusst neutral, verrät nicht, ob es ein Konto gibt */
+  return "Registrierung nicht möglich. Bitte prüfe deine Angaben oder melde dich an.";
+}
+function dbMsg(e){
+  const code=String(e&&e.code||"");
+  if(code==="23514"||code==="22001")return "Eine Eingabe ist ungültig. Bitte prüfe die Felder.";
+  if(code==="42501")return "Keine Berechtigung für diese Änderung.";
+  if(code==="PGRST301"||code==="PGRST303"||/jwt/i.test(String(e&&e.message||"")))return "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.";
+  if(netErr(e))return "Keine Verbindung zur Datenbank. Bitte versuche es erneut.";
+  return "Das hat nicht geklappt. Bitte versuche es erneut.";
+}
+/* Menü auf allen Seiten: "Anmelden" oder "Mein Konto" */
+function authMenu(){const a=$("authLink");a.textContent=authUser?"Mein Konto":"Anmelden";if(ACCT)a.setAttribute("aria-current","page")}
+/* Sichtbare Meldung je Formular (role="status" im HTML) */
+function amsg(id,m,kind){const el=$(id);if(!el)return;el.textContent="";el.dataset.kind=kind||"";if(m)setTimeout(()=>{el.textContent=m},30)}
+/* Fehler je Feld wie in der Kasse; gibt true zurück, wenn es Fehler gibt */
+function fieldErr(ids,er){ids.forEach(id=>{$(id+"_e").textContent=er[id]||"";$(id).setAttribute("aria-invalid",!!er[id])});const f=ids.find(id=>er[id]);if(f)$(f).focus();return !!f}
+function busy(id,on,txt){const b=$(id);if(on){b.dataset.label=b.textContent;b.textContent=txt;b.disabled=true}else{if(b.dataset.label)b.textContent=b.dataset.label;b.disabled=false}}
+function acctView(v){
+  ["vLoad","vLogin","vReg","vAcct"].forEach(id=>{$(id).hidden=id!==v});
+  const t={vLoad:"Konto",vLogin:"Anmelden",vReg:"Registrieren",vAcct:"Mein Konto"}[v];
+  $("dTitle").textContent=t;document.title=`${t} · AIMN Tool Store (Demo)`;
+}
+function showAcct(){if(!authKnown){acctView("vLoad");return}if(authUser){acctView("vAcct");loadProfile()}else acctView(location.hash==="#registrieren"?"vReg":"vLogin")}
+function clearProfile(){PROF.forEach(([id])=>{$(id).value="";$(id+"_e").textContent="";$(id).removeAttribute("aria-invalid")});$("aName").textContent="";$("aEmail").textContent="";amsg("profMsg","")}
+function setProfDisabled(on){document.querySelectorAll("#profF input,#profF button").forEach(el=>{el.disabled=on})}
+function fillProfile(r){PROF.forEach(([id,k])=>{$(id).value=typeof r[k]==="string"?r[k]:""});
+  $("aName").textContent=[r.first_name,r.last_name].filter(x=>typeof x==="string"&&x).join(" ")||"Noch kein Name hinterlegt"}
+/* Mein Konto: Profil laden (RLS liefert nur das eigene) */
+let profRun=0;
+async function loadProfile(){
+  const run=++profRun,uid=authUser.id;
+  $("aEmail").textContent=authUser.email||"";$("aName").textContent="…";
+  setProfDisabled(true);amsg("profMsg","Profil wird geladen …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("profiles").select("first_name,last_name,company,street,postal_code,city").eq("id",uid).maybeSingle());
+    if(run!==profRun||!authUser||authUser.id!==uid)return;
+    if(status===401){await dropSession();return}   /* Anmeldung ungültig: zurück zum Anmelden mit Hinweis */
+    if(error)throw error;
+    if(!data){$("aName").textContent="";amsg("profMsg","Zu deinem Konto wurde kein Profil gefunden. Bitte melde dich ab und wieder an oder wende dich an den Shop (Demo).","err");return}
+    fillProfile(data);setProfDisabled(false);amsg("profMsg","");
+  }catch(e){if(run!==profRun)return;console.warn("AIMN: Profil nicht geladen:",e&&e.message||e);$("aName").textContent="";amsg("profMsg",dbMsg(e)+" (Profil konnte nicht geladen werden.)","err")}
+}
+/* Eingaben in Mein Konto prüfen: dieselben Grenzen wie die Datenbank; leer -> null */
+function readProfile(){
+  const v={},er={};PROF.forEach(([id,k])=>{v[k]=$(id).value.trim().replace(/\s+/g," ")});
+  if(!NAME_RE.test(v.first_name))er.p_first="Bitte Vornamen angeben (1 bis 40 Buchstaben).";
+  if(!NAME_RE.test(v.last_name))er.p_last="Bitte Nachnamen angeben (1 bis 40 Buchstaben).";
+  if(v.company.length>100||CTRL_RE.test(v.company))er.p_company="Höchstens 100 Zeichen.";
+  if(v.street.length>100||CTRL_RE.test(v.street))er.p_street="Höchstens 100 Zeichen.";
+  if(v.postal_code&&!/^\d{5}$/.test(v.postal_code))er.p_zip="PLZ hat 5 Ziffern (oder leer lassen).";
+  if(v.city.length>60||CTRL_RE.test(v.city))er.p_city="Höchstens 60 Zeichen.";
+  for(const k in v)if(v[k]==="")v[k]=null;
+  return {v,er};
+}
+async function saveProfile(){
+  if(!authUser)return;
+  const {v,er}=readProfile();if(fieldErr(PROF.map(([id])=>id),er)){amsg("profMsg","Bitte prüfe die markierten Felder.","err");return}
+  const uid=authUser.id;busy("profSave",true,"Wird gespeichert …");amsg("profMsg","");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("profiles").update(v).eq("id",uid).select("first_name,last_name,company,street,postal_code,city"));
+    if(status===401){await dropSession();return}
+    if(error)throw error;
+    /* Wirklich gespeichert? Nur wenn genau eine Zeile (das eigene Profil) geändert wurde */
+    if(!Array.isArray(data)||data.length!==1){amsg("profMsg","Nicht gespeichert: Es wurde keine Zeile geändert. Bitte melde dich erneut an und versuche es noch einmal.","err");return}
+    fillProfile(data[0]);amsg("profMsg","Gespeichert. Deine Angaben sind aktualisiert.","ok");
+  }catch(e){console.warn("AIMN: Profil nicht gespeichert:",e&&e.message||e);amsg("profMsg",dbMsg(e),"err")}
+  finally{busy("profSave",false)}
+}
+async function doLogin(){
+  const em=$("l_email").value.trim(),pw=$("l_pw").value,er={};
+  if(!EMAIL_RE.test(em))er.l_email="Bitte eine gültige E-Mail-Adresse angeben.";
+  if(!pw)er.l_pw="Bitte Passwort eingeben.";
+  amsg("loginMsg","");if(fieldErr(["l_email","l_pw"],er))return;
+  busy("loginBtn",true,"Wird angemeldet …");
+  try{
+    const {error}=await withTimeout(dbClient().auth.signInWithPassword({email:em,password:pw}));
+    if(error)throw error;
+    $("loginF").reset();   /* Ansicht wechselt über onAuthStateChange */
+  }catch(e){$("l_pw").value="";amsg("loginMsg",authMsg(e,"login"),"err");$("l_pw").focus()}
+  finally{busy("loginBtn",false)}
+}
+async function doRegister(){
+  const d={first:$("r_first").value.trim().replace(/\s+/g," "),last:$("r_last").value.trim().replace(/\s+/g," "),email:$("r_email").value.trim(),pw:$("r_pw").value},er={};
+  if(!NAME_RE.test(d.first))er.r_first="Bitte Vornamen angeben (1 bis 40 Buchstaben).";
+  if(!NAME_RE.test(d.last))er.r_last="Bitte Nachnamen angeben (1 bis 40 Buchstaben).";
+  if(!EMAIL_RE.test(d.email))er.r_email="Bitte eine gültige E-Mail-Adresse angeben, z. B. max@beispiel.de.";
+  if(d.pw.length<8)er.r_pw="Das Passwort braucht mindestens 8 Zeichen.";else if(d.pw.length>72)er.r_pw="Höchstens 72 Zeichen.";
+  amsg("regMsg","");if(fieldErr(["r_first","r_last","r_email","r_pw"],er))return;
+  busy("regBtn",true,"Wird registriert …");
+  const back=/^https?:$/.test(location.protocol)?location.origin+location.pathname:undefined;   /* Bestätigungslink führt zurück auf konto.html */
+  try{
+    const {data,error}=await withTimeout(dbClient().auth.signUp({email:d.email,password:d.pw,options:{data:{first_name:d.first,last_name:d.last},emailRedirectTo:back}}));
+    if(error)throw error;
+    $("regF").reset();
+    if(!(data&&data.session))amsg("regMsg","Fast geschafft. Bitte prüfe dein Postfach: Über den Link in der Bestätigungsmail schließt du die Registrierung ab. Danach kannst du dich hier anmelden.","ok");
+    /* Mit Sitzung (ohne E-Mail-Bestätigung) wechselt die Ansicht über onAuthStateChange zu Mein Konto */
+  }catch(e){$("r_pw").value="";amsg("regMsg",authMsg(e,"reg"),"err")}
+  finally{busy("regBtn",false)}
+}
+async function doLogout(){
+  busy("logoutBtn",true,"Wird abgemeldet …");
+  const c=dbClient();
+  try{const {error}=await withTimeout(c.auth.signOut());if(error)throw error}
+  catch(e){console.warn("AIMN: Abmelden beim Server nicht bestätigt, lokal abgemeldet:",e&&e.message||e);try{await c.auth.signOut({scope:"local"})}catch(_){}}
+  finally{busy("logoutBtn",false)}
+}
+/* Sitzung hat sich geändert (Seitenaufruf, Anmelden, Abmelden, anderer Tab) */
+function onSession(session,ev){
+  const u=session&&session.user||null,changed=(u&&u.id)!==(authUser&&authUser.id),first=!authKnown;
+  authUser=u;authKnown=true;authMenu();
+  if(ADMIN&&(changed||first))adCheck();
+  if(!ACCT||(!changed&&!first))return;
+  if(!u)clearProfile();
+  showAcct();
+  if(ev==="SIGNED_IN"){announce("Du bist angemeldet.");$("dTitle").focus()}
+  if(ev==="SIGNED_OUT"){amsg("loginMsg",sessionExpired?"Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.":"Du bist abgemeldet.",sessionExpired?"err":"ok");sessionExpired=false;$("dTitle").focus()}
+  if(ev==="SIGNED_IN")sessionExpired=false;
+}
+function initAuth(){
+  const c=dbClient();
+  if(!c){authKnown=true;authMenu();if(ADMIN)adDeny("Die Verbindung zur Datenbank ist nicht eingerichtet.");if(ACCT){acctView("vLogin");$("aNoDb").hidden=false;document.querySelectorAll("#loginF button,#regF button").forEach(b=>{b.disabled=true})}return}
+  /* Rückruf ohne await auf weitere Supabase-Aufrufe (Empfehlung von supabase-js), darum setTimeout */
+  c.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>onSession(s,ev),0)});
+  /* Verwaltung: Antwortet der Login-Dienst nicht, bleibt es bei "Kein Zugriff" */
+  if(ADMIN)setTimeout(()=>{if(!authKnown)adDeny("Die Anmeldung konnte gerade nicht geprüft werden. Bitte lade die Seite neu.")},DB_TIMEOUT);
+  if(!ACCT)return;
+  /* Antwortet der Login-Dienst nicht, trotzdem das Anmeldeformular zeigen */
+  setTimeout(()=>{if(!authKnown){authKnown=true;showAcct();amsg("loginMsg","Die Anmeldung konnte gerade nicht geprüft werden. Du kannst es trotzdem versuchen.","err")}},DB_TIMEOUT);
+  /* Abgelaufener oder ungültiger Bestätigungslink (Supabase hängt den Fehler an die Adresse) */
+  const hp=new URLSearchParams(location.hash.slice(1));
+  if(hp.get("error_code")||hp.get("error")){amsg("loginMsg","Der Bestätigungslink ist abgelaufen oder ungültig. Bitte melde dich an oder registriere dich erneut.","err");history.replaceState(null,"",location.pathname+location.search)}
+  window.addEventListener("hashchange",()=>{if(authKnown&&!authUser){amsg("loginMsg","");amsg("regMsg","");showAcct();$("dTitle").focus()}});
+  document.addEventListener("submit",e=>{const id=e.target.id;if(id==="loginF")doLogin();else if(id==="regF")doRegister();else if(id==="profF")saveProfile()});
+  $("logoutBtn").addEventListener("click",doLogout);
+  showAcct();
+}
+
+/* ===== Verwaltung (admin.html): nur für die Rolle admin =====
+   Ob jemand Admin ist, entscheidet die Datenbank (Funktion is_admin() prüft profiles.role), nie der Browser.
+   Erst bei is_admin() = true werden alle Produkte und alle Profile geladen. Den eigentlichen Schutz
+   geben Grants und RLS in supabase/schema.sql: Auch mit verändertem Code sieht ein Kunde hier nichts Fremdes.
+   Werte aus der Datenbank kommen nur als Text auf die Seite (createElement + textContent), nie als HTML. */
+const ADMIN=!!document.getElementById("adminPage");   /* true nur auf admin.html */
+const ROLE={kunde:"Kunde",admin:"Admin"};
+let adRun=0;
+function adView(v){["adLoad","adDeny","adMain"].forEach(id=>{$(id).hidden=id!==v})}
+function adClear(){$("adProd").replaceChildren();$("adCust").replaceChildren();amsg("adProdMsg","");amsg("adCustMsg","")}
+/* "Kein Zugriff": Admin-Daten sofort von der Seite entfernen, laufende Anfragen verwerfen */
+function adDeny(m){adRun++;adClear();adView("adDeny");amsg("adDenyMsg",m||"",m?"err":"")}
+const cell=(tr,text,cls,tag)=>{const d=document.createElement(tag||"td");d.textContent=text;if(cls)d.className=cls;if(tag==="th")d.scope="row";tr.append(d);return d};
+const adPrice=r=>r.price_model==="frei"||r.price_cents===0?"Kostenlos":fmt(r.price_cents)+(r.price_model==="abo"?" / Monat":"");
+/* Prüfung über die Datenbank, dann laden */
+async function adCheck(){
+  const run=++adRun,uid=authUser&&authUser.id;
+  adClear();
+  if(!uid){const m=sessionExpired?"Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.":"Du bist nicht angemeldet.";sessionExpired=false;adDeny(m);return}
+  adView("adLoad");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().rpc("is_admin"));
+    if(run!==adRun)return;
+    if(status===401){await dropSession();return}   /* Anmeldung ungültig: Abmelden löst adCheck erneut aus -> "Kein Zugriff" */
+    if(error)throw error;
+    if(data!==true){adDeny("Dein Konto hat keine Admin-Rechte.");return}
+  }catch(e){if(run!==adRun)return;console.warn("AIMN: Admin-Prüfung fehlgeschlagen:",e&&e.message||e);adDeny(dbMsg(e)+" (Zugriff konnte nicht geprüft werden.)");return}
+  adView("adMain");
+  adLoadProducts(run);adLoadCustomers(run);
+}
+async function adLoadProducts(run){
+  amsg("adProdMsg","Produkte werden geladen …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("products").select("id,name,price_cents,price_model,active,sort_order").order("sort_order",{ascending:true}));
+    if(run!==adRun)return;
+    if(status===401){await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data))throw new Error("Unerwartete Antwort");
+    /* Nur Zeilen mit gültigen Werten anzeigen */
+    const ok=data.filter(r=>r&&typeof r.id==="string"&&/^[a-z0-9-]{1,40}$/.test(r.id)&&str(r.name,80)&&Number.isInteger(r.price_cents)&&r.price_cents>=0&&typeof r.active==="boolean");
+    const tb=$("adProd");tb.replaceChildren();
+    ok.forEach(r=>{
+      const tr=document.createElement("tr");if(!r.active)tr.className="off";
+      cell(tr,str(r.name,80),"","th");cell(tr,r.id,"mono hide-s");cell(tr,adPrice(r),"num price");
+      const td=document.createElement("td"),lab=document.createElement("label"),cb=document.createElement("input"),sp=document.createElement("span");
+      lab.className="aon";cb.type="checkbox";cb.checked=r.active;cb.dataset.pid=r.id;cb.dataset.name=str(r.name,80);
+      cb.setAttribute("aria-label",`„${str(r.name,80)}“ im Shop`);sp.textContent=r.active?"ja":"nein";sp.setAttribute("aria-hidden","true");
+      lab.append(cb,sp);td.append(lab);tr.append(td);tb.append(tr);
+    });
+    const off=ok.filter(r=>!r.active).length,bad=data.length-ok.length;
+    amsg("adProdMsg",(ok.length?`${ok.length} Produkte, davon ${off} nicht im Shop.`:"Keine Produkte gefunden.")+(bad?` ${bad} Zeile(n) mit ungültigen Werten werden nicht angezeigt.`:""),bad?"err":"");
+  }catch(e){if(run!==adRun)return;console.warn("AIMN: Produkte (Verwaltung) nicht geladen:",e&&e.message||e);amsg("adProdMsg",dbMsg(e)+" (Produkte konnten nicht geladen werden.)","err")}
+}
+async function adLoadCustomers(run){
+  amsg("adCustMsg","Kundenkonten werden geladen …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("profiles").select("first_name,last_name,city,role").order("last_name",{ascending:true,nullsFirst:false}).order("first_name",{ascending:true,nullsFirst:false}));
+    if(run!==adRun)return;
+    if(status===401){await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data))throw new Error("Unerwartete Antwort");
+    const tb=$("adCust");tb.replaceChildren();
+    data.forEach(r=>{
+      const tr=document.createElement("tr");
+      cell(tr,str(r&&r.first_name,60)??"–","","th");cell(tr,str(r&&r.last_name,60)??"–");cell(tr,str(r&&r.city,60)??"–");
+      cell(tr,ROLE[r&&r.role]||"unbekannt",r&&r.role==="admin"?"role admin":"role");
+      tb.append(tr);
+    });
+    amsg("adCustMsg",data.length?`${data.length} ${data.length===1?"Konto":"Konten"}.`:"Noch keine Kundenkonten.");
+  }catch(e){if(run!==adRun)return;console.warn("AIMN: Kundenkonten nicht geladen:",e&&e.message||e);amsg("adCustMsg",dbMsg(e)+" (Kundenkonten konnten nicht geladen werden.)","err")}
+}
+/* Schalter "im Shop": nur active ändern; danach prüfen, ob genau diese eine Zeile geändert wurde */
+async function adToggle(cb){
+  const id=cb.dataset.pid,name=cb.dataset.name,want=cb.checked,run=adRun,tr=cb.closest("tr"),sp=cb.nextElementSibling;
+  const undo=()=>{cb.checked=!want};
+  cb.disabled=true;amsg("adProdMsg","Wird gespeichert …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("products").update({active:want}).eq("id",id).select("id,active"));
+    if(run!==adRun)return;
+    if(status===401){undo();await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data)||data.length!==1||data[0].id!==id||data[0].active!==want){undo();amsg("adProdMsg",`Nicht gespeichert: Bei „${name}“ wurde keine Zeile geändert. Bitte lade die Seite neu und versuche es noch einmal.`,"err");return}
+    sp.textContent=want?"ja":"nein";tr.classList.toggle("off",!want);
+    amsg("adProdMsg",want?`Gespeichert: „${name}“ ist jetzt im Shop.`:`Gespeichert: „${name}“ ist jetzt nicht mehr im Shop.`,"ok");
+    loadCatalog(false);   /* Warenkorb im Kopf dieser Seite auf den neuen Stand bringen */
+  }catch(e){if(run!==adRun)return;undo();console.warn("AIMN: Produkt nicht gespeichert:",e&&e.message||e);amsg("adProdMsg",dbMsg(e)+" Nichts gespeichert.","err")}
+  finally{if(run===adRun)cb.disabled=false}
+}
+if(ADMIN)$("adProd").addEventListener("change",e=>{const t=e.target;if(t instanceof HTMLInputElement&&t.dataset.pid)adToggle(t)});
+initAuth();
 }

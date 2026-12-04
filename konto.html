@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://chggwbvdebziwftzsfcl.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Konto · AIMN Tool Store (Demo)</title>
+<meta name="description" content="Registrieren, Anmelden und Mein Konto im AIMN Demo-Shop. Bitte nur erfundene Testdaten verwenden.">
+<meta name="color-scheme" content="light dark">
+<script src="js/theme-init.js"></script>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-2.119.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body data-base="">
+<main id="start" data-bg>
+<div id="acctPage" class="wrap acctpage">
+  <nav class="crumbs" aria-label="Brotkrumen"><a href="index.html#katalog">Katalog</a><span>/</span><span aria-current="page">Konto</span></nav>
+  <h1 id="dTitle" tabindex="-1">Konto</h1>
+  <p class="alert" id="aNoDb" hidden>Anmelden und Registrieren sind gerade nicht möglich, weil die Verbindung zur Datenbank nicht eingerichtet ist. Einkaufen geht weiterhin ohne Konto.</p>
+
+  <!-- Wird geladen: bis feststeht, ob jemand angemeldet ist -->
+  <section id="vLoad" class="acard"><p class="note" style="margin:0">Anmeldung wird geprüft …</p></section>
+
+  <!-- Anmelden -->
+  <section id="vLogin" class="acard" hidden aria-labelledby="dTitle">
+    <p class="note">Mit einem Konto kannst du Name und Rechnungsadresse hinterlegen. Einkaufen geht auch ohne Konto.</p>
+    <form class="f" id="loginF" novalidate>
+      <div class="full"><label for="l_email">E-Mail</label><input id="l_email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="l_email_e" aria-required="true"><span class="err" id="l_email_e" aria-live="polite"></span></div>
+      <div class="full"><label for="l_pw">Passwort</label><input id="l_pw" name="password" type="password" autocomplete="current-password" maxlength="72" aria-describedby="l_pw_e" aria-required="true"><span class="err" id="l_pw_e" aria-live="polite"></span></div>
+      <div class="full"><button class="btn buy cta" id="loginBtn" type="submit">Anmelden</button></div>
+      <p class="amsg full" id="loginMsg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="aswitch">Noch kein Konto? <a href="#registrieren">Jetzt registrieren</a></p>
+  </section>
+
+  <!-- Registrieren -->
+  <section id="vReg" class="acard" hidden aria-labelledby="dTitle">
+    <div class="alert"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span>Demo-Shop: Bitte nur erfundene Namen verwenden, z. B. Max Mustermann. Für die Bestätigungsmail brauchst du eine E-Mail-Adresse, die du selbst abrufen kannst.</span></div>
+    <form class="f" id="regF" novalidate>
+      <div><label for="r_first">Vorname *</label><input id="r_first" name="first_name" autocomplete="given-name" maxlength="40" aria-describedby="r_first_e" aria-required="true"><span class="err" id="r_first_e" aria-live="polite"></span></div>
+      <div><label for="r_last">Nachname *</label><input id="r_last" name="last_name" autocomplete="family-name" maxlength="40" aria-describedby="r_last_e" aria-required="true"><span class="err" id="r_last_e" aria-live="polite"></span></div>
+      <div class="full"><label for="r_email">E-Mail *</label><input id="r_email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="r_email_e" aria-required="true"><span class="err" id="r_email_e" aria-live="polite"></span></div>
+      <div class="full"><label for="r_pw">Passwort *</label><input id="r_pw" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" aria-describedby="r_pw_h r_pw_e" aria-required="true"><span class="note" id="r_pw_h">Mindestens 8 Zeichen.</span><span class="err" id="r_pw_e" aria-live="polite"></span></div>
+      <div class="full"><button class="btn buy cta" id="regBtn" type="submit">Konto anlegen</button></div>
+      <p class="amsg full" id="regMsg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="aswitch">Schon registriert? <a href="#anmelden">Zur Anmeldung</a></p>
+  </section>
+
+  <!-- Mein Konto -->
+  <section id="vAcct" hidden aria-labelledby="dTitle">
+    <div class="acard awho">
+      <p><span class="note">Name</span><b id="aName"></b></p>
+      <p><span class="note">E-Mail</span><b id="aEmail"></b></p>
+    </div>
+    <div class="acard">
+      <h2>Name und Rechnungsadresse</h2>
+      <p class="note">Pflichtfelder sind mit * markiert. Firma und Adresse sind freiwillig. Bitte nur erfundene Testdaten.</p>
+      <form class="f" id="profF" novalidate>
+        <div><label for="p_first">Vorname *</label><input id="p_first" name="first_name" autocomplete="given-name" maxlength="40" aria-describedby="p_first_e" aria-required="true"><span class="err" id="p_first_e" aria-live="polite"></span></div>
+        <div><label for="p_last">Nachname *</label><input id="p_last" name="last_name" autocomplete="family-name" maxlength="40" aria-describedby="p_last_e" aria-required="true"><span class="err" id="p_last_e" aria-live="polite"></span></div>
+        <div class="full"><label for="p_company">Firma (optional)</label><input id="p_company" name="company" autocomplete="organization" maxlength="100" aria-describedby="p_company_e"><span class="err" id="p_company_e" aria-live="polite"></span></div>
+        <div class="full"><label for="p_street">Straße und Hausnummer (optional)</label><input id="p_street" name="street" autocomplete="street-address" maxlength="100" aria-describedby="p_street_e"><span class="err" id="p_street_e" aria-live="polite"></span></div>
+        <div><label for="p_zip">PLZ (optional)</label><input id="p_zip" name="postal_code" autocomplete="postal-code" inputmode="numeric" maxlength="5" aria-describedby="p_zip_e"><span class="err" id="p_zip_e" aria-live="polite"></span></div>
+        <div><label for="p_city">Ort (optional)</label><input id="p_city" name="city" autocomplete="address-level2" maxlength="60" aria-describedby="p_city_e"><span class="err" id="p_city_e" aria-live="polite"></span></div>
+        <div class="full"><button class="btn buy cta" id="profSave" type="submit">Änderungen speichern</button></div>
+        <p class="amsg full" id="profMsg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+    <div class="acard aout">
+      <p class="note" style="margin:0">Beim Abmelden wird die gespeicherte Anmeldung aus diesem Browser gelöscht.</p>
+      <button class="btn dark" id="logoutBtn" type="button">Abmelden</button>
+    </div>
+  </section>
+</div>
+</main>
+</body>
+</html>

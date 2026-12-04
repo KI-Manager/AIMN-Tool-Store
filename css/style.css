@@ -449,3 +449,36 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 /* Produkt im Warenkorb, das laut Datenbank nicht mehr aktiv ist */
 .line.gone h4{color:var(--mute)}
 .line.gone .app{opacity:.5}
+
+/* Konto-Seite (konto.html): Anmelden, Registrieren, Mein Konto – dieselben Bausteine wie die Kasse (.f, .alert, .err, .cta) */
+.acctpage{max-width:640px;padding-top:28px;padding-bottom:56px}
+.acctpage h1{font-size:clamp(28px,3.4vw,40px);margin-bottom:16px}
+.acctpage [hidden]{display:none!important}
+.acard{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+.acard h2{font-size:20px;margin:0 0 4px}
+.acard>.note{margin:0 0 16px}
+.f .note{display:block;margin-top:4px}
+.amsg{margin:0;font-size:15px;font-weight:600;min-height:1.4em}
+.amsg[data-kind=err]{color:var(--amber)}
+.amsg[data-kind=ok]{color:var(--mintT)}
+.aswitch{margin:16px 0 0;text-align:center}
+.awho{display:grid;gap:10px}
+.awho p{margin:0;display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:baseline}
+.awho b{overflow-wrap:anywhere}
+.aout{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.aout p{flex:1 1 260px}
+/* Verwaltung (admin.html) */
+.adminpage{max-width:960px}
+.atable{overflow-x:auto}
+.atable table{width:100%;border-collapse:collapse;font-size:15px}
+.atable th,.atable td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}
+.atable thead th{font-size:13px;color:var(--mute);font-weight:600;border-bottom-width:2px}
+.atable tbody th{font-weight:600}
+.atable .num{text-align:right;white-space:nowrap}
+.atable .mono{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--mute)}
+.atable tr.off th,.atable tr.off .price{color:var(--mute)}
+.atable .role.admin{font-weight:700}
+.aon{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.aon input{width:22px;height:22px;margin:0;accent-color:var(--tq);cursor:pointer}
+@media(max-width:600px){.atable th,.atable td{padding:8px 4px}.atable .hide-s{display:none}}
+@media(max-width:600px){.acard{padding:16px}.awho p{grid-template-columns:minmax(0,1fr);gap:2px}.aout .btn{width:100%}}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://chggwbvdebziwftzsfcl.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Verwaltung · AIMN Tool Store (Demo)</title>
+<meta name="description" content="Interne Verwaltung des AIMN Demo-Shops. Nur für die Rolle Admin.">
+<meta name="color-scheme" content="light dark">
+<script src="js/theme-init.js"></script>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-2.119.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body data-base="">
+<main id="start" data-bg>
+<div id="adminPage" class="wrap acctpage adminpage">
+  <nav class="crumbs" aria-label="Brotkrumen"><a href="index.html#katalog">Katalog</a><span>/</span><span aria-current="page">Verwaltung</span></nav>
+  <h1 id="dTitle" tabindex="-1">Verwaltung</h1>
+
+  <!-- Wird geprüft: bis feststeht, ob jemand angemeldet und Admin ist -->
+  <section id="adLoad" class="acard"><p class="note" style="margin:0" id="adLoadMsg">Zugriff wird geprüft …</p></section>
+
+  <!-- Kein Zugriff: nicht angemeldet, kein Admin oder Prüfung fehlgeschlagen -->
+  <section id="adDeny" class="acard" hidden aria-labelledby="dTitle">
+    <p style="margin:0 0 8px"><b>Kein Zugriff.</b> Diese Seite ist nur für die Verwaltung des Shops.</p>
+    <p class="amsg" id="adDenyMsg" role="status" aria-live="polite"></p>
+    <p class="aswitch" style="margin-bottom:0"><a href="konto.html">Zur Anmeldung bzw. zu Mein Konto</a> · <a href="index.html">Zum Katalog</a></p>
+  </section>
+
+  <!-- Admin-Bereich: erst sichtbar, wenn die Datenbank is_admin() = true meldet -->
+  <section id="adMain" hidden aria-labelledby="dTitle">
+    <div class="acard">
+      <h2 id="adProdH">Produkte</h2>
+      <p class="note">Alle Produkte, auch die nicht im Shop. Der Schalter „im Shop“ blendet ein Produkt im Katalog ein oder aus; gelöscht wird nichts.</p>
+      <p class="amsg" id="adProdMsg" role="status" aria-live="polite"></p>
+      <div class="atable"><table aria-labelledby="adProdH">
+        <thead><tr><th scope="col">Produkt</th><th scope="col" class="hide-s">ID</th><th scope="col" class="num">Preis</th><th scope="col">im Shop</th></tr></thead>
+        <tbody id="adProd"></tbody>
+      </table></div>
+    </div>
+    <div class="acard">
+      <h2 id="adCustH">Kundenkonten</h2>
+      <p class="note">Nur zum Lesen. Die Rolle wird ausschließlich im Supabase SQL Editor vergeben.</p>
+      <p class="amsg" id="adCustMsg" role="status" aria-live="polite"></p>
+      <div class="atable"><table aria-labelledby="adCustH">
+        <thead><tr><th scope="col">Vorname</th><th scope="col">Nachname</th><th scope="col">Ort</th><th scope="col">Rolle</th></tr></thead>
+        <tbody id="adCust"></tbody>
+      </table></div>
+    </div>
+  </section>
+</div>
+</main>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Datenmodell AIMN Tool Store
 
-Version V3.2 · Stand: 02.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql` und `supabase/seed.sql`) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
+Version V3.4 · Stand: 04.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql` und `supabase/seed.sql`) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
 
 > **Regel:** Änderungen am Datenmodell kommen **zuerst in diese Datei**, danach erst in die Datenbank und in den Code (siehe `CLAUDE.md`).
 
@@ -15,6 +15,7 @@ Quellen: `js/app.js` (24 Produkte, Filter, Warenkorb, Gutschein `DEMO10`, Bundle
 | Bestellungen mit Positionen, Gutscheinen, Summen | **Zahlungsdaten**: im Kurs wird nicht bezahlt (Karten-Eingabe ist nur Simulation) |
 | Gutscheine | **Ereignisse / Statistik** (Tracking): kommen am Donnerstag |
 | | Hell-/Dunkelmodus, Einwilligung: im Browser |
+| | **Anmeldung (Sitzung)**: im Browser (`localStorage`, Schlüssel `sb-<projekt>-auth-token`, von supabase-js angelegt); entsteht erst beim Anmelden, wird beim Abmelden gelöscht; technisch nötig |
 
 Unterschied zum Kursbeispiel „Nordlicht Outdoor“: Unser Shop liefert **digital**. Darum gibt es **keine Versandkosten**. Dafür gibt es **Mehrwertsteuer (19 %)**, **Gutscheine** und **Preismodelle** (kostenlos, Einmalkauf, Abo). „Menge“ bedeutet hier **Plätze** (1 bis 10).
 
@@ -250,7 +251,9 @@ Beide Spalten verweisen auf dieselbe Tabelle `products` (Bundles sind selbst Pro
 
 **Wie ein Profil entsteht:** Bei der Registrierung legt Supabase eine Zeile in `auth.users` an. Ein Trigger (`on_auth_user_created`) legt sofort das passende Profil mit derselben ID an. Vor- und Nachname kommen aus den Registrierungsangaben (Felder `first_name` und `last_name`). Der Trigger bereinigt sie: Tabs, Zeilenumbrüche und mehrfache Leerzeichen werden zu einem Leerzeichen, Leerraum am Rand fällt weg. Fehlt ein Name (oder bleibt nach dem Bereinigen nichts übrig), bleibt das Feld leer; zu lange Namen werden auf 40 Zeichen gekürzt. So scheitert keine Registrierung am Trigger.
 
-**Anzeige im Shop (für später):** Name, Firma und Adresse stammen von den Kunden selbst. Im Frontend werden sie darum immer mit `esc()` aus `js/app.js` ausgegeben, nie ungeprüft als HTML (Schutz vor eingeschleustem Code, „Cross-Site-Scripting“). Die Adresse (Firma, Straße, PLZ, Ort) ist zunächst leer und wird in „Mein Konto“ nachgetragen.
+**Anzeige im Shop (umgesetzt in V3.3, Seite `konto.html`):** Name, Firma und Adresse stammen von den Kunden selbst. Im Frontend werden sie darum nur als Text eingesetzt (`textContent`, Formularfeld-`value` oder `esc()` aus `js/app.js`), nie ungeprüft als HTML (Schutz vor eingeschleustem Code, „Cross-Site-Scripting“). Die Adresse (Firma, Straße, PLZ, Ort) ist zunächst leer und wird in „Mein Konto“ nachgetragen. Die **E-Mail** zeigt „Mein Konto“ aus der Anmeldung (Sitzung des Login-Dienstes), nicht aus `profiles`.
+
+**Eingaben in „Mein Konto“:** Die Website prüft vorab dieselben Grenzen wie die Datenbank (Namen 1–40 Zeichen ohne Steuerzeichen, Firma und Straße höchstens 100, Ort höchstens 60, PLZ genau 5 Ziffern oder leer). Leere Felder werden als `null` gespeichert, weil die Prüfregeln sonst mindestens 1 Zeichen verlangen. Nach dem Speichern prüft die Website, ob **genau eine Zeile** geändert wurde; sonst meldet sie, dass nichts gespeichert wurde.
 
 **Warum optional?** Vorher waren Name und Adresse Pflicht. Beim Registrieren gibt es aber noch keine Adresse, und ein Pflichtfeld würde die Registrierung blockieren. Ob für eine Bestellung eine vollständige Adresse nötig ist, prüft später die Bestellfunktion (siehe offene Fragen).
 
@@ -361,6 +364,22 @@ Rollen bei Supabase: `anon` = Besucher ohne Login, `authenticated` = angemeldet 
 
 **Behoben:** Namen mit Tabs oder Zeilenumbrüchen werden beim Registrieren bereinigt und durch eine Prüfregel verhindert; im Seed-Kopf steht, dass der Seed nur zum Erstbefüllen gedacht ist (er würde vom Admin gelöschte Merkmale, Zuordnungen und Bundle-Inhalte wieder anlegen und bricht bei Konflikten mit vom Admin vergebenen Werten ab, ohne etwas zu ändern).
 
+### 6.2 Admin-Seite `admin.html` (V3.4)
+
+Die Seite nutzt **nur die vorhandenen Rechte und Regeln** aus Abschnitt 6; Tabellen, Spalten und SQL bleiben unverändert.
+
+| Bereich | Was die Seite zeigt | Was sie ändert |
+|---|---|---|
+| Produkte | **alle** Zeilen aus `products` (auch inaktive), Reihenfolge `sort_order`: Name, ID, Preis (`price_cents` in Euro, „Kostenlos“ bzw. „/ Monat“ bei Abo) | nur `active` (Schalter „im Shop“); kein Anlegen, kein Löschen, keine Preisänderung |
+| Kundenkonten | **alle** Zeilen aus `profiles`: Vorname, Nachname, Ort, Rolle | nichts (nur lesen); die Rolle ist über die Website ohnehin nicht änderbar (kein Grant auf `role`) |
+
+- **Admin-Prüfung über die Datenbank:** Die Seite ruft zuerst `is_admin()` auf (prüft `profiles.role` der angemeldeten Person). Nur bei `true` lädt sie Produkte und Profile. Ohne Anmeldung, für Kunden und bei Fehlern zeigt sie nur „Kein Zugriff“ und lädt keine Admin-Daten.
+- **Der eigentliche Schutz ist RLS**, nicht die Seite: Selbst mit verändertem JavaScript bekommt ein Kunde nur aktive Produkte und sein eigenes Profil und kann `active` nicht ändern (0 Zeilen). `noindex` hält die Seite nur aus Suchmaschinen heraus und ist **kein** Zugriffsschutz; die Seite steht nicht im Menü.
+- **Speichern prüfen:** Nach dem Umschalten muss **genau eine Zeile** zurückkommen; sonst wird der Schalter zurückgesetzt und eine deutsche Fehlermeldung angezeigt.
+- **Anzeige:** Alle Werte aus der Datenbank werden nur als Text eingesetzt (`textContent`), nie als HTML. Die E-Mail wird nicht angezeigt (sie liegt im Login-Dienst, nicht in `profiles`).
+- **Folge im Shop:** Ein Produkt mit `active = false` verschwindet aus Katalog und Suche; seine Produktseite zeigt „derzeit nicht erhältlich“.
+- Der öffentliche Katalog (nur aktive Produkte) wird wie auf jeder Seite für den Warenkorb im Kopf geladen; das sind dieselben Daten, die jeder Besucher sieht.
+
 ## 7. Beispieldaten (erfunden, Summen geprüft)
 
 **Was im Seed steht (`supabase/seed.sql`):** nur Katalogdaten – 9 Anbieter, 4 Umgebungen, 24 Produkte, 72 Merkmale, 32 Umgebungs-Zuordnungen, 6 Bundle-Zeilen und der Gutschein `DEMO10`. **Keine Personen und keine Bestellungen.** Die folgenden Personen und Bestellungen sind ein **Testplan** zum Nachrechnen und zum Ausprobieren der Rechte.
@@ -412,6 +431,9 @@ MwSt-Rechnung: Gesamt − Gesamt ÷ 1,19, auf ganze Cent gerundet (3300 → 526,
 - [x] Seed ohne Personen und ohne Bestellungen
 - [x] Sicherheitsprüfung aus Angreifersicht (Abschnitt 6.1), Entscheidungen festgehalten
 - [x] Anonyme Anmeldung im Supabase-Projekt ausgeschaltet (geprüft am 02.12.2026 unter Authentication > Sign In / Providers > User Signups)
+- [x] Registrieren, Anmelden und „Mein Konto“ in der Website gebaut (`konto.html`, V3.3; Registrierungsangaben `first_name`, `last_name`)
+- [x] Admin-Seite `admin.html` gebaut (V3.4, Abschnitt 6.2): Produkte ein-/ausschalten, Kundenkonten lesen
+- [x] Admin-Seite getestet (04.12.2026): ohne Anmeldung und als Kunde „Kein Zugriff“ ohne Admin-Daten, RLS blockiert auch direkte Abfragen; als Admin 24 Produkte und alle Konten, Schalter aus/ein gespeichert, Fehlerfall „keine Zeile geändert“ gemeldet
 - [ ] `schema.sql` und `seed.sql` im Supabase SQL Editor ausgeführt, zweiter Lauf ohne Fehler
 - [ ] Registrierung getestet: Profil entsteht (mit Namen, ohne Namen, mit zu langem Namen)
 - [ ] Rechte getestet mit `supabase/tests.sql` (Besucher, Kunde, Admin; Ergebnisse wie erwartet)
@@ -429,5 +451,5 @@ MwSt-Rechnung: Gesamt − Gesamt ÷ 1,19, auf ganze Cent gerundet (3300 → 526,
 9. **Ereignisse (Tracking):** wird am Donnerstag ergänzt (eigene Tabelle `events` ohne Kundenbezug, Löschung nach 30 Tagen). ~~Login/Rollen~~ **erledigt (V3.2)**, siehe Abschnitt 3.7 und 6.
 10. **Bestellung anlegen (Bonus):** Kunden dürfen heute keine Bestellungen anlegen. Geplant ist eine Server-Funktion, die Preise und Preismodell aus `products` übernimmt (nie aus dem Browser), `DEMO10` prüft, die Summen in Cent berechnet und Bestellung samt Positionen in einem Schritt speichert. Muss dafür die Adresse vollständig sein?
 11. **Konto löschen (DSGVO):** Hat ein Kunde Bestellungen, kann sein Login-Konto nicht gelöscht werden (Profil wird mitgelöscht, Bestellungen verhindern das). Lösung später: Profil anonymisieren statt löschen, Bestellungen wegen Aufbewahrungspflicht behalten?
-12. **E-Mail-Bestätigung im Testprojekt:** Bleibt sie eingeschaltet (Bestätigungsmail an die Plus-Adresse) oder wird sie im Testprojekt ausgeschaltet? Der eingebaute Maildienst von Supabase verschickt nur wenige Mails pro Stunde.
+12. **E-Mail-Bestätigung im Testprojekt:** Bleibt sie eingeschaltet (Bestätigungsmail an die Plus-Adresse) oder wird sie im Testprojekt ausgeschaltet? Der eingebaute Maildienst von Supabase verschickt nur wenige Mails pro Stunde. Die Website kann beides: Ohne Sitzung nach der Registrierung bittet sie um Bestätigung per Mail. Der Bestätigungslink führt nur dann auf `konto.html`, wenn deren Adresse in Supabase unter Authentication > URL Configuration als Redirect URL eingetragen ist.
 13. **Bildnachweis:** `img/BILDLISTE.md` und `bildnachweis.html` fehlen noch im Projekt; die Alternativtexte in `image_alt` wurden deshalb nur mit den Produktseiten abgeglichen.
