@@ -1,6 +1,6 @@
 # A/B-Test-Konzept: Hinweis „Digitale Lieferung“ beim Preis
 
-Stand: 07.12.2026 · Version 1.0 (Konzept, **noch nicht umgesetzt**) · Grundlage: Kurs Tag 51 „A/B-Testing im Shop“, Folien 8 bis 18
+Stand: 07.12.2026 · Version 1.1 (umgesetzt; **Start 14.12.2026**, nach den Prüfungen P1 und P2) · Grundlage: Kurs Tag 51 „A/B-Testing im Shop“, Folien 8 bis 18
 **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen). Keine Rechtsberatung.
 
 > **Regel:** Dieses Konzept wird **vor dem Start** festgelegt und während des Tests nicht mehr geändert (Folie 18, Schritt 1 und 6).
@@ -121,7 +121,7 @@ Wir zählen **dieselben Ereignisse wie heute**; neu ist nur, dass jedes Ereignis
 | 100 | 36,4 Tage | **6 Wochen** |
 | 10 (realistisch im Kurs-Shop) | 364 Tage | **52 Wochen** → nicht sinnvoll |
 
-**Festlegung:** Start an einem Montag, Laufzeit **14 Tage** (bei 300 Sitzungen/Tag). Mindestens 1 Woche, auch wenn die Sitzungen früher erreicht sind.
+**Festlegung:** Start Montag, **14.12.2026**, Ende Sonntag, **27.12.2026** (14 Tage, bei 300 Sitzungen/Tag). Hinweis: Die zweite Woche fällt auf Weihnachten; im Testbericht als Grenze nennen (beide Varianten sind gleich betroffen, aber das Kaufverhalten ist untypisch). Mindestens 1 Woche, auch wenn die Sitzungen früher erreicht sind.
 Ist nach dem Messen der echten Besucherzahl klar, dass die Laufzeit über 8 Wochen liegt, wird der Test **nicht gestartet**; stattdessen 5 Besucher beim Bedienen beobachten (Folie 6).
 
 **Achtung Speicherdauer:** Ereignisse werden nach **30 Tagen** gelöscht. Die Auswertung muss also **spätestens am Tag nach dem Testende** erfolgen
@@ -167,3 +167,4 @@ Auswertung und Testbericht nach Folie 21 und 22: Quoten je Variante, Unterschied
 | Datum | Änderung |
 |---|---|
 | 07.12.2026 | Version 1.0: Konzept erstellt (Hypothese, Zielgruppe, Varianten, Kennzahlen, Messplan, Stichprobe, Laufzeit, Prüfungen) |
+| 07.12.2026 | Version 1.1: umgesetzt in `supabase/abtest.sql` (Spalten `experiment`, `variant`, Auswertung `ab_test_summary()`), `js/app.js` (Abschnitt „A/B-Test“, Laufzeit in `AB`), `admin.html` (Karte „A/B-Test“ im Reiter „Statistik“: Aufteilung, Datenqualität und Leitplanke täglich, Hauptkennzahl und Ergebnis erst nach Testende), Banner, `datenschutz.html`, `datenmodell.md` (V3.10), `CLAUDE.md` |

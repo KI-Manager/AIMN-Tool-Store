@@ -160,6 +160,27 @@
       </table></div>
     </div>
     <div class="acard">
+      <h2 id="abH">A/B-Test „Lieferhinweis“</h2>
+      <details class="ahelp"><summary>Hilfe<span class="sr"> zum A/B-Test</span></summary><div>
+        <p>Besucher mit Einwilligung sehen per Zufall Variante A (Produktseite wie bisher) oder B (zusätzlich „Digitale Lieferung, keine Versandkosten“ unter dem Preis). Konzept: <code>ab-test-konzept.md</code>.</p>
+        <ul>
+          <li><b>Warenkorb-Quote (Hauptkennzahl):</b> Sitzungen mit Produktseite und „In den Warenkorb“ geteilt durch Sitzungen mit Produktseite.</li>
+          <li><b>Bestellquote (Leitplanke):</b> Sitzungen mit Produktseite und Bestellung geteilt durch Sitzungen mit Produktseite.</li>
+          <li><b>Aufteilung:</b> Sollte etwa 50 zu 50 sein. Eine Warnung heißt: Etwas zählt falsch, Ergebnis nicht verwenden.</li>
+          <li><b>Ergebnis:</b> erscheint erst nach dem Testende. Bitte nicht nach Zwischenständen entscheiden, sondern täglich nur Aufteilung und Datenqualität prüfen.</li>
+          <li>Ereignisse werden nach 30 Tagen gelöscht: direkt nach Testende auswerten.</li>
+        </ul>
+      </div></details>
+      <p class="note" id="abInfo"></p>
+      <p class="amsg" id="abMsg" role="status" aria-live="polite"></p>
+      <div class="atable"><table aria-labelledby="abH">
+        <thead><tr><th scope="col">Variante</th><th scope="col" class="num">Sitzungen</th><th scope="col" class="num">mit Produktseite</th><th scope="col" class="num">Warenkorb-Quote</th><th scope="col" class="num">Bestellquote</th></tr></thead>
+        <tbody id="abTab"></tbody>
+      </table></div>
+      <ul class="abcheck" id="abCheck"></ul>
+      <p id="abRes"></p>
+    </div>
+    <div class="acard">
       <h2>Daten löschen</h2>
       <details class="ahelp"><summary>Hilfe<span class="sr"> zum Löschen</span></summary><div>
         <ul>

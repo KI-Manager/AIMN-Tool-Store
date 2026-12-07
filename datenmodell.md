@@ -1,6 +1,6 @@
 # Datenmodell AIMN Tool Store
 
-Version V3.9 · Stand: 04.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus) und `supabase/statistik.sql` (V3.6, Tag 49)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
+Version V3.10 · Stand: 07.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus), `supabase/statistik.sql` (V3.6, Tag 49) und `supabase/abtest.sql` (V3.10, Tag 51)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
 
 > **Regel:** Änderungen am Datenmodell kommen **zuerst in diese Datei**, danach erst in die Datenbank und in den Code (siehe `CLAUDE.md`).
 
@@ -13,7 +13,7 @@ Quellen: `js/app.js` (24 Produkte, Filter, Warenkorb, Gutschein `DEMO10`, Bundle
 | Produkte samt Anbieter, Merkmalen, Umgebungen, technischen Daten, Produktbild, Bundle-Inhalten | **Warenkorb**, **Merkliste** und **Gutschein-Merker**: nur im Browser (`localStorage`: `aimn-cart`, `aimn-fav`, `aimn-coupon`; `aimn-coupon` enthält nur den Demo-Code und wird mit dem leeren Warenkorb gelöscht) |
 | Kundenprofile (Name, Rechnungsadresse) | **Passwörter** und **E-Mail**: beim Login-Dienst (nur als Hashwert) |
 | Bestellungen mit Positionen, Gutscheinen, Summen, Rechnungsadresse und Zahlungsart (V3.5, auch als Gast) | **Zahlungsdaten**: im Kurs wird nicht bezahlt (Karten-Eingabe ist nur Simulation, Kartendaten werden nie gesendet) |
-| Gutscheine | **Entscheidung zur Statistik** (`aimn-consent`, ohne Kennung) und **Sitzungsnummer** (`aimn-sid`, nur nach Einwilligung, Sitzungsspeicher): im Browser |
+| Gutscheine | **Entscheidung zur Statistik** (`aimn-consent`, ohne Kennung) und **Sitzungsnummer** (`aimn-sid`, nur nach Einwilligung, Sitzungsspeicher) und **A/B-Test-Variante** (`aimn-ab`, V3.10, nur nach Einwilligung und nur während des Tests): im Browser |
 | Ereignisse für die Statistik (V3.6, Tabelle `events`, nur nach Einwilligung, ohne Personenbezug, 30 Tage) | |
 | | Hell-/Dunkelmodus, Einwilligung: im Browser |
 | | **Anmeldung (Sitzung)**: im Browser (`localStorage`, Schlüssel `sb-<projekt>-auth-token`, von supabase-js angelegt); entsteht erst beim Anmelden, wird beim Abmelden gelöscht; technisch nötig |
@@ -125,6 +125,8 @@ erDiagram
         integer value_cents
         text transaction_id
         boolean coupon_used
+        text experiment
+        text variant
     }
     order_items {
         bigint id PK
@@ -343,6 +345,8 @@ Grundlage: `implementierungsplan.md`. Gespeichert wird **nur nach Einwilligung**
 | value_cents | integer | optional; 0 bis 10.000.000 | `1200` |
 | transaction_id | text | optional; Bestellnummer (Großbuchstaben, Ziffern, Bindestrich) | `AIMN-1007` |
 | coupon_used | boolean | optional; nur bei `purchase` | `true` |
+| experiment | text | optional (V3.10, Tag 51); Name des A/B-Tests (klein, Ziffern, Bindestrich, höchstens 40 Zeichen); nur zusammen mit `variant` | `lieferhinweis-1` |
+| variant | text | optional (V3.10, Tag 51); nur `A` oder `B`; nur zusammen mit `experiment` | `B` |
 
 **Nie gespeichert:** Name, E-Mail, Konto-ID, Eingaben, Suchbegriffe, IP-Adresse, Gerätemerkmale. **Speicherdauer:** 30 Tage (täglicher Löschauftrag mit `pg_cron`, zusätzlich Knopf in der Verwaltung). **Schutz:** höchstens 60 Ereignisse je Sitzung und Minute.
 
@@ -466,6 +470,15 @@ Umgesetzt in `supabase/statistik.sql`; Website: Abschnitt „Statistik“ in `js
 - **Auswertung:** `analytics_summary(p_days)` rechnet Sitzungen, Quoten, Trichter, Top-Produkte und Sitzungen pro Tag in der Datenbank (`security invoker`, also mit RLS; für Nicht-Admins Fehler `AIMN_NOT_ADMIN`). Einzelereignisse verlassen die Datenbank dafür nicht.
 - **Löschen:** `purge_old_events()` (älter als 30 Tage; täglicher `pg_cron`-Auftrag `aimn-events-30-tage`) und `clear_events()` (Testdaten), beide nur für den Admin.
 - **Einwilligung:** Die Datenbank kann sie nicht sehen; die Website sendet nur nach „Annehmen“ (gilt 12 Monate). Vorher wird auch keine Sitzungsnummer gespeichert.
+
+### 6.6 A/B-Test (V3.10, Tag 51)
+
+Umgesetzt in `supabase/abtest.sql` (nach `statistik.sql` ausführen); Website: Abschnitt „A/B-Test“ in `js/app.js`, Karte „A/B-Test“ im Reiter „Statistik“ von `admin.html`. Konzept: `ab-test-konzept.md`.
+
+- **Spalten:** `experiment` und `variant` in `events` (Abschnitt 3.11). Beide leer oder beide gefüllt; `variant` nur `A` oder `B`. Keine neue Tabelle, keine Personendaten.
+- **Rechte:** `anon` und `authenticated` dürfen die zwei Spalten mit eintragen; Lesen weiter nur der Admin (RLS aus `statistik.sql`). Weil `statistik.sql` die Rechte neu setzt, nach jeder erneuten Ausführung auch `abtest.sql` ausführen.
+- **Auswertung:** `ab_test_summary(p_experiment)` (`security invoker`, nur Admin, sonst `AIMN_NOT_ADMIN`): je Variante Sitzungen, Produktseiten-Sitzungen (`view_item`), davon mit `add_to_cart` (Hauptkennzahl) und mit `purchase` (Leitplanke); dazu Datenqualität: Sitzungen mit beiden Varianten (werden nicht mitgezählt), Ereignisse ohne Variante im Testzeitraum, doppelte Ereignisse.
+- **Speicherdauer:** wie alle Ereignisse 30 Tage. Darum direkt nach Testende auswerten.
 
 ## 7. Beispieldaten (erfunden, Summen geprüft)
 

@@ -561,3 +561,9 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 .amail{overflow-wrap:anywhere;min-width:12ch}
 #adCust td.role{white-space:nowrap}
 .aacts{flex-direction:column;align-items:flex-start}
+
+/* A/B-Test (Tag 51): Hinweis in Variante B und Prüfliste in der Verwaltung */
+.abhint{margin-top:4px;font-weight:600;color:var(--ink2)}
+.abcheck{margin:14px 0 10px;padding-left:20px;font-size:15px}
+.abcheck li{margin:4px 0}
+.abcheck li.warn{color:var(--amber);font-weight:600}

@@ -23,6 +23,8 @@
 --
 -- REIHENFOLGE IM SUPABASE SQL EDITOR (Rolle postgres)
 --   1. schema.sql  2. seed.sql  3. bestellung.sql  4. statistik.sql (diese)
+--   5. abtest.sql (Tag 51). Achtung: Diese Datei setzt die Rechte von events
+--      neu; nach jeder erneuten Ausführung auch abtest.sql wieder ausführen.
 --   Optional vorher: Database > Extensions > "pg_cron" einschalten, dann
 --   legt diese Datei den täglichen Löschauftrag selbst an.
 --

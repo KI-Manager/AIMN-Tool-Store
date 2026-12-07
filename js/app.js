@@ -178,7 +178,7 @@ const bottom=`
 </section>
 <section class="consent" id="consent" aria-labelledby="consentH" hidden>
   <h2 id="consentH">Statistik erlauben?</h2>
-  <p>Wir möchten zählen, wie unser Shop genutzt wird (Seitenaufrufe, angesehene Werkzeuge, Warenkorb, Bestellungen), um ihn zu verbessern. Dafür merkt sich dein Browser eine zufällige Sitzungsnummer, bis du den Tab schließt. Die Ereignisse speichern wir ohne Namen, E-Mail oder Konto in unserer Datenbank bei Supabase (Frankfurt, EU) und löschen sie nach 30 Tagen. Sehen kann sie nur die Shop-Verwaltung. Ohne dein Ja wird nichts gezählt; der Shop funktioniert genauso. Deine Wahl kannst du jederzeit unter „Datenschutz-Einstellungen“ im Fuß jeder Seite ändern. <a href="${BASE}datenschutz.html#statistik">Mehr in der Datenschutzerklärung</a></p>
+  <p>Wir möchten zählen, wie unser Shop genutzt wird (Seitenaufrufe, angesehene Werkzeuge, Warenkorb, Bestellungen), um ihn zu verbessern. Dafür merkt sich dein Browser eine zufällige Sitzungsnummer, bis du den Tab schließt. Die Ereignisse speichern wir ohne Namen, E-Mail oder Konto in unserer Datenbank bei Supabase (Frankfurt, EU) und löschen sie nach 30 Tagen. Während eines Tests sehen manche Besucher eine leicht andere Fassung einer Seite; welche, merkt sich dein Browser, bis du widerrufst oder der Test endet. Sehen kann sie nur die Shop-Verwaltung. Ohne dein Ja wird nichts gezählt; der Shop funktioniert genauso. Deine Wahl kannst du jederzeit unter „Datenschutz-Einstellungen“ im Fuß jeder Seite ändern. <a href="${BASE}datenschutz.html#statistik">Mehr in der Datenschutzerklärung</a></p>
   <p class="note" id="consentNow"></p>
   <div class="cbtns"><button class="btn" id="consentNo" type="button">Ablehnen</button><button class="btn" id="consentYes" type="button">Annehmen</button></div>
 </section>
@@ -446,8 +446,8 @@ document.addEventListener("click",e=>{
     case "place":{if(!canCheckout(totals())){$("e_agb").textContent="Bestellen ist gerade nicht möglich: Die aktuellen Preise sind nicht geladen.";break}if(!$("agb").checked){$("e_agb").textContent="Bitte bestätige die Hinweise.";$("agb").focus();break}
       t.disabled=true;t.textContent="Bestellung wird gespeichert …";$("e_agb").textContent="";placeOrder();break}
     case "again":closePanels();break;
-    case "consentYes":{const was=consent();setConsent(true);hideConsent();toast("Danke. Die Statistik ist eingeschaltet.");if(was!==true)trackPageStart();break}
-    case "consentNo":setConsent(false);hideConsent();toast("Die Statistik ist ausgeschaltet. Es wird nichts gezählt.");break;
+    case "consentYes":{const was=consent();setConsent(true);hideConsent();abApply();toast("Danke. Die Statistik ist eingeschaltet.");if(was!==true)trackPageStart();break}
+    case "consentNo":setConsent(false);hideConsent();abApply();toast("Die Statistik ist ausgeschaltet. Es wird nichts gezählt.");break;
     case "toastAct":if(undo){undo();undo=null}$("toast").classList.remove("show");break;
   }
 });
@@ -919,7 +919,7 @@ let isAdminUser=null,roleRun=0;const trackQ=[];
 function consent(){const c=store.get(CONSENT_KEY,null);if(!c||c.v!==CONSENT_V||typeof c.stats!=="boolean")return null;const d=Date.parse(c.date);if(!Number.isFinite(d)||Date.now()-d>CONSENT_DAYS*864e5)return null;return c.stats}
 function setConsent(ok){
   store.set(CONSENT_KEY,{stats:ok,date:new Date().toISOString().slice(0,10),v:CONSENT_V});
-  if(!ok){trackQ.length=0;try{sessionStorage.removeItem(SID_KEY)}catch(e){}}
+  if(!ok){trackQ.length=0;try{sessionStorage.removeItem(SID_KEY)}catch(e){}store.remove("aimn-ab")}
 }
 function showConsent(focus){
   const c=consent();
@@ -951,8 +951,14 @@ async function sendEvent(name,p){
   if(Number.isInteger(p.value)&&p.value>=0&&p.value<=10000000)row.value_cents=p.value;
   if(typeof p.tx==="string"&&/^[A-Z0-9-]{1,40}$/.test(p.tx))row.transaction_id=p.tx;
   if(typeof p.coupon==="boolean")row.coupon_used=p.coupon;
+  const v=abVariant();if(v&&!abNoColumns){row.experiment=AB.id;row.variant=v}
   /* Fehler beim Zählen stören den Einkauf nie */
-  try{const {error}=await withTimeout(c.from("events").insert(row));if(error)console.info("AIMN: Statistik-Ereignis nicht gespeichert:",error.code||error.message)}catch(e){}
+  try{
+    let {error}=await withTimeout(c.from("events").insert(row));
+    /* abtest.sql noch nicht ausgeführt (Spalten fehlen): ohne Variante zählen, damit die Statistik weiterläuft */
+    if(error&&error.code==="PGRST204"&&row.variant){abNoColumns=true;console.info("AIMN: A/B-Spalten fehlen in der Datenbank (supabase/abtest.sql ausführen).");delete row.experiment;delete row.variant;({error}=await withTimeout(c.from("events").insert(row)))}
+    if(error)console.info("AIMN: Statistik-Ereignis nicht gespeichert:",error.code||error.message);
+  }catch(e){}
 }
 function flushTrack(){trackQ.splice(0).forEach(([n,p])=>track(n,p))}
 /* Ist die angemeldete Person Admin? Im Zweifel wird nicht gezählt. */
@@ -969,6 +975,37 @@ function trackPageStart(){
   track("page_view");
   if(PRODUCT&&byId[PRODUCT.dataset.id]){const p=byId[PRODUCT.dataset.id];track("view_item",{item:p.id,value:p.cents})}
   if(CARTPAGE)trackCart();
+}
+
+/* ===== A/B-Test (Tag 51, siehe ab-test-konzept.md) =====
+   Nur nach "Annehmen" im Banner und nur während der festen Laufzeit: Der Browser würfelt einmal A oder B (50 zu 50)
+   und merkt sich das in aimn-ab, damit Wiederkehrer dieselbe Variante sehen. Ohne Einwilligung, nach Widerruf
+   oder außerhalb der Laufzeit sehen alle A, und aimn-ab wird gelöscht. Variante B blendet auf Produktseiten nur
+   einen wahren Hinweis unter dem Preis ein (Lieferung ist digital und kostenlos, siehe Warenkorb). Sonst bleibt alles gleich. */
+const AB={id:"lieferhinweis-1",start:"2026-12-14",end:"2026-12-27",hint:"Digitale Lieferung, keine Versandkosten"},AB_KEY="aimn-ab";
+let abNoColumns=false;
+const abToday=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const abRunning=()=>{const t=abToday();return t>=AB.start&&t<=AB.end};
+/* Liefert "A" oder "B" für Teilnehmende, sonst null (dann wird auch nichts gespeichert) */
+function abVariant(){
+  if(NOSTATS||consent()!==true||!abRunning())return null;
+  const s=store.get(AB_KEY,null);
+  if(s&&s.exp===AB.id&&(s.v==="A"||s.v==="B"))return s.v;
+  const r=new Uint8Array(1);crypto.getRandomValues(r);
+  const v=r[0]<128?"A":"B";store.set(AB_KEY,{exp:AB.id,v});return v;
+}
+/* Zeigt A oder B; ohne Teilnahme wird die gemerkte Variante gelöscht. Wirkt sofort, ohne Neuladen. */
+function abApply(){
+  if(NOSTATS)return;   /* Verwaltung: nichts zeigen, nichts ändern */
+  const v=abVariant();
+  if(!v)store.remove(AB_KEY);
+  if(!PRODUCT)return;
+  let h=$("abHint");
+  if(v==="B"&&!h){
+    const note=PRODUCT.querySelector('[data-db="pricenote"]');if(!note)return;
+    h=document.createElement("div");h.id="abHint";h.className="note abhint";h.textContent=AB.hint;note.after(h);
+  }
+  if(h)h.hidden=v!=="B";
 }
 
 /* ===== Verwaltung (admin.html): nur für die Rolle admin =====
@@ -1153,7 +1190,7 @@ function adTab(id,focus){
 let stLoaded=false,stRun=0,clearArm=null;
 const num=v=>Number.isInteger(v)&&v>=0?v:0;
 const pct=(a,b)=>b?(Math.round(a/b*1000)/10).toLocaleString("de-DE",{minimumFractionDigits:1})+" %":"–";
-function stClear(){stLoaded=false;stRun++;["stKpi","stFun","stTopV","stTopA","stDay"].forEach(id=>$(id).replaceChildren());amsg("stMsg","");amsg("stDelMsg","")}
+function stClear(){stLoaded=false;stRun++;abRun++;["abTab","abCheck"].forEach(id=>$(id)&&$(id).replaceChildren());if($("abRes"))$("abRes").textContent="";["stKpi","stFun","stTopV","stTopA","stDay"].forEach(id=>$(id).replaceChildren());amsg("stMsg","");amsg("stDelMsg","")}
 function kpi(label,value,basis){const d=document.createElement("div"),l=document.createElement("span"),b=document.createElement("b"),s=document.createElement("small");d.className="kpi";l.className="note";l.textContent=label;b.textContent=value;s.textContent=basis||"";d.append(l,b,s);$("stKpi").append(d)}
 function topList(id,list,unit){
   const ol=$(id);ol.replaceChildren();
@@ -1162,6 +1199,7 @@ function topList(id,list,unit){
 }
 async function stLoad(){
   const run=++stRun,days=+$("stDays").value===7?7:30;
+  abLoad();
   amsg("stMsg","Statistik wird geladen …");
   try{
     const {data,error,status}=await withTimeout(dbClient().rpc("analytics_summary",{p_days:days}));
@@ -1189,6 +1227,62 @@ async function stLoad(){
     stLoaded=true;
     amsg("stMsg",ses?`Zeitraum: letzte ${days} Tage. Stand: ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr.`:`Noch keine Ereignisse in den letzten ${days} Tagen. Gezählt wird erst nach Einwilligung im Banner.`);
   }catch(e){if(run!==stRun)return;console.warn("AIMN: Statistik nicht geladen:",e&&e.message||e);amsg("stMsg",dbMsg(e)+" (Statistik konnte nicht geladen werden.)","err")}
+}
+/* A/B-Test (Tag 51): Zahlen je Variante aus ab_test_summary(), gerechnet in der Datenbank.
+   Täglich sichtbar: Aufteilung, Datenqualität und Leitplanke (Bestellquote). Die Hauptkennzahl und das Ergebnis
+   erscheinen erst nach dem Testende, damit niemand nach Zwischenständen entscheidet (Konzept, Abschnitt 6). */
+const AB_TARGET=1818;   /* Sitzungen mit Produktseite je Variante (Konzept, Abschnitt 5) */
+let abRun=0;
+/* Standardnormalverteilung (Näherung nach Abramowitz und Stegun 26.2.17, Fehler unter 0,0000001) */
+function normCdf(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+const pTwoSided=z=>2*(1-normCdf(Math.abs(z)));
+/* Zwei Quoten vergleichen (zweiseitiger z-Test für zwei Anteile): Ist der Unterschied auch Zufall? */
+function abZTest(x1,n1,x2,n2){if(!n1||!n2)return null;const p=(x1+x2)/(n1+n2),se=Math.sqrt(p*(1-p)*(1/n1+1/n2));if(!se)return null;return pTwoSided((x2/n2-x1/n1)/se)}
+const pp=(a,b)=>{const d=Math.round(a*1000-b*1000)/10;return (d>0?"+":"")+d.toLocaleString("de-DE",{minimumFractionDigits:1})+" Prozentpunkte"};
+const deDate=s=>new Date(s+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
+function abCheck(ok,text){const li=document.createElement("li");li.className=ok?"ok":"warn";li.textContent=(ok?"In Ordnung: ":"Prüfen: ")+text;$("abCheck").append(li)}
+async function abLoad(){
+  const run=++abRun,today=abToday(),ended=today>AB.end;
+  ["abTab","abCheck"].forEach(id=>$(id).replaceChildren());$("abRes").textContent="";
+  $("abInfo").textContent=`Laufzeit ${deDate(AB.start)} bis ${deDate(AB.end)} (${today<AB.start?"noch nicht gestartet":ended?"beendet":"läuft"}). Ziel: ${AB_TARGET.toLocaleString("de-DE")} Sitzungen mit Produktseite je Variante.`;
+  amsg("abMsg","A/B-Test wird geladen …");
+  try{
+    const {data,error}=await withTimeout(dbClient().rpc("ab_test_summary",{p_experiment:AB.id}));
+    if(run!==abRun)return;
+    if(error){if(error.code==="PGRST202"){amsg("abMsg","Die Datenbank kennt den A/B-Test noch nicht: bitte supabase/abtest.sql im Supabase SQL Editor ausführen.","err");return}throw error}
+    if(!data||typeof data!=="object")throw new Error("Unerwartete Antwort");
+    const V=data.variants&&typeof data.variants==="object"?data.variants:{};
+    const g=k=>{const x=V[k]||{};return {s:num(x.sessions),vi:num(x.sessions_view_item),ac:num(x.sessions_item_cart),pu:num(x.sessions_item_purchase)}};
+    const a=g("A"),b=g("B"),tb=$("abTab");
+    [["A (wie bisher)",a],["B (mit Lieferhinweis)",b]].forEach(([l,x])=>{
+      const tr=document.createElement("tr");cell(tr,l,"","th");cell(tr,x.s.toLocaleString("de-DE"),"num");
+      cell(tr,`${x.vi.toLocaleString("de-DE")} von ${AB_TARGET.toLocaleString("de-DE")}`,"num");
+      const de=n=>n.toLocaleString("de-DE");
+      cell(tr,ended?`${pct(x.ac,x.vi)} (${de(x.ac)} von ${de(x.vi)})`:"nach Testende","num");
+      cell(tr,`${pct(x.pu,x.vi)} (${de(x.pu)} von ${de(x.vi)})`,"num");tb.append(tr);
+    });
+    /* Prüfungen während des Tests (Konzept, Abschnitt 6, P4 bis P6) */
+    const n=a.s+b.s;let srmBad=false;
+    if(n<100)abCheck(true,`Aufteilung: erst ${n} Sitzungen, für eine Prüfung zu wenige (ab 100).`);
+    else{const p=pTwoSided((a.s-n/2)/Math.sqrt(n/4));srmBad=p<0.01;abCheck(p>=0.01,`Aufteilung A ${pct(a.s,n)}, B ${pct(b.s,n)}${p<0.01?": weicht deutlich von 50 zu 50 ab. Fehler suchen, Ergebnis nicht verwenden.":"."}`)}
+    const mix=num(data.sessions_mixed),wo=num(data.events_without_variant),dup=num(data.duplicates);
+    abCheck(!mix,`${mix} ${mix===1?"Sitzung":"Sitzungen"} mit beiden Varianten (nicht mitgezählt).`);
+    abCheck(!wo,`${wo} ${wo===1?"Ereignis":"Ereignisse"} ohne Variante im Testzeitraum.`);
+    abCheck(!dup,`${dup} doppelte ${dup===1?"Ereignis":"Ereignisse"}.`);
+    if(a.vi&&b.vi)abCheck(b.pu/b.vi>=a.pu/a.vi-0.01,`Leitplanke Bestellquote: B ${pp(b.pu/b.vi,a.pu/a.vi)} gegenüber A.`);
+    /* Ergebnis erst nach dem Testende */
+    if(!ended){$("abRes").textContent="Ergebnis erst nach dem Testende am "+deDate(AB.end)+". Bis dahin nur Aufteilung, Datenqualität und Leitplanke prüfen.";}
+    else if(!a.vi||!b.vi){$("abRes").textContent="Keine Sitzungen mit Produktseite in einer der Varianten: kein Ergebnis möglich.";}
+    else{
+      const qa=a.ac/a.vi,qb=b.ac/b.vi,p=abZTest(a.ac,a.vi,b.ac,b.vi),guard=b.pu/b.vi<a.pu/a.vi-0.01,small=a.vi<AB_TARGET||b.vi<AB_TARGET;
+      const real=p!==null&&p<0.05;
+      $("abRes").textContent=`Warenkorb-Quote A ${pct(a.ac,a.vi)}, B ${pct(b.ac,b.vi)}: ${pp(qb,qa)}. `+
+        (p===null?"Kein Test möglich. ":`Wahrscheinlichkeit, dass ein so großer Unterschied nur Zufall ist: ${(Math.round(p*1000)/10).toLocaleString("de-DE")} % (${real?"unter 5 %, also kein bloßer Zufall":"5 % oder mehr, also kann es Zufall sein"}). `)+
+        (small?"Die geplante Sitzungszahl wurde nicht erreicht; das Ergebnis ist nur eingeschränkt aussagekräftig. ":"")+
+        (srmBad?"Die Aufteilung weicht deutlich von 50 zu 50 ab: Das Ergebnis ist nicht verwendbar, erst den Fehler finden.":guard?"Die Leitplanke ist verletzt (Bestellquote von B mehr als 1 Prozentpunkt niedriger): B nicht übernehmen.":real&&qb>qa&&qb>=0.28&&!small?"Die Hypothese ist bestätigt: B übernehmen.":"Die Hypothese ist nicht bestätigt: Entscheidung im Testbericht begründen.");
+    }
+    amsg("abMsg",`${num(data.events).toLocaleString("de-DE")} Ereignisse mit Variante.`);
+  }catch(e){if(run!==abRun)return;console.warn("AIMN: A/B-Test nicht geladen:",e&&e.message||e);amsg("abMsg",dbMsg(e)+" (A/B-Test konnte nicht geladen werden.)","err")}
 }
 /* Löschen: alte Ereignisse (älter als 30 Tage) oder alle Testdaten; "Alle löschen" braucht einen zweiten Klick */
 /* Kontoverwaltung (V3.9). Passwörter sind nur als Hashwert gespeichert und nie lesbar. */
@@ -1245,6 +1339,7 @@ if(ADMIN){
 if(ADMIN)$("adProd").addEventListener("change",e=>{const t=e.target;if(t instanceof HTMLInputElement&&t.dataset.pid)adToggle(t)});
 /* Statistik: Banner beim ersten Besuch (nicht in der Verwaltung), danach Seitenaufruf zählen – nur nach "Ja" */
 if(!NOSTATS&&consent()===null)showConsent(false);
+abApply();
 trackPageStart();
 initAuth();
 }

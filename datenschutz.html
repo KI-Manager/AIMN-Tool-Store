@@ -64,6 +64,7 @@
         <tr><th scope="row">sb-…-auth-token</th><td>Anmeldung im Kundenkonto (von supabase-js)</td><td>bis zum Abmelden</td><td>nein, für den gewünschten Login nötig</td></tr>
         <tr><th scope="row">aimn-consent</th><td>deine Entscheidung zur Statistik, ohne Kennung</td><td>12 Monate, danach fragen wir neu; jederzeit änderbar</td><td>nein</td></tr>
         <tr><th scope="row">aimn-sid</th><td>zufällige Sitzungsnummer für die Statistik (Sitzungsspeicher)</td><td>bis du den Tab schließt; neu nach 30 Minuten Pause</td><td><b>ja</b>, nur nach deinem Ja im Banner</td></tr>
+        <tr><th scope="row">aimn-ab</th><td>welche Fassung (A oder B) du in einem laufenden Test siehst, ohne Kennung</td><td>bis zum Testende oder Widerruf</td><td><b>ja</b>, nur nach deinem Ja im Banner</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -83,16 +84,17 @@
     <h2 id="h1s">7. Statistik (nur mit Einwilligung)</h2>
     <p><b>Zweck:</b> Wir wollen verstehen, welche Werkzeuge angesehen werden und wo Besucher vor der Bestellung aussteigen, um den Shop zu verbessern.</p>
     <p><b>Rechtsgrundlage:</b> deine Einwilligung im Banner (§ 25 Abs. 1 TDDDG, Art. 6 Abs. 1 lit. a DSGVO). Ohne dein Ja wird nichts gespeichert und nichts gesendet.</p>
-    <p><b>Welche Daten:</b> Art des Ereignisses (Seite geladen, Werkzeug angesehen, in den Warenkorb gelegt, aus dem Warenkorb genommen, Warenkorb angesehen, Kasse begonnen, Bestellung), Pfad der Seite ohne Zusätze, Werkzeug, Menge, Wert in Cent, Bestellnummer, ob ein Gutschein genutzt wurde, eine zufällige Sitzungsnummer und der Zeitpunkt. <b>Nicht</b> gespeichert werden Name, E-Mail, Konto, Eingaben, Suchbegriffe, IP-Adresse oder Gerätemerkmale. Besucher werden über Sitzungen hinweg nicht wiedererkannt.</p>
+    <p><b>Welche Daten:</b> Art des Ereignisses (Seite geladen, Werkzeug angesehen, in den Warenkorb gelegt, aus dem Warenkorb genommen, Warenkorb angesehen, Kasse begonnen, Bestellung), Pfad der Seite ohne Zusätze, Werkzeug, Menge, Wert in Cent, Bestellnummer, ob ein Gutschein genutzt wurde, eine zufällige Sitzungsnummer und der Zeitpunkt. Läuft gerade ein Test, zusätzlich sein Name und die Fassung (A oder B), die du siehst. <b>Nicht</b> gespeichert werden Name, E-Mail, Konto, Eingaben, Suchbegriffe, IP-Adresse oder Gerätemerkmale. Besucher werden über Sitzungen hinweg nicht wiedererkannt.</p>
+    <p><b>Tests (A/B-Test):</b> Um zu prüfen, ob eine Änderung den Shop verbessert, zeigen wir Besuchern mit Einwilligung per Zufall eine von zwei Fassungen einer Seite. Der aktuelle Test läuft vom 14.12. bis 27.12.2026: In Fassung B steht auf den Produktseiten unter dem Preis zusätzlich „Digitale Lieferung, keine Versandkosten“; sonst ist alles gleich. Damit du bei jedem Besuch dieselbe Fassung siehst, merkt sich dein Browser sie unter <code>aimn-ab</code> (ohne Kennung). Ohne Einwilligung, nach dem Widerruf und nach dem Testende siehst du Fassung A, und der Eintrag wird gelöscht. Wir werten nur zusammengefasst je Fassung aus.</p>
     <p><b>Wo und wie lange:</b> in unserer Datenbank bei Supabase in Frankfurt (EU), als Auftragsverarbeiter; keine Übermittlung in Drittländer, keine Weitergabe an Werbe- oder Analysedienste. Gelöscht wird automatisch nach 30 Tagen.</p>
     <p><b>Wer hat Zugriff:</b> nur die Shop-Verwaltung (Rolle Admin), und nur zusammengefasst als Kennzahlen. Besuche der Verwaltung werden nicht gezählt.</p>
-    <p><b>Widerruf:</b> jederzeit, so einfach wie die Zustimmung, mit „Datenschutz-Einstellungen“ im Fuß jeder Seite oder hier: <button class="btn" type="button" data-consent>Datenschutz-Einstellungen öffnen</button> Danach wird nichts mehr gezählt und die Sitzungsnummer gelöscht. Bereits gezählte Ereignisse enthalten keine Angaben zu dir und werden nach 30 Tagen gelöscht.</p>
+    <p><b>Widerruf:</b> jederzeit, so einfach wie die Zustimmung, mit „Datenschutz-Einstellungen“ im Fuß jeder Seite oder hier: <button class="btn" type="button" data-consent>Datenschutz-Einstellungen öffnen</button> Danach wird nichts mehr gezählt, und Sitzungsnummer und Testfassung werden gelöscht. Bereits gezählte Ereignisse enthalten keine Angaben zu dir und werden nach 30 Tagen gelöscht.</p>
   </section>
 
   <section class="acard" id="rechte" aria-labelledby="h1r">
     <h2 id="h1r">8. Deine Rechte</h2>
     <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO) sowie das Recht, eine Einwilligung jederzeit zu widerrufen (Art. 7 Abs. 3 DSGVO). Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO). Schreib uns dazu an hallo@aimn-demo.example (fiktiv).</p>
-    <p class="note">Stand: 04.12.2026</p>
+    <p class="note">Stand: 07.12.2026</p>
   </section>
 </div>
 </main>
