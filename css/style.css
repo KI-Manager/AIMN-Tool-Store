@@ -567,3 +567,4 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 .abcheck{margin:14px 0 10px;padding-left:20px;font-size:15px}
 .abcheck li{margin:4px 0}
 .abcheck li.warn{color:var(--amber);font-weight:600}
+.abmode{margin:0 0 12px;padding:8px 10px;border:1px dashed var(--line2);border-radius:8px;font-size:14px;color:var(--ink2)}

@@ -1,6 +1,6 @@
 # A/B-Test-Konzept: Hinweis „Digitale Lieferung“ beim Preis
 
-Stand: 07.12.2026 · Version 1.1 (umgesetzt; **Start 14.12.2026**, nach den Prüfungen P1 und P2) · Grundlage: Kurs Tag 51 „A/B-Testing im Shop“, Folien 8 bis 18
+Stand: 07.12.2026 · Version 1.2 (umgesetzt; **Start 14.12.2026**, nach den Prüfungen P1 und P2) · Grundlage: Kurs Tag 51 „A/B-Testing im Shop“, Folien 8 bis 18
 **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen). Keine Rechtsberatung.
 
 > **Regel:** Dieses Konzept wird **vor dem Start** festgelegt und während des Tests nicht mehr geändert (Folie 18, Schritt 1 und 6).
@@ -141,7 +141,7 @@ Ist nach dem Messen der echten Besucherzahl klar, dass die Laufzeit über 8 Woch
 | Nr. | Wann | Prüfung | Erwartet | Wenn nicht |
 |---|---|---|---|---|
 | P1 | **Vor dem Start** | Dieses Konzept unverändert speichern (Commit), Testdaten in `events` löschen | Hypothese, Kennzahlen, Sitzungen und Laufzeit stehen fest | nicht starten |
-| P2 | Vor dem Start | Testbrowser: Banner offen → A, Ablehnen → A und kein `aimn-ab`, Annehmen → A oder B, Widerruf → A und `aimn-ab` gelöscht | alle vier Fälle wie Folie 15 | Fehler beheben, erneut prüfen |
+| P2 | Vor dem Start | Testbrowser: Banner offen → A, Ablehnen → A und kein `aimn-ab`, Annehmen → A oder B, Widerruf → A und `aimn-ab` gelöscht (Testmodus: als Admin angemeldet `produkte/inbox.html?abtest` öffnen; Link in der Verwaltung) | alle vier Fälle wie Folie 15 | Fehler beheben, erneut prüfen |
 | P3 | **Erster Tag** | Beide Varianten selbst ansehen (Computer und 320 px Smartphone); in `events` kommen Zeilen mit `variant` A und B an | Hinweis nur in B, sonst alles gleich | Test stoppen, Fehler beheben, neu starten (Daten verwerfen) |
 | P4 | **Täglich** | **Aufteilung:** Sitzungen je Variante ungefähr 50 zu 50? Bei 3.636 Sitzungen sollte A etwa zwischen **1.741 und 1.895** liegen (1.818 ± 2,58 × √(3.636 × 0,25), entspricht einem Chi-Quadrat-Test mit Grenze 1 %) | innerhalb des Bereichs | „Ungleiche Aufteilung“ (Folie 19): Fehler suchen, Ergebnis nicht verwenden |
 | P5 | Täglich | **Vollständigkeit:** kein Ereignis ohne `variant`, keine doppelten Ereignisse, keine Admin-Zugriffe, keine eigenen Testklicks (eigene Tests nur vor dem Start) | 0 Zeilen ohne Variante | Ursache finden; betroffene Zeilen im Bericht nennen |
@@ -168,3 +168,4 @@ Auswertung und Testbericht nach Folie 21 und 22: Quoten je Variante, Unterschied
 |---|---|
 | 07.12.2026 | Version 1.0: Konzept erstellt (Hypothese, Zielgruppe, Varianten, Kennzahlen, Messplan, Stichprobe, Laufzeit, Prüfungen) |
 | 07.12.2026 | Version 1.1: umgesetzt in `supabase/abtest.sql` (Spalten `experiment`, `variant`, Auswertung `ab_test_summary()`), `js/app.js` (Abschnitt „A/B-Test“, Laufzeit in `AB`), `admin.html` (Karte „A/B-Test“ im Reiter „Statistik“: Aufteilung, Datenqualität und Leitplanke täglich, Hauptkennzahl und Ergebnis erst nach Testende), Banner, `datenschutz.html`, `datenmodell.md` (V3.10), `CLAUDE.md` |
+| 07.12.2026 | Version 1.2: Testmodus für P2: Produktseite mit `?abtest` zeigt dem angemeldeten Admin den Test schon vor dem Start (Admin wird nie gezählt, nichts zusätzlich gespeichert) |

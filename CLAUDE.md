@@ -39,7 +39,7 @@
 - Nur nach „Annehmen“ im Banner und nur in der festen Laufzeit (`AB` in `js/app.js`): Der Browser würfelt einmal 50 zu 50 und merkt die Variante in `aimn-ab`. Ohne Einwilligung, nach Widerruf und nach Testende sehen alle A, und `aimn-ab` wird gelöscht.
 - Genau eine Änderung je Test; Variante B zeigt nur wahre Angaben, keine Dringlichkeit, keine Preisänderung.
 - Jedes Ereignis bekommt `experiment` und `variant` (Spalten aus `supabase/abtest.sql`, nach `statistik.sql` ausführen). Keine weiteren Daten.
-- Hypothese, Hauptkennzahl, Leitplanke, Sitzungszahl und Laufzeit stehen vor dem Start fest und werden während des Tests nicht geändert. Die Verwaltung zeigt die Hauptkennzahl erst nach dem Testende.
+- Hypothese, Hauptkennzahl, Leitplanke, Sitzungszahl und Laufzeit stehen vor dem Start fest und werden während des Tests nicht geändert. Die Verwaltung zeigt die Hauptkennzahl erst nach dem Testende. Testmodus vor dem Start: Produktseite mit `?abtest`, wirkt nur für den angemeldeten Admin (wird nie gezählt).
 - Banner, `datenschutz.html` und Technik müssen auch zum Test dasselbe sagen. Ein neuer Test braucht ein neues Konzept, einen neuen Namen in `AB.id` und angepasste Texte.
 
 ## Technik

@@ -964,11 +964,12 @@ function flushTrack(){trackQ.splice(0).forEach(([n,p])=>track(n,p))}
 /* Ist die angemeldete Person Admin? Im Zweifel wird nicht gezählt. */
 async function checkTrackRole(){
   const run=++roleRun;
-  if(!authUser){isAdminUser=false;if(shopAdmin){shopAdmin=false;refresh()}if(ACCT&&$("aAdmin"))$("aAdmin").hidden=true;flushTrack();return}
+  if(!authUser){isAdminUser=false;if(shopAdmin){shopAdmin=false;refresh()}if(ACCT&&$("aAdmin"))$("aAdmin").hidden=true;flushTrack();if(AB_TESTMODE)abApply();return}
   isAdminUser=null;
   try{const {data,error}=await withTimeout(dbClient().rpc("is_admin"));if(run!==roleRun)return;isAdminUser=error?true:data===true;const a=!error&&data===true;if(a!==shopAdmin){shopAdmin=a;refresh();if(a&&$("checkout")&&$("checkout").classList.contains("open"))closePanels()}if(ACCT&&$("aAdmin"))$("aAdmin").hidden=!shopAdmin}
   catch(e){if(run!==roleRun)return;isAdminUser=true}
   flushTrack();
+  if(AB_TESTMODE)abApply();   /* Testmodus erst wirksam, wenn feststeht, ob hier der Admin ist */
 }
 function trackCart(){const t=totals();track("view_cart",{qty:t.items.length,value:t.total})}
 function trackPageStart(){
@@ -984,8 +985,11 @@ function trackPageStart(){
    einen wahren Hinweis unter dem Preis ein (Lieferung ist digital und kostenlos, siehe Warenkorb). Sonst bleibt alles gleich. */
 const AB={id:"lieferhinweis-1",start:"2026-12-14",end:"2026-12-27",hint:"Digitale Lieferung, keine Versandkosten"},AB_KEY="aimn-ab";
 let abNoColumns=false;
+/* Testmodus vor dem Start (Konzept P2): Produktseite mit "?abtest" aufrufen. Wirkt nur für den angemeldeten Admin,
+   der nie mitgezählt wird; für alle anderen ändert der Zusatz nichts. Es wird nichts zusätzlich gespeichert. */
+const AB_TESTMODE=!!PRODUCT&&new URLSearchParams(location.search).has("abtest");
 const abToday=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
-const abRunning=()=>{const t=abToday();return t>=AB.start&&t<=AB.end};
+const abRunning=()=>{const t=abToday();return (t>=AB.start||(AB_TESTMODE&&isAdminUser===true))&&t<=AB.end};
 /* Liefert "A" oder "B" für Teilnehmende, sonst null (dann wird auch nichts gespeichert) */
 function abVariant(){
   if(NOSTATS||consent()!==true||!abRunning())return null;
@@ -997,6 +1001,7 @@ function abVariant(){
 /* Zeigt A oder B; ohne Teilnahme wird die gemerkte Variante gelöscht. Wirkt sofort, ohne Neuladen. */
 function abApply(){
   if(NOSTATS)return;   /* Verwaltung: nichts zeigen, nichts ändern */
+  if(AB_TESTMODE&&isAdminUser===null)return;   /* Testmodus: erst Admin-Prüfung abwarten, sonst ginge die gemerkte Variante verloren */
   const v=abVariant();
   if(!v)store.remove(AB_KEY);
   if(!PRODUCT)return;
@@ -1006,6 +1011,11 @@ function abApply(){
     h=document.createElement("div");h.id="abHint";h.className="note abhint";h.textContent=AB.hint;note.after(h);
   }
   if(h)h.hidden=v!=="B";
+  if(AB_TESTMODE&&isAdminUser===true){
+    let m=$("abMode");
+    if(!m){m=document.createElement("p");m.id="abMode";m.className="abmode";m.setAttribute("role","status");const box=PRODUCT.querySelector(".buybox");if(box)box.prepend(m)}
+    m.textContent=`Testmodus A/B (nur Verwaltung, wird nicht gezählt): ${v?"Variante "+v+(v==="B"?", Hinweis unter dem Preis sichtbar":", wie bisher"):"keine Variante, erst nach „Annehmen“ im Banner"}.`;
+  }
 }
 
 /* ===== Verwaltung (admin.html): nur für die Rolle admin =====
