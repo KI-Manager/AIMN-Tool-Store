@@ -543,6 +543,7 @@ MwSt-Rechnung: Gesamt − Gesamt ÷ 1,19, auf ganze Cent gerundet (3300 → 526,
 - [x] Gastbestellung und Bestellung mit Konto gegen die echte Datenbank getestet (04.12.2026: AIMN-1008/1009 als Gast, AIMN-1010 mit Konto; „Meine Bestellungen“ zeigt nur eigene)
 - [x] Statistik-Tests T1–T9 aus `implementierungsplan.md` mit echter Datenbank; Testdaten vor dem Livegang gelöscht (04.12.2026; danach Besuche aus der Kursgruppe)
 - [x] V3.7 (Bonus `begin_checkout`) in Supabase eingespielt; `tests_bestellung_statistik.sql` 20/20 in Supabase, 21/21 lokal (04.12.2026)
+- [x] V3.10 (A/B-Test) `abtest.sql` im Supabase SQL Editor ausgeführt (07.12.2026): Kontrolle true/true/false/false; als `anon` Variante B eintragen erlaubt, Variante C und Testname ohne Variante abgelehnt (23514), `ab_test_summary` abgelehnt (42501); als Admin liefert `ab_test_summary` ohne Fehler; keine Testzeilen übrig (alle Tests mit `rollback`)
 - [x] Supabase Security Advisor (04.12.2026): 0 Fehler. Warnungen bewusst so: `place_order`, `is_admin`, `clear_events`, `purge_old_events` sind absichtlich aufrufbar und prüfen selbst, wer sie nutzt; `rls_auto_enable` stammt von Supabase. „Leaked Password Protection“ gibt es erst im kostenpflichtigen Plan.
 
 ## 9. Offene Fragen
