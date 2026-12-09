@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://chggwbvdebziwftzsfcl.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="same-origin">
 <title>Datenschutzerklärung · AIMN Tool Store (Demo)</title>
-<meta name="description" content="Datenschutzerklärung des AIMN Demo-Shops: Datenbank, Konto, Bestellung und Statistik. Platzhalter, alle Angaben erfunden.">
+<meta name="description" content="Datenschutzerklärung des AIMN Demo-Shops: Datenbank, Konto, Bestellung, Statistik und Chat. Platzhalter, alle Angaben erfunden.">
 <meta name="color-scheme" content="light dark">
 <script src="js/theme-init.js"></script>
 <link rel="icon" type="image/png" href="img/favicon.png">
@@ -32,6 +32,7 @@
       <li><a href="#konto">Kundenkonto</a></li>
       <li><a href="#bestellung">Bestellung</a></li>
       <li><a href="#statistik">Statistik (nur mit Einwilligung)</a></li>
+      <li><a href="#chat">Chat mit dem KI-Assistenten</a></li>
       <li><a href="#rechte">Deine Rechte</a></li>
     </ol>
   </nav>
@@ -44,7 +45,7 @@
   <section class="acard" id="hosting" aria-labelledby="h1h">
     <h2 id="h1h">2. Bereitstellung der Website</h2>
     <p>Die Seiten liefert GitHub Pages aus (GitHub Inc., USA). Beim Aufruf verarbeitet GitHub technisch nötige Daten wie deine IP-Adresse, um die Seite auszuliefern und vor Angriffen zu schützen. Die Übermittlung in die USA stützt sich auf das EU-US Data Privacy Framework. Rechtsgrundlage: berechtigtes Interesse an einer sicheren, erreichbaren Website (Art. 6 Abs. 1 lit. f DSGVO).</p>
-    <p>Schriften, Bilder und Programmbibliotheken liegen auf unserer eigenen Seite. Es werden keine Inhalte von fremden Servern geladen, außer von unserer Datenbank (Abschnitt 3).</p>
+    <p>Schriften, Bilder und Programmbibliotheken liegen auf unserer eigenen Seite. Es werden keine Inhalte von fremden Servern geladen, außer von unserer Datenbank (Abschnitt 3). Fragen an den Chat gehen ebenfalls nur an unsere Datenbank bei Supabase und erst von dort an Anthropic (Abschnitt 8).</p>
   </section>
 
   <section class="acard" id="datenbank" aria-labelledby="h1d">
@@ -91,10 +92,20 @@
     <p><b>Widerruf:</b> jederzeit, so einfach wie die Zustimmung, mit „Datenschutz-Einstellungen“ im Fuß jeder Seite oder hier: <button class="btn" type="button" data-consent>Datenschutz-Einstellungen öffnen</button> Danach wird nichts mehr gezählt, und Sitzungsnummer und Testfassung werden gelöscht. Bereits gezählte Ereignisse enthalten keine Angaben zu dir und werden nach 30 Tagen gelöscht.</p>
   </section>
 
+  <section class="acard" id="chat" aria-labelledby="h1c">
+    <h2 id="h1c">8. Chat mit dem KI-Assistenten</h2>
+    <p><b>Zweck:</b> Der Chat beantwortet Fragen zu unseren Werkzeugen, Preisen, Lieferung und Bezahlung. Er ist eine KI, kein Mensch, und kennt nur die Angaben aus unserem Shop. Zu Bestellungen, Reklamationen und Konten verweist er an hallo@aimn-demo.example (fiktiv).</p>
+    <p><b>Wann:</b> nur wenn du den Chat öffnest und eine Frage abschickst. Vorher wird nichts gesendet. Der Chat speichert nichts in deinem Browser; Verlauf und Gesprächsnummer bestehen nur, solange die Seite offen ist.</p>
+    <p><b>Welche Daten:</b> deine Frage, die bisherigen Nachrichten dieses Gesprächs (höchstens die letzten 10) und eine zufällige Gesprächsnummer. Bitte gib keine persönlichen Daten ein. E-Mail-Adressen und Telefonnummern ersetzen wir automatisch durch Platzhalter, bevor die Frage weitergegeben oder gespeichert wird.</p>
+    <p><b>Empfänger:</b> Die Frage geht an unsere Funktion bei Supabase (Frankfurt, EU) und von dort an Anthropic PBC (USA), die die Antwort mit dem Sprachmodell Claude erzeugt. Anthropic verarbeitet die Texte nach seinen Vertragsbedingungen für die API. <span class="note">Platzhalter: Rechtsgrundlage der Übermittlung in die USA (z. B. Data Privacy Framework oder Standardvertragsklauseln) und Vertrag zur Auftragsverarbeitung vor einem echten Einsatz prüfen.</span></p>
+    <p><b>Protokoll und Speicherdauer:</b> Zu jeder Antwort speichern wir in unserer Datenbank bei Supabase (Frankfurt, EU): Gesprächsnummer, Zeitpunkt, Frage und Antwort (mit ersetzten E-Mail-Adressen und Telefonnummern), Anzahl der Tokens, Kosten, Status und Antwortzeit. Keine IP-Adresse, kein Name, kein Konto. Wir nutzen das Protokoll, um Fehler zu finden, Kosten zu begrenzen und die Antworten zu verbessern. Gelöscht wird automatisch nach 30 Tagen. Lesen kann es nur die Shop-Verwaltung direkt in der Datenbank.</p>
+    <p><b>Rechtsgrundlage:</b> berechtigtes Interesse, deine Frage zu beantworten und den Dienst sicher und bezahlbar zu betreiben (Art. 6 Abs. 1 lit. f DSGVO). Du entscheidest selbst, ob du den Chat nutzt.</p>
+  </section>
+
   <section class="acard" id="rechte" aria-labelledby="h1r">
-    <h2 id="h1r">8. Deine Rechte</h2>
+    <h2 id="h1r">9. Deine Rechte</h2>
     <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO) sowie das Recht, eine Einwilligung jederzeit zu widerrufen (Art. 7 Abs. 3 DSGVO). Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO). Schreib uns dazu an hallo@aimn-demo.example (fiktiv).</p>
-    <p class="note">Stand: 07.12.2026</p>
+    <p class="note">Stand: 09.12.2026</p>
   </section>
 </div>
 </main>

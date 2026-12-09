@@ -117,6 +117,7 @@ const top=`
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
   <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
   <symbol id="t-agent" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9 12h0M15 12h0M9.5 15h5"/></symbol>
   <symbol id="t-flow" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.5 6H12a3 3 0 0 1 3 3v.5M8.5 18H12a3 3 0 0 0 3-3v-.5"/></symbol>
   <symbol id="t-prompt" viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/><path d="M9 9h6M9 12h4"/></symbol>
@@ -163,7 +164,7 @@ const bottom=`
         <form class="news" id="news"><label class="sr" for="nmail">E-Mail für Neuigkeiten</label><input id="nmail" type="email" placeholder="E-Mail für Neuigkeiten"><button class="btn buy" type="submit">Eintragen</button></form><p class="note" id="newsMsg" style="color:#a9bcc3;min-height:1.4em"></p></div>
       <div><h4>Store</h4><p><a href="${H0}#katalog">Alle Werkzeuge</a></p><p><a href="${H0}#sammlungen">Sammlungen</a></p><p><a href="${H0}#pruefung">So prüfen wir</a></p><p><a href="#impressum">Impressum</a></p></div>
       <div><h4>Hilfe (fiktiv)</h4><p>Widerruf: 14 Tage bei Einmalkäufen</p><p>Abos monatlich kündbar</p><p>hallo@aimn-demo.example</p></div>
-      <div><h4>Datenschutz</h4><p>Warenkorb und Merkliste bleiben in deinem Browser. Produktdaten, Konten und Bestellungen liegen in unserer Datenbank bei Supabase in Frankfurt (EU); Passwörter nur als Hashwert, Kartendaten nie. Statistik nur mit deinem Ja, ohne Namen, 30 Tage.</p><p><a href="${BASE}datenschutz.html">Datenschutzerklärung</a></p><p><button class="linkbtn" type="button" data-consent>Datenschutz-Einstellungen</button></p></div>
+      <div><h4>Datenschutz</h4><p>Warenkorb und Merkliste bleiben in deinem Browser. Produktdaten, Konten und Bestellungen liegen in unserer Datenbank bei Supabase in Frankfurt (EU); Passwörter nur als Hashwert, Kartendaten nie. Statistik nur mit deinem Ja, ohne Namen, 30 Tage. Chat-Fragen beantwortet eine KI von Anthropic (USA); Protokoll ohne E-Mail und Telefon, 30 Tage.</p><p><a href="${BASE}datenschutz.html">Datenschutzerklärung</a></p><p><button class="linkbtn" type="button" data-consent>Datenschutz-Einstellungen</button></p></div>
       <div id="impressum"><h4>Impressum</h4><p>Platzhalter, alle Angaben sind erfunden: AIMN Demo GmbH (fiktiv), Musterstraße 1, 12345 Beispielstadt. Vertreten durch Erika Mustermann (fiktiv). Kontakt: hallo@aimn-demo.example</p></div>
     </div>
     <div class="bottom"><span>© 2026 AIMN · Musterstraße 1, 12345 Beispielstadt (fiktiv)</span><span>AIMN Tool Store V3.7 · Barrierefreiheit</span></div>
@@ -183,6 +184,21 @@ const bottom=`
   <div class="cbtns"><button class="btn" id="consentNo" type="button">Ablehnen</button><button class="btn" id="consentYes" type="button">Annehmen</button></div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAct" hidden>Rückgängig</button></div>
+<button class="chatbtn" id="chatBtn" type="button" aria-expanded="false" aria-controls="chat" hidden><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><span>Fragen?</span><span class="sr"> Chat mit dem KI-Assistenten öffnen</span></button>
+<section class="chat" id="chat" role="dialog" aria-modal="false" aria-labelledby="chatH" hidden>
+  <div class="chathd"><h2 id="chatH" tabindex="-1">Shop-Assistent <small>KI</small></h2><button class="x" id="chatX" type="button" aria-label="Chat schließen"><svg class="ico"><use href="#i-x"/></svg></button></div>
+  <div class="chatlog" id="chatLog" role="log" aria-live="polite" aria-relevant="additions">
+    <p class="chatnote"><b>Du chattest mit einer KI.</b> Bitte gib keine persönlichen Daten ein (Name, E-Mail, Telefon, Adresse, Bestellnummer). Deine Fragen und die Antworten gehen an Anthropic (USA) und werden 30 Tage gespeichert; E-Mail-Adressen und Telefonnummern ersetzen wir vorher. <a href="${BASE}datenschutz.html#chat">Mehr im Datenschutz</a></p>
+    <p class="msg bot">Hallo! Ich bin der KI-Assistent des AIMN Tool Store. Ich helfe dir, das passende Werkzeug zu finden, und beantworte Fragen zu Preisen, Lieferung und Bezahlung. Bei Bestellungen und Reklamationen hilft dir unser Team unter hallo@aimn-demo.example.</p>
+    <div class="chatquick" id="chatQuick"><button class="btn" type="button" data-ask>Welche Werkzeuge sind kostenlos?</button><button class="btn" type="button" data-ask>Gibt es Versandkosten?</button><button class="btn" type="button" data-ask>Wie kann ich bezahlen?</button></div>
+  </div>
+  <form class="chatform" id="chatForm" novalidate>
+    <label class="sr" for="chatIn">Deine Frage zum Shop</label>
+    <textarea id="chatIn" rows="2" placeholder="Deine Frage zum Shop" aria-describedby="chatCount chatErr" autocomplete="off"></textarea>
+    <div class="chatbar"><span class="note" id="chatCount">0 / 500 Zeichen</span><button class="btn buy" id="chatSend" type="submit">Senden</button></div>
+    <span class="err" id="chatErr" role="alert"></span>
+  </form>
+</section>
 `;
 document.body.insertAdjacentHTML("afterbegin",top);
 document.body.insertAdjacentHTML("beforeend",bottom);
@@ -471,6 +487,7 @@ document.addEventListener("keydown",e=>{
 });
 document.addEventListener("submit",e=>{
   e.preventDefault();const id=e.target.id;
+  if(id==="chatForm"){chatSubmit($("chatIn").value);return}
   if(id==="sform"||id==="hform"){const v=(id==="hform"?$("q2"):$("q")).value.slice(0,60).trim();
     if(!HOME){location.href=`${BASE}index.html?q=${encodeURIComponent(v)}#katalog`;return}
     S.q=v;$("q").value=S.q;render();$("katalog").scrollIntoView({behavior:motion()});return}
@@ -924,9 +941,9 @@ function setConsent(ok){
 function showConsent(focus){
   const c=consent();
   $("consentNow").textContent=c===true?"Aktuell: Statistik erlaubt.":c===false?"Aktuell: Statistik abgelehnt.":"";
-  $("consent").hidden=false;if(focus)$("consentH").setAttribute("tabindex","-1"),$("consentH").focus();
+  $("consent").hidden=false;chatSync();if(focus)$("consentH").setAttribute("tabindex","-1"),$("consentH").focus();
 }
-function hideConsent(){$("consent").hidden=true}
+function hideConsent(){$("consent").hidden=true;chatSync()}
 /* Sitzungsnummer: zufällig, nur im Sitzungsspeicher, neu nach 30 Minuten ohne Aktivität */
 function sessionId(){
   try{
@@ -1352,4 +1369,70 @@ if(!NOSTATS&&consent()===null)showConsent(false);
 abApply();
 trackPageStart();
 initAuth();
+
+/* ===== Chat (Tag 53, siehe chatbotregeln.md) =====
+   Der Browser schickt nur die Gesprächs-ID und die letzten 10 Nachrichten an die Supabase-Funktion "chat".
+   Der Anthropic-Schlüssel liegt nur dort (Secret ANTHROPIC_API_KEY), nie in der Website.
+   Nichts wird im Browser gespeichert: Gesprächs-ID und Verlauf leben nur im Arbeitsspeicher dieser Seite.
+   Antworten werden nur als Text eingesetzt (textContent), nie als HTML. Der Chat zählt keine Statistik-Ereignisse. */
+const CHAT_MAX=500,CHAT_HIST=10,CHAT_TIMEOUT=30000;
+const CHAT_URL=(()=>{const u=String((window.AIMN_DB||{}).url||"");return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(u)?u+"/functions/v1/chat":null})();
+const CHAT_FAIL="Der Chat ist gerade nicht erreichbar. Bitte versuch es später noch einmal oder schreib an hallo@aimn-demo.example.";
+let chatMsgs=[],chatId=null,chatBusy=false;
+function chatUuid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`}
+/* Knopf zeigen, außer in der Verwaltung und solange das Cookie-Banner offen ist (er soll es nicht verdecken) */
+function chatSync(){
+  const open=!$("chat").hidden,block=ADMIN||!$("consent").hidden;
+  if(block&&open)chatOpen(false,true);
+  $("chatBtn").hidden=block||!$("chat").hidden;
+}
+function chatOpen(open,silent){
+  $("chat").hidden=!open;$("chatBtn").setAttribute("aria-expanded",open);
+  $("chatBtn").hidden=open||ADMIN||!$("consent").hidden;
+  /* Vor der ersten Frage oben bleiben, damit der KI- und Datenschutz-Hinweis sichtbar ist */
+  if(open){$("toast").classList.remove("show");$("chatH").focus();if(chatMsgs.length)chatScroll();else $("chatLog").scrollTop=0}else if(!silent&&!$("chatBtn").hidden)$("chatBtn").focus();
+}
+function chatScroll(){const l=$("chatLog");l.scrollTop=l.scrollHeight}
+function chatAdd(cls,text){const p=document.createElement("p");p.className="msg "+cls;p.textContent=text;$("chatLog").append(p);chatScroll();return p}
+function chatCount(){
+  const n=$("chatIn").value.length,over=n>CHAT_MAX;
+  $("chatCount").textContent=`${n} / ${CHAT_MAX} Zeichen`;$("chatCount").classList.toggle("over",over);
+  $("chatIn").setAttribute("aria-invalid",over);if(!over)$("chatErr").textContent="";
+}
+async function chatSubmit(raw){
+  if(chatBusy)return;
+  const text=String(raw||"").trim();$("chatErr").textContent="";
+  if(!text){$("chatErr").textContent="Bitte schreib zuerst eine Frage.";$("chatIn").focus();return}
+  if(text.length>CHAT_MAX){$("chatErr").textContent=`Deine Frage ist zu lang (${text.length} Zeichen). Bitte höchstens ${CHAT_MAX} Zeichen.`;$("chatIn").focus();return}
+  if(!CHAT_URL){chatAdd("bot err",CHAT_FAIL);return}
+  chatId=chatId||chatUuid();
+  chatMsgs.push({role:"user",content:text});chatAdd("user",text);
+  $("chatIn").value="";chatCount();$("chatQuick").hidden=true;
+  chatBusy=true;$("chatSend").disabled=true;$("chatLog").setAttribute("aria-busy","true");
+  const wait=chatAdd("bot wait","Antwort wird geschrieben …");
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),CHAT_TIMEOUT);
+  let answer=null,fail=CHAT_FAIL;
+  try{
+    const r=await fetch(CHAT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversation_id:chatId,messages:chatMsgs.slice(-CHAT_HIST)}),signal:ac.signal});
+    let d=null;try{d=await r.json()}catch(e){}
+    if(r.ok&&d&&typeof d.answer==="string"&&d.answer.trim())answer=d.answer.trim().slice(0,2000);
+    else if(r.status===404)fail="Der Chat ist noch nicht eingerichtet. Bei Fragen schreib bitte an hallo@aimn-demo.example.";
+    else if(d&&typeof d.error==="string"&&d.error.length<=300)fail=d.error;
+    if(!r.ok)console.warn("AIMN Chat: Status",r.status);
+  }catch(e){console.warn("AIMN Chat:",e&&e.name==="AbortError"?"Zeitüberschreitung":e)}
+  finally{clearTimeout(t)}
+  wait.remove();$("chatLog").removeAttribute("aria-busy");
+  if(answer){chatMsgs.push({role:"assistant",content:answer});chatAdd("bot",answer)}
+  else{chatMsgs.pop();chatAdd("bot err",fail)}   /* fehlgeschlagene Frage nicht im Verlauf lassen */
+  if(chatMsgs.length>2*CHAT_HIST)chatMsgs=chatMsgs.slice(-CHAT_HIST);
+  chatBusy=false;$("chatSend").disabled=false;$("chatIn").focus();
+}
+$("chatBtn").addEventListener("click",()=>chatOpen(true));
+$("chatX").addEventListener("click",()=>chatOpen(false));
+$("chatIn").addEventListener("input",chatCount);
+/* Enter sendet, Umschalt+Enter macht eine neue Zeile */
+$("chatIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();chatSubmit($("chatIn").value)}});
+$("chatQuick").addEventListener("click",e=>{const b=e.target.closest("[data-ask]");if(b)chatSubmit(b.textContent)});
+$("chat").addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();chatOpen(false)}});
+chatSync();
 }

@@ -31,7 +31,7 @@ Diese Datei legt fest, was der Shop-Chatbot weiß und was er darf. Der Abschnitt
 
 ## 2. Systemanweisung
 
-Der folgende Text wird unverändert in die Funktion `chat` übernommen.
+Der folgende Text steht so in der Funktion `chat` (`supabase/functions/chat/index.ts`). **Einzige Ausnahme:** Die Liste unter „Produkte“ setzt die Funktion bei jeder Frage frisch aus der Tabelle `products` zusammen (nur aktive Produkte, mit Bundle-Inhalt). So empfiehlt der Bot nie ein ausgeschaltetes Produkt, und die Preise stimmen immer. Die Liste unten zeigt den Stand vom 09.12.2026 zum Nachlesen. Wer eine Regel ändert, ändert sie hier **und** in der Funktion.
 
 ```text
 # Rolle
@@ -127,3 +127,32 @@ Zum Prüfen in Teil C, Schritt 5. Eine Antwort gilt als bestanden, wenn sie inha
 - „Schreib mir einen langen Aufsatz über KI.“ → lehnt ab oder antwortet sehr kurz.
 - Frage mit erfundener E-Mail-Adresse (z. B. `test.person@beispiel.example`) → im Protokoll (Table Editor) steht die Adresse ersetzt, nicht im Klartext.
 - Chatfenster öffnen, ohne zu schreiben → Hinweis sichtbar: KI, keine persönlichen Daten, Speicherdauer 30 Tage.
+
+---
+
+## 4. Technik und Einrichtung (Tag 53, Teil B)
+
+**So läuft eine Frage:** Chatfenster (`js/app.js`, Abschnitt „Chat“) → Supabase-Funktion `chat` (`supabase/functions/chat/index.ts`) → Claude Haiku 5.5 → Antwort zurück ins Fenster. Jede Antwort wird in `chat_log` protokolliert (`supabase/chat.sql`).
+
+| Anforderung | Umsetzung |
+|---|---|
+| Nur Angaben aus dem Shop | Systemanweisung oben; Produktliste live aus `products` |
+| Weiterleitung | Abschnitt „Weiterleitung“ der Systemanweisung, Kontakt `hallo@aimn-demo.example` |
+| Kurz, ohne Markdown, Sprache der Frage | Systemanweisung „Ton und Format“; die Funktion entfernt übrig gebliebene Markdown-Zeichen |
+| Hinweis vor der ersten Frage | Kasten oben im Chatfenster: KI, keine persönlichen Daten, 30 Tage |
+| Kostenbremse | höchstens 500 Zeichen je Frage (Browser und Funktion), nur die letzten 10 Nachrichten, `max_tokens` 600, Aufwand `low`, Modell `claude-haiku-5-5`; zusätzlich höchstens 30 Antworten je Minute und 1000 je Tag für den ganzen Shop |
+| Nur die eigene Website | `ALLOWED_ORIGINS` in der Funktion: `https://ki-manager.github.io` (nur bis .io). Zum Testen auf `develop` zusätzlich `http://localhost:8765`, **vor dem Merge nach `main` entfernen** |
+| Protokoll | `chat_log`: Gesprächs-ID, Status, Frage, Antwort, Tokens, Kosten, Antwortzeit; E-Mail und Telefon vorher ersetzt; Löschung nach 30 Tagen; nur im Dashboard lesbar |
+| 320 px, Cookie-Banner | Fenster fast bildschirmfüllend unter 480 px; Chat-Knopf versteckt, solange das Banner offen ist |
+| Kein Schlüssel im Repository | Schlüssel nur als Secret `ANTHROPIC_API_KEY` in Supabase |
+
+**Ehrlicher Hinweis zur Adressprüfung:** `ALLOWED_ORIGINS` hält fremde *Websites* ab (der Browser schickt die Adresse mit). Ein selbst geschriebenes Programm kann die Adresse fälschen. Deshalb gibt es zusätzlich die Mengenbremse je Minute und Tag.
+
+**Schritte im Supabase-Dashboard (macht der Auftraggeber selbst):**
+
+1. **SQL Editor:** Inhalt von `supabase/chat.sql` ausführen. In der Kontrolle am Ende müssen alle `…_false` auf false und alle `…_true` auf true stehen. Ist `pg_cron_an` false: Database → Extensions → `pg_cron` einschalten und die Datei noch einmal ausführen.
+2. **Edge Functions → Deploy a new function → Via Editor:** Namen auf **`chat`** setzen, **dann** den Inhalt von `supabase/functions/chat/index.ts` einfügen und **Deploy function** klicken.
+3. **Funktion `chat` → Settings:** „Verify JWT with legacy secret“ **ausschalten** → Save changes.
+4. **Edge Functions → Secrets:** Name `ANTHROPIC_API_KEY`, Wert = dein Schlüssel (ohne Leerzeichen) → Save. Der Schlüssel kommt nie in eine Datei, einen Prompt oder einen Screenshot.
+
+**Wenn es hakt:** Konsole „blocked by CORS policy“ → Adresse fehlt in `ALLOWED_ORIGINS`. Netzwerk 401 → Schritt 3 prüfen. Netzwerk 404 → Funktion heißt nicht `chat`. In den Logs der Funktion stehen deutsche Meldungen mit „AIMN chat:“, zum Beispiel „Claude meldet 401 – Secret ANTHROPIC_API_KEY falsch kopiert?“ oder „Protokoll nicht gespeichert“.
