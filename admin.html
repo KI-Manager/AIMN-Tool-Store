@@ -37,6 +37,7 @@
     <div class="atabs" id="adTabs" role="tablist" aria-label="Bereiche der Verwaltung">
       <button type="button" role="tab" id="tabAdm" aria-controls="panAdm" aria-selected="true">Verwaltung</button>
       <button type="button" role="tab" id="tabStat" aria-controls="panStat" aria-selected="false" tabindex="-1">Statistik</button>
+      <button type="button" role="tab" id="tabBot" aria-controls="panBot" aria-selected="false" tabindex="-1">Chatbot</button>
     </div>
     <div id="panAdm" role="tabpanel" aria-labelledby="tabAdm">
     <div class="acard">
@@ -117,7 +118,7 @@
       </div></details>
       <p class="note">Die neuesten 100 Anfragen. Nur der Status ist änderbar. Erledigte Anfragen werden 90 Tage nach Erledigung gelöscht.</p>
       <p class="amsg" id="adAnfMsg" role="status" aria-live="polite"></p>
-      <div class="atable"><table aria-labelledby="adAnfH">
+      <div class="atable"><table class="anftable" aria-labelledby="adAnfH">
         <thead><tr><th scope="col">Eingang</th><th scope="col">Name</th><th scope="col">E-Mail</th><th scope="col">Anliegen</th><th scope="col">Status</th><th scope="col"><span class="sr">Löschen</span></th></tr></thead>
         <tbody id="adAnf"></tbody>
       </table></div>
@@ -213,6 +214,52 @@
       <p class="note">Ereignisse werden nach 30 Tagen automatisch gelöscht (täglicher Auftrag in der Datenbank). Vor dem Livegang alle Testdaten löschen.</p>
       <div class="stdel"><button class="btn" id="stPurge" type="button">Älter als 30 Tage löschen</button><button class="btn" id="stClear" type="button">Alle Ereignisse löschen (Testdaten)</button></div>
       <p class="amsg" id="stDelMsg" role="status" aria-live="polite"></p>
+    </div>
+    </div>
+
+    <!-- Chatbot (Tag 53, Teil C): Kosten, Tokens und Fehler aus chat_log, gerechnet in der Datenbank (chat_kosten), nur für den Admin -->
+    <div id="panBot" role="tabpanel" aria-labelledby="tabBot" hidden>
+    <div class="acard">
+      <div class="sthead"><h2 id="botH">Chatbot</h2>
+        <button class="btn" id="botReload" type="button">Aktualisieren</button></div>
+      <details class="ahelp"><summary>Hilfe<span class="sr"> zum Chatbot</span></summary><div>
+        <ul>
+          <li><b>Kosten:</b> was Anthropic für die Antworten berechnet, in US-Dollar. „Heute“ und „Monat“ beginnen um Mitternacht deutscher Zeit.</li>
+          <li><b>Antworten und Gespräche:</b> Eine Antwort ist eine Frage mit Antwort. Ein Gespräch sind alle Fragen in einem offenen Chatfenster.</li>
+          <li><b>Kosten je Gespräch:</b> Kosten geteilt durch die Zahl der Gespräche.</li>
+          <li><b>Tokens:</b> Textstücke, nach denen Anthropic abrechnet. Eingabe ist, was an die KI geht (Regeln, Produktliste, Verlauf, Frage), Ausgabe ist die Antwort. Die Eingabe ist meist viel größer.</li>
+          <li><b>Fehler:</b> alle Antworten, die nicht normal ausgefallen sind (Arten siehe unten).</li>
+        </ul>
+        <p>Auch Ihre eigenen Testfragen zählen mit; sie stehen ja auf der Rechnung. Die Texte der Gespräche sehen Sie hier nicht, nur im Supabase-Dashboard.</p>
+      </div></details>
+      <p class="note">Nur Zahlen, keine Gesprächsinhalte. Das Protokoll wird nach 30 Tagen gelöscht; deshalb kann am Monatsende der Monatsanfang fehlen.</p>
+      <p class="amsg" id="botMsg" role="status" aria-live="polite"></p>
+      <h3 id="botHeuteH">Heute</h3>
+      <div class="kpis" id="botHeute" role="group" aria-labelledby="botHeuteH"></div>
+      <h3 id="botMonatH">Laufender Monat</h3>
+      <div class="kpis" id="botMonat" role="group" aria-labelledby="botMonatH"></div>
+    </div>
+    <div class="acard">
+      <h2 id="botErrH">Fehler nach Art</h2>
+      <details class="ahelp"><summary>Hilfe<span class="sr"> zu den Fehlerarten</span></summary><div>
+        <ul>
+          <li><b>Gekürzt:</b> Die Antwort war zu lang und wurde abgeschnitten; der Chat hat das Kontaktformular angeboten.</li>
+          <li><b>Abgelehnt:</b> Die KI hat die Antwort verweigert; der Chat zeigt einen festen Text.</li>
+          <li><b>Frage zu lang:</b> Eine Frage hatte mehr als 500 Zeichen. Das Chatfenster verhindert das; ein solcher Eintrag heißt meist, dass jemand die Funktion direkt aufgerufen hat. Es entstehen keine Kosten.</li>
+          <li><b>Technischer Fehler:</b> Anthropic hat nicht oder nicht im festen Format geantwortet. Bei vielen solchen Fehlern in der Supabase-Funktion <code>chat</code> unter „Logs“ nachsehen.</li>
+        </ul>
+        <p>Greift die Kostenbremse (mehr als 30 Antworten je Minute oder 1000 je Tag), wird nichts protokolliert und nichts berechnet; das erscheint hier nicht.</p>
+      </div></details>
+      <div class="atable"><table aria-labelledby="botErrH">
+        <thead><tr><th scope="col">Art</th><th scope="col" class="num">Heute</th><th scope="col" class="num">Monat</th></tr></thead>
+        <tbody id="botErr"></tbody>
+      </table></div>
+      <h3 id="botLastH">Die letzten 10 Fehler im Monat</h3>
+      <div class="atable"><table aria-labelledby="botLastH">
+        <thead><tr><th scope="col">Zeit</th><th scope="col">Art</th></tr></thead>
+        <tbody id="botLast"></tbody>
+      </table></div>
+      <p class="note" id="botTop"></p>
     </div>
     </div>
   </section>

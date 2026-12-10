@@ -1,6 +1,6 @@
 # Chatbot-Regeln – AIMN Tool Store (Tag 53)
 
-Version 1.2 · Stand 10.12.2026 · Branch `develop` (V1.2: Kontaktformular im Chat über das Feld `aktion`, Tabelle `anfragen`; V1.1: Produktliste mit dem Publishable Key, keine festen Produkte und Preise in der Systemanweisung)
+Version 1.3 · Stand 10.12.2026 · Branch `develop` (V1.3: Reiter „Chatbot“ in der Verwaltung mit Kosten, Tokens und Fehlern, `chatkosten.sql`; V1.2: Kontaktformular im Chat über das Feld `aktion`, Tabelle `anfragen`; V1.1: Produktliste mit dem Publishable Key, keine festen Produkte und Preise in der Systemanweisung)
 
 Diese Datei legt fest, was der Shop-Chatbot weiß und was er darf. Der Abschnitt **Systemanweisung** ist der Text, den die Supabase-Funktion `chat` bei jeder Anfrage an Claude (Haiku 5.5) mitschickt. Er enthält nur öffentliche Angaben aus dem Shop und nichts Geheimes: keinen Schlüssel, keine Kundendaten, keine internen Adressen.
 
@@ -145,7 +145,7 @@ Formular selbst prüfen: leere Felder, falsche E-Mail und fehlendes Häkchen geb
 | Hinweis vor der ersten Frage | Kasten oben im Chatfenster: KI, keine persönlichen Daten, 30 Tage |
 | Kostenbremse | höchstens 500 Zeichen je Frage (Browser und Funktion), nur die letzten 10 Nachrichten, `max_tokens` 800 (V1.2, wegen des JSON-Rahmens), Aufwand `low`, Modell `claude-haiku-5-5`; zusätzlich höchstens 30 Antworten je Minute und 1000 je Tag für den ganzen Shop |
 | Nur die eigene Website | `ALLOWED_ORIGINS` in der Funktion: `https://ki-manager.github.io` (nur bis .io). Seit 09.12.2026 nur noch diese Adresse; die lokale Testadresse `http://localhost:8765` ist entfernt. Für einen neuen lokalen Test vorübergehend ergänzen, Deploy updates, vor dem Merge nach `main` wieder entfernen |
-| Protokoll | `chat_log`: Gesprächs-ID, Status, Frage, Antwort, `aktion` (V1.2), Tokens, Kosten, Antwortzeit; E-Mail und Telefon vorher ersetzt; Löschung nach 30 Tagen; nur im Dashboard lesbar |
+| Protokoll | `chat_log`: Gesprächs-ID, Status, Frage, Antwort, `aktion` (V1.2), Tokens, Kosten, Antwortzeit; E-Mail und Telefon vorher ersetzt; Löschung nach 30 Tagen; Fragen und Antworten nur im Dashboard lesbar, Zahlen auch in der Verwaltung (Abschnitt 6) |
 | 320 px, Cookie-Banner | Fenster fast bildschirmfüllend unter 480 px; Chat-Knopf versteckt, solange das Banner offen ist |
 | Kein Schlüssel im Repository | Schlüssel nur als Secret `ANTHROPIC_API_KEY` in Supabase |
 
@@ -153,7 +153,7 @@ Formular selbst prüfen: leere Felder, falsche E-Mail und fehlendes Häkchen geb
 
 **Schritte im Supabase-Dashboard (macht der Auftraggeber selbst):**
 
-1. **SQL Editor:** Inhalt von `supabase/chat.sql` ausführen, danach `supabase/anfragen.sql` (V1.2; eigene Kontrolle am Ende, `policies_3` muss 3 sein). In der Kontrolle am Ende müssen alle `…_false` auf false und alle `…_true` auf true stehen; die beiden Spalten `…_nach_2b_false` erst, nachdem Abschnitt 2b (Rücknahme des alten Leserechts) ausgeführt ist. Ist `pg_cron_an` false: Database → Extensions → `pg_cron` einschalten und die Datei noch einmal ausführen.
+1. **SQL Editor:** Inhalt von `supabase/chat.sql` ausführen, danach `supabase/anfragen.sql` (V1.2; eigene Kontrolle am Ende, `policies_3` muss 3 sein) und `supabase/chatkosten.sql` (V1.3; `policies_1` muss 1 sein). In der Kontrolle am Ende müssen alle `…_false` auf false und alle `…_true` auf true stehen; die beiden Spalten `…_nach_2b_false` erst, nachdem Abschnitt 2b (Rücknahme des alten Leserechts) ausgeführt ist. Ist `pg_cron_an` false: Database → Extensions → `pg_cron` einschalten und die Datei noch einmal ausführen.
 2. **Edge Functions → Deploy a new function → Via Editor:** Namen auf **`chat`** setzen, **dann** den Inhalt von `supabase/functions/chat/index.ts` einfügen und **Deploy function** klicken.
 3. **Funktion `chat` → Settings:** „Verify JWT with legacy secret“ **ausschalten** → Save changes.
 4. **Edge Functions → Secrets:** Name `ANTHROPIC_API_KEY`, Wert = dein Schlüssel (ohne Leerzeichen) → Save. Der Schlüssel kommt nie in eine Datei, einen Prompt oder einen Screenshot.
@@ -185,3 +185,29 @@ Formular selbst prüfen: leere Felder, falsche E-Mail und fehlendes Häkchen geb
 **Verwaltung:** `admin.html`, Reiter „Verwaltung“, Abschnitt „Anfragen aus dem Chat“: Eingang, Name, E-Mail (Mail-Link), Anliegen, Status (Offen, In Bearbeitung, Erledigt) mit Löschdatum, Löschen mit zwei Klicks.
 
 **Löschfrist:** Erledigte Anfragen löscht der Auftrag `aimn-anfragen-90-tage` (täglich 03:37 UTC, Funktion `purge_erledigte_anfragen()`) **90 Tage nach Erledigung**. `erledigt_at` setzt die Datenbank selbst; wird eine Anfrage wieder geöffnet, entfällt das Datum. Offene Anfragen bleiben, bis sie erledigt sind.
+
+---
+
+## 6. Chatbot-Kosten in der Verwaltung (V1.3, Tag 53, Teil C)
+
+**Wo:** `admin.html`, Reiter **„Chatbot“** (nur für die Rolle `admin`). „Aktualisieren“ holt den neuesten Stand.
+
+**Was zu sehen ist, je für „Heute“ und „Laufender Monat“** (Beginn um Mitternacht deutscher Zeit):
+
+| Kennzahl | Bedeutung |
+|---|---|
+| Kosten | Summe von `cost_usd` in US-Dollar, so wie Anthropic abrechnet; mit Zahl der Antworten und Gespräche |
+| Kosten je Gespräch | Kosten geteilt durch die Zahl verschiedener Gesprächs-IDs |
+| Tokens Eingabe / Ausgabe | Summen von `input_tokens` und `output_tokens`, dazu der Durchschnitt je Antwort |
+| Fehler | alle Antworten mit Status ungleich `ok`, mit Anteil an allen Antworten |
+
+Darunter: Fehler nach Art (`gekuerzt`, `abgelehnt`, `zu_lang`, `fehler`), die letzten 10 Fehler im Monat (nur Zeit und Art) und das teuerste Gespräch im Monat (Kosten, Antworten, Beginn).
+
+**Gerechnet in der Datenbank:** Funktion `chat_kosten()` in `supabase/chatkosten.sql` (`security invoker`, RLS gilt; Nicht-Admins bekommen den Fehler `AIMN_NOT_ADMIN`). Der Browser bekommt nur fertige Zahlen und zeigt sie per `textContent`.
+
+**Rechte (`chatkosten.sql`):**
+- Angemeldete bekommen ein Leserecht **nur auf die Zahlenspalten** von `chat_log` (alle außer `question` und `answer`). Fragen und Antworten bleiben nur im Supabase-Dashboard lesbar.
+- RLS-Policy `chat_log_select_admin`: Zeilen sieht nur, wer `is_admin()` ist. Kunden sehen keine Zeile, Besucher haben gar kein Recht.
+- Eintragen weiterhin nur die Funktion `chat` (`service_role`). Die Funktion muss für Teil C nicht neu deployed werden.
+
+**Grenzen:** `chat_log` wird nach 30 Tagen gelöscht; am 31. fehlt der Monatsanfang (die Verwaltung zeigt „Daten ab …“). Die Kostenbremse (30 je Minute, 1000 je Tag) protokolliert nichts und kostet nichts, erscheint also nicht. Eigene Testfragen zählen mit.

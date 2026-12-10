@@ -1,6 +1,6 @@
 # Datenmodell AIMN Tool Store
 
-Version V4.1 · Stand: 10.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus), `supabase/statistik.sql` (V3.6, Tag 49) , `supabase/abtest.sql` (V3.10, Tag 51) , `supabase/chat.sql` (V4.0, Tag 53) und `supabase/anfragen.sql` (V4.1, Tag 53 Teil B)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
+Version V4.2 · Stand: 10.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus), `supabase/statistik.sql` (V3.6, Tag 49) , `supabase/abtest.sql` (V3.10, Tag 51) , `supabase/chat.sql` (V4.0, Tag 53) , `supabase/anfragen.sql` (V4.1, Tag 53 Teil B) und `supabase/chatkosten.sql` (V4.2, Tag 53 Teil C)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
 
 > **Regel:** Änderungen am Datenmodell kommen **zuerst in diese Datei**, danach erst in die Datenbank und in den Code (siehe `CLAUDE.md`).
 
@@ -395,7 +395,7 @@ Grundlage: `chatbotregeln.md`, umgesetzt in `supabase/chat.sql`. Ein Eintrag je 
 | duration_ms | integer | Antwortzeit der Funktion in Millisekunden | `1430` |
 | aktion | text | Pflicht (V4.1, `anfragen.sql`); nur `keine` oder `kontaktformular`; Standard `keine`. Daran prüft die Funktion, ob das Kontaktformular angeboten wurde | `kontaktformular` |
 
-**Nie gespeichert:** Name, Konto-ID, IP-Adresse, Gerätemerkmale. **Speicherdauer:** 30 Tage (täglicher `pg_cron`-Auftrag `aimn-chat-30-tage`, Funktion `purge_old_chat_log()`). **Lesen:** nur im Supabase-Dashboard (Rolle `postgres`), nicht auf der Website, auch nicht in der Verwaltung. **Schutz:** höchstens 30 Antworten je Minute und 1000 je Tag für den ganzen Shop.
+**Nie gespeichert:** Name, Konto-ID, IP-Adresse, Gerätemerkmale. **Speicherdauer:** 30 Tage (täglicher `pg_cron`-Auftrag `aimn-chat-30-tage`, Funktion `purge_old_chat_log()`). **Lesen:** Fragen und Antworten nur im Supabase-Dashboard (Rolle `postgres`). Seit V4.2 (`chatkosten.sql`) liest der Admin in der Verwaltung (Reiter „Chatbot“) **nur die Zahlenspalten** (alle außer `question` und `answer`, Spaltenrecht plus RLS mit `is_admin()`), ausgewertet von `chat_kosten()`: Kosten, Kosten je Gespräch, Tokens und Fehler für heute und den laufenden Monat (deutsche Zeit). **Schutz:** höchstens 30 Antworten je Minute und 1000 je Tag für den ganzen Shop.
 
 ### 3.13 `anfragen` (Kontaktanfragen aus dem Chat, V4.1, Tag 53 Teil B)
 
@@ -464,7 +464,7 @@ Rollen bei Supabase: `anon` = Besucher ohne Login, `authenticated` = angemeldet 
 | orders | **nur über `place_order()`** anlegen (Gast), nicht lesen | eigene lesen; anlegen nur über `place_order()` | alle lesen inkl. Positionen und Rechnungsdaten („Details“), **nur Status** ändern; **bestellt nicht selbst** (V3.8) |
 | order_items | – (entstehen nur in `place_order()`) | Positionen eigener Bestellungen lesen | alle lesen |
 | events (V3.6) | nur **eintragen** (erlaubte Spalten), nicht lesen | nur **eintragen**, nicht lesen | lesen, löschen; **wird selbst nicht gezählt** (Eintragen abgelehnt) |
-| chat_log (V4.0) | – (schreibt nur die Funktion `chat` als `service_role`) | – | – über die Website; lesen nur im Supabase-Dashboard |
+| chat_log (V4.0, V4.2) | – (schreibt nur die Funktion `chat` als `service_role`) | – (RLS: keine Zeile) | nur die **Zahlenspalten** lesen, ohne Fragen und Antworten (Reiter „Chatbot“, `chat_kosten()`); Texte nur im Supabase-Dashboard |
 | anfragen (V4.1) | – (Kontaktformular geht an die Funktion `chat`, die als `service_role` einträgt) | – (RLS: keine Zeile) | lesen, **nur Status** ändern, löschen (Verwaltung, Abschnitt „Anfragen aus dem Chat“) |
 
 - **Rolle vergeben:** nur im Supabase SQL Editor, z. B. `update public.profiles set role = 'admin' where id = '<uuid>';` Über die Website ist das unmöglich, weil Angemeldete kein Änderungsrecht auf die Spalte `role` haben.

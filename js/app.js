@@ -1060,7 +1060,7 @@ const ADMIN=!!document.getElementById("adminPage");   /* true nur auf admin.html
 const ROLE={kunde:"Kunde",admin:"Admin"};
 let adRun=0;
 function adView(v){["adLoad","adDeny","adMain"].forEach(id=>{$(id).hidden=id!==v})}
-function adClear(){$("adProd").replaceChildren();$("adCust").replaceChildren();$("adOrd").replaceChildren();$("adAnf").replaceChildren();amsg("adProdMsg","");amsg("adCustMsg","");amsg("adOrdMsg","");amsg("adAnfMsg","");stClear()}
+function adClear(){$("adProd").replaceChildren();$("adCust").replaceChildren();$("adOrd").replaceChildren();$("adAnf").replaceChildren();amsg("adProdMsg","");amsg("adCustMsg","");amsg("adOrdMsg","");amsg("adAnfMsg","");stClear();botClear()}
 /* "Kein Zugriff": Admin-Daten sofort von der Seite entfernen, laufende Anfragen verwerfen */
 function adDeny(m){adRun++;adClear();adView("adDeny");amsg("adDenyMsg",m||"",m?"err":"")}
 const cell=(tr,text,cls,tag)=>{const d=document.createElement(tag||"td");d.textContent=text;if(cls)d.className=cls;if(tag==="th")d.scope="row";tr.append(d);return d};
@@ -1223,18 +1223,25 @@ async function adOrdStatus(sel){
   finally{if(run===adRun)sel.disabled=false}
 }
 
-/* Reiter "Verwaltung" und "Statistik" (Tastatur: Pfeil links/rechts) */
+/* Reiter "Verwaltung", "Statistik" und "Chatbot" (Tastatur: Pfeil links/rechts, Pos1, Ende) */
+const AD_TABS=["tabAdm","tabStat","tabBot"];
 function adTab(id,focus){
-  ["tabAdm","tabStat"].forEach(t=>{const on=t===id,b=$(t);b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;$(b.getAttribute("aria-controls")).hidden=!on});
+  AD_TABS.forEach(t=>{const on=t===id,b=$(t);b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;$(b.getAttribute("aria-controls")).hidden=!on});
   if(focus)$(id).focus();
   if(id==="tabStat"&&!stLoaded)stLoad();
+  if(id==="tabBot"&&!botLoaded)botLoad();
+}
+function adTabKey(e){
+  const k=e.key;if(k!=="ArrowRight"&&k!=="ArrowLeft"&&k!=="Home"&&k!=="End")return;e.preventDefault();
+  const i=Math.max(0,AD_TABS.indexOf(document.activeElement&&document.activeElement.id)),n=AD_TABS.length;
+  adTab(AD_TABS[k==="Home"?0:k==="End"?n-1:k==="ArrowRight"?(i+1)%n:(i+n-1)%n],true);
 }
 /* Statistik: Kennzahlen kommen fertig gerechnet aus der Datenbank (analytics_summary), nur für den Admin */
 let stLoaded=false,stRun=0,clearArm=null;
 const num=v=>Number.isInteger(v)&&v>=0?v:0;
 const pct=(a,b)=>b?(Math.round(a/b*1000)/10).toLocaleString("de-DE",{minimumFractionDigits:1})+" %":"–";
 function stClear(){stLoaded=false;stRun++;abRun++;["abTab","abCheck"].forEach(id=>$(id)&&$(id).replaceChildren());if($("abRes"))$("abRes").textContent="";["stKpi","stFun","stTopV","stTopA","stDay"].forEach(id=>$(id).replaceChildren());amsg("stMsg","");amsg("stDelMsg","")}
-function kpi(label,value,basis){const d=document.createElement("div"),l=document.createElement("span"),b=document.createElement("b"),s=document.createElement("small");d.className="kpi";l.className="note";l.textContent=label;b.textContent=value;s.textContent=basis||"";d.append(l,b,s);$("stKpi").append(d)}
+function kpi(label,value,basis,target){const d=document.createElement("div"),l=document.createElement("span"),b=document.createElement("b"),s=document.createElement("small");d.className="kpi";l.className="note";l.textContent=label;b.textContent=value;s.textContent=basis||"";d.append(l,b,s);$(target||"stKpi").append(d)}
 function topList(id,list,unit){
   const ol=$(id);ol.replaceChildren();
   (Array.isArray(list)?list:[]).forEach(x=>{if(!x||typeof x.id!=="string")return;const li=document.createElement("li"),n=document.createElement("b");li.textContent=(byId[x.id]?byId[x.id].name:x.id)+" ";n.textContent=`${num(x.n)} ${x.n===1?unit[0]:unit[1]}`;li.append(n);ol.append(li)});
@@ -1270,6 +1277,46 @@ async function stLoad(){
     stLoaded=true;
     amsg("stMsg",ses?`Zeitraum: letzte ${days} Tage. Stand: ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr.`:`Noch keine Ereignisse in den letzten ${days} Tagen. Gezählt wird erst nach Einwilligung im Banner.`);
   }catch(e){if(run!==stRun)return;console.warn("AIMN: Statistik nicht geladen:",e&&e.message||e);amsg("stMsg",dbMsg(e)+" (Statistik konnte nicht geladen werden.)","err")}
+}
+/* Chatbot (Tag 53, Teil C): Kosten, Tokens und Fehler aus chat_log, fertig gerechnet von chat_kosten() in der
+   Datenbank. Lesen darf nur der Admin (Spaltenrecht ohne Fragen und Antworten, RLS mit is_admin()).
+   Kosten in US-Dollar, wie Anthropic abrechnet; nur zur Anzeige, hier wird nicht weitergerechnet. */
+let botLoaded=false,botRun=0;
+const BOT_ERR={gekuerzt:"Gekürzt",abgelehnt:"Abgelehnt",zu_lang:"Frage zu lang",fehler:"Technischer Fehler"};
+const usd=v=>{const n=Number(v);return Number.isFinite(n)&&n>=0?n.toLocaleString("de-DE",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:5}):"–"};
+const de0=v=>num(v).toLocaleString("de-DE");
+function botClear(){botLoaded=false;botRun++;["botHeute","botMonat","botErr","botLast"].forEach(id=>$(id)&&$(id).replaceChildren());if($("botTop"))$("botTop").textContent="";amsg("botMsg","")}
+function botKpis(target,z){
+  const t=$(target);t.replaceChildren();const a=num(z.antworten),g=num(z.gespraeche),f=num(z.fehler);
+  kpi("Kosten",usd(z.kosten),`${de0(a)} ${a===1?"Antwort":"Antworten"} in ${de0(g)} ${g===1?"Gespräch":"Gesprächen"}`,target);
+  kpi("Kosten je Gespräch",g?usd(z.kosten_je_gespraech):"–","Durchschnitt",target);
+  kpi("Tokens Eingabe",de0(z.eingabe),a?`Ø ${de0(Math.round(num(z.eingabe)/a))} je Antwort`:"",target);
+  kpi("Tokens Ausgabe",de0(z.ausgabe),a?`Ø ${de0(Math.round(num(z.ausgabe)/a))} je Antwort`:"",target);
+  kpi("Fehler",de0(f),a?`${pct(f,a)} der Antworten`:"",target);
+}
+async function botLoad(){
+  const run=++botRun;
+  amsg("botMsg","Chatbot-Zahlen werden geladen …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().rpc("chat_kosten"));
+    if(run!==botRun)return;
+    if(status===401){await dropSession();return}
+    if(error){if(error.code==="PGRST202"){amsg("botMsg","Die Datenbank kennt die Auswertung noch nicht: bitte supabase/chatkosten.sql im Supabase SQL Editor ausführen.","err");return}throw error}
+    if(!data||typeof data!=="object"||!data.heute||!data.monat)throw new Error("Unerwartete Antwort");
+    const h=data.heute,m=data.monat;
+    botKpis("botHeute",h);botKpis("botMonat",m);
+    const tb=$("botErr");tb.replaceChildren();
+    [["gekuerzt","gekuerzt"],["abgelehnt","abgelehnt"],["zu_lang","zu_lang"],["fehler","technisch"]].forEach(([s,k])=>{const tr=document.createElement("tr");cell(tr,BOT_ERR[s],"","th");cell(tr,de0(h[k]),"num");cell(tr,de0(m[k]),"num");tb.append(tr)});
+    const lb=$("botLast");lb.replaceChildren();
+    (Array.isArray(data.letzte_fehler)?data.letzte_fehler:[]).forEach(x=>{if(!x||!BOT_ERR[x.status])return;const tr=document.createElement("tr");cell(tr,fmtDate(x.zeit),"","th");cell(tr,BOT_ERR[x.status]);lb.append(tr)});
+    if(!lb.children.length){const tr=document.createElement("tr"),td=cell(tr,"Keine Fehler in diesem Monat.","note");td.colSpan=2;lb.append(tr)}
+    const top=data.teuerstes_gespraech;
+    $("botTop").textContent=top&&typeof top==="object"?`Teuerstes Gespräch im Monat: ${usd(top.kosten)} für ${de0(top.antworten)} ${num(top.antworten)===1?"Antwort":"Antworten"}, begonnen ${fmtDate(top.beginn)}.`:"";
+    /* Das Protokoll wird nach 30 Tagen gelöscht: Hinweis nur, wenn der Monatsanfang älter ist (am 31.) */
+    const start=new Date(data.monat_ab),cut=!isNaN(start)&&Date.now()-start>30*864e5;
+    botLoaded=true;
+    amsg("botMsg",num(m.antworten)?`Stand: ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr. Erste Antwort im Monat: ${fmtDate(data.daten_ab)}${cut?" (Einträge älter als 30 Tage sind schon gelöscht und fehlen in der Monatssumme)":""}.`:"In diesem Monat hat der Chatbot noch nicht geantwortet.");
+  }catch(e){if(run!==botRun)return;console.warn("AIMN: Chatbot-Zahlen nicht geladen:",e&&e.message||e);amsg("botMsg",dbMsg(e)+" (Chatbot-Zahlen konnten nicht geladen werden.)","err")}
 }
 /* A/B-Test (Tag 51): Zahlen je Variante aus ab_test_summary(), gerechnet in der Datenbank.
    Täglich sichtbar: Aufteilung, Datenqualität und Leitplanke (Bestellquote). Die Hauptkennzahl und das Ergebnis
@@ -1360,19 +1407,20 @@ async function adLoadAnfragen(run){
       if(!r||!Number.isInteger(r.id)||!ANF_STATUS[r.status])return;
       if(r.status!=="erledigt")open++;
       const tr=document.createElement("tr");
-      cell(tr,fmtDate(r.created_at),"","th");
-      cell(tr,str(r.name,100)||"–");
-      const tm=document.createElement("td"),mail=str(r.email,254);
+      /* data-label: Beschriftung, wenn die Zeile auf dem Smartphone als Karte erscheint (CSS .anftable) */
+      cell(tr,fmtDate(r.created_at),"","th").dataset.label="Eingang";
+      cell(tr,str(r.name,100)||"–").dataset.label="Name";
+      const tm=document.createElement("td"),mail=str(r.email,254);tm.dataset.label="E-Mail";
       if(mail&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){const a=document.createElement("a");a.href="mailto:"+encodeURIComponent(mail).replace("%40","@");a.textContent=mail;tm.append(a)}else tm.textContent="–";
       tr.append(tm);
-      const ta=document.createElement("td"),text=str(r.anliegen,1000)||"–";ta.className="anftext";
+      const ta=document.createElement("td"),text=str(r.anliegen,1000)||"–";ta.className="anftext";ta.dataset.label="Anliegen";
       if(text.length>120){const d=document.createElement("details"),s=document.createElement("summary"),p=document.createElement("p");s.textContent=text.slice(0,100).trimEnd()+" …";p.textContent=text;d.append(s,p);ta.append(d)}else ta.textContent=text;
       tr.append(ta);
-      const ts=document.createElement("td"),sel=document.createElement("select"),gone=document.createElement("span");
+      const ts=document.createElement("td"),sel=document.createElement("select"),gone=document.createElement("span");ts.dataset.label="Status";
       sel.dataset.aid=r.id;sel.dataset.old=r.status;sel.setAttribute("aria-label",`Status der Anfrage von ${str(r.name,100)||"unbekannt"} vom ${fmtDate(r.created_at)}`);
       Object.entries(ANF_STATUS).forEach(([k,l])=>{const o=document.createElement("option");o.value=k;o.textContent=l;o.selected=k===r.status;sel.append(o)});
       gone.className="note anfgone";gone.textContent=anfGone(r);ts.append(sel,gone);tr.append(ts);
-      const td=document.createElement("td"),b=document.createElement("button");
+      const td=document.createElement("td"),b=document.createElement("button");td.className="anfdel";
       b.type="button";b.className="btn linkbtn";b.textContent="Löschen";b.setAttribute("aria-label",`Anfrage von ${str(r.name,100)||"unbekannt"} löschen`);
       b.addEventListener("click",()=>adAnfDelete(b,r));td.append(b);tr.append(td);tb.append(tr);
     });
@@ -1441,8 +1489,9 @@ async function stDelete(kind){
 if(ADMIN){
   $("adOrd").addEventListener("change",e=>{const t=e.target;if(t instanceof HTMLSelectElement&&t.dataset.oid)adOrdStatus(t)});
   $("adAnf").addEventListener("change",e=>{const t=e.target;if(t instanceof HTMLSelectElement&&t.dataset.aid)adAnfStatus(t)});
-  ["tabAdm","tabStat"].forEach(id=>$(id).addEventListener("click",()=>adTab(id)));
-  $("adTabs").addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft"&&e.key!=="Home"&&e.key!=="End")return;e.preventDefault();adTab(document.activeElement&&document.activeElement.id==="tabAdm"?"tabStat":"tabAdm",true)});
+  AD_TABS.forEach(id=>$(id).addEventListener("click",()=>adTab(id)));
+  $("adTabs").addEventListener("keydown",adTabKey);
+  $("botReload").addEventListener("click",botLoad);
   $("stReload").addEventListener("click",stLoad);$("stDays").addEventListener("change",stLoad);
   $("stPurge").addEventListener("click",()=>stDelete("purge"));$("stClear").addEventListener("click",()=>stDelete("clear"));
 }

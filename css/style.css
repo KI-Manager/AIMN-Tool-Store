@@ -485,6 +485,23 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 .atable td.anftext details p{margin:6px 0 0}
 .atable .anfgone{display:block;margin-top:4px;font-size:13px}
 .atable .anfgone:empty{display:none}
+/* Löschen-Knopf: nur an Leerzeichen umbrechen, nie mitten im Wort */
+.atable td.anfdel,.atable td.anfdel .btn{overflow-wrap:normal;word-break:normal}
+.atable td.anfdel .btn{min-height:44px;text-align:left}
+@media(min-width:601px){.atable .anftable tbody th{white-space:nowrap;overflow-wrap:normal}}
+/* Anfragen auf schmalen Bildschirmen: jede Anfrage als Karte, Beschriftung aus data-label */
+@media(max-width:600px){
+  .anftable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .anftable,.anftable tbody,.anftable tr,.anftable th,.anftable td{display:block;width:auto}
+  .anftable tr{border-bottom:1px solid var(--line);padding:10px 0}
+  .atable .anftable th,.atable .anftable td{border:0;padding:3px 0;overflow-wrap:break-word}
+  .atable .anftable td.anftext{min-width:0;max-width:none}
+  .anftable [data-label]::before{content:attr(data-label) ": ";display:block;font-size:13px;font-weight:600;color:var(--mute)}
+  .anftable select{width:100%}
+}
+/* Chatbot-Kennzahlen (Verwaltung, Reiter „Chatbot“) */
+#panBot h3{font-size:16px;margin:18px 0 0}
+#botTop:empty{display:none}
 .aon{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 .aon input{width:22px;height:22px;margin:0;accent-color:var(--tq);cursor:pointer}
 @media(max-width:600px){.atable th,.atable td{padding:8px 4px}.atable .hide-s{display:none}}
