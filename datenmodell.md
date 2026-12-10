@@ -1,6 +1,6 @@
 # Datenmodell AIMN Tool Store
 
-Version V3.10 · Stand: 07.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus), `supabase/statistik.sql` (V3.6, Tag 49) und `supabase/abtest.sql` (V3.10, Tag 51)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
+Version V4.0 · Stand: 09.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus), `supabase/statistik.sql` (V3.6, Tag 49) , `supabase/abtest.sql` (V3.10, Tag 51) und `supabase/chat.sql` (V4.0, Tag 53)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
 
 > **Regel:** Änderungen am Datenmodell kommen **zuerst in diese Datei**, danach erst in die Datenbank und in den Code (siehe `CLAUDE.md`).
 
@@ -15,6 +15,7 @@ Quellen: `js/app.js` (24 Produkte, Filter, Warenkorb, Gutschein `DEMO10`, Bundle
 | Bestellungen mit Positionen, Gutscheinen, Summen, Rechnungsadresse und Zahlungsart (V3.5, auch als Gast) | **Zahlungsdaten**: im Kurs wird nicht bezahlt (Karten-Eingabe ist nur Simulation, Kartendaten werden nie gesendet) |
 | Gutscheine | **Entscheidung zur Statistik** (`aimn-consent`, ohne Kennung) und **Sitzungsnummer** (`aimn-sid`, nur nach Einwilligung, Sitzungsspeicher) und **A/B-Test-Variante** (`aimn-ab`, V3.10, nur nach Einwilligung und nur während des Tests): im Browser |
 | Ereignisse für die Statistik (V3.6, Tabelle `events`, nur nach Einwilligung, ohne Personenbezug, 30 Tage) | |
+| Chat-Protokoll (V4.0, Tabelle `chat_log`, nur über die Funktion `chat`, E-Mail und Telefon ersetzt, 30 Tage) | **Chatverlauf und Gesprächs-ID**: nur im Arbeitsspeicher der offenen Seite, nie im Browser gespeichert |
 | | Hell-/Dunkelmodus, Einwilligung: im Browser |
 | | **Anmeldung (Sitzung)**: im Browser (`localStorage`, Schlüssel `sb-<projekt>-auth-token`, von supabase-js angelegt); entsteht erst beim Anmelden, wird beim Abmelden gelöscht; technisch nötig |
 
@@ -127,6 +128,19 @@ erDiagram
         boolean coupon_used
         text experiment
         text variant
+    }
+    chat_log {
+        bigint id PK
+        timestamptz created_at
+        uuid conversation_id
+        text status
+        text question
+        text answer
+        text model
+        integer input_tokens
+        integer output_tokens
+        numeric cost_usd
+        integer duration_ms
     }
     order_items {
         bigint id PK
@@ -350,6 +364,25 @@ Grundlage: `implementierungsplan.md`. Gespeichert wird **nur nach Einwilligung**
 
 **Nie gespeichert:** Name, E-Mail, Konto-ID, Eingaben, Suchbegriffe, IP-Adresse, Gerätemerkmale. **Speicherdauer:** 30 Tage (täglicher Löschauftrag mit `pg_cron`, zusätzlich Knopf in der Verwaltung). **Schutz:** höchstens 60 Ereignisse je Sitzung und Minute.
 
+### 3.12 `chat_log` (Chat-Protokoll, V4.0, Tag 53)
+
+Grundlage: `chatbotregeln.md`, umgesetzt in `supabase/chat.sql`. Ein Eintrag je Antwort der Supabase-Funktion `chat`. Kein Fremdschlüssel zu Konten oder Bestellungen: Der Chat kennt niemanden.
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| id | bigint | **Primärschlüssel**, fortlaufend | `1` |
+| created_at | timestamptz | setzt der Server | `2026-12-09 14:00+01` |
+| conversation_id | uuid | Pflicht; zufällige Gesprächs-ID, nur im Arbeitsspeicher des Browsers | `9a2f…` |
+| status | text | Pflicht; nur `ok`, `gekuerzt` (Antwort an der Längengrenze), `abgelehnt` (Claude lehnt ab), `zu_lang` (Frage über 500 Zeichen), `fehler` | `ok` |
+| question | text | optional; letzte Frage, höchstens 500 Zeichen, **E-Mail und Telefon ersetzt** (`[E-Mail]`, `[Telefon]`) | `Gibt es Versandkosten?` |
+| answer | text | optional; Antwort, höchstens 2000 Zeichen, E-Mail und Telefon ersetzt | `Nein, die Lieferung ist digital …` |
+| model | text | Modell-ID | `claude-haiku-5-5` |
+| input_tokens, output_tokens | integer | ab 0 | `1850`, `62` |
+| cost_usd | numeric(12,8) | Kosten in US-Dollar (Haiku 5.5: 0,10 $ je 1 Mio. Eingabe-, 0,50 $ je 1 Mio. Ausgabe-Tokens) | `0.00021600` |
+| duration_ms | integer | Antwortzeit der Funktion in Millisekunden | `1430` |
+
+**Nie gespeichert:** Name, Konto-ID, IP-Adresse, Gerätemerkmale. **Speicherdauer:** 30 Tage (täglicher `pg_cron`-Auftrag `aimn-chat-30-tage`, Funktion `purge_old_chat_log()`). **Lesen:** nur im Supabase-Dashboard (Rolle `postgres`), nicht auf der Website, auch nicht in der Verwaltung. **Schutz:** höchstens 30 Antworten je Minute und 1000 je Tag für den ganzen Shop.
+
 ## 4. Schlüssel und Beziehungen auf einen Blick
 
 | Verweisende Tabelle (Fremdschlüssel) | → Tabelle | Art | Beim Löschen des Elternteils |
@@ -399,6 +432,7 @@ Rollen bei Supabase: `anon` = Besucher ohne Login, `authenticated` = angemeldet 
 | orders | **nur über `place_order()`** anlegen (Gast), nicht lesen | eigene lesen; anlegen nur über `place_order()` | alle lesen inkl. Positionen und Rechnungsdaten („Details“), **nur Status** ändern; **bestellt nicht selbst** (V3.8) |
 | order_items | – (entstehen nur in `place_order()`) | Positionen eigener Bestellungen lesen | alle lesen |
 | events (V3.6) | nur **eintragen** (erlaubte Spalten), nicht lesen | nur **eintragen**, nicht lesen | lesen, löschen; **wird selbst nicht gezählt** (Eintragen abgelehnt) |
+| chat_log (V4.0) | – (schreibt nur die Funktion `chat` als `service_role`) | – | – über die Website; lesen nur im Supabase-Dashboard |
 
 - **Rolle vergeben:** nur im Supabase SQL Editor, z. B. `update public.profiles set role = 'admin' where id = '<uuid>';` Über die Website ist das unmöglich, weil Angemeldete kein Änderungsrecht auf die Spalte `role` haben.
 - **Profile anlegen:** nur der Trigger bei der Registrierung, niemand über die Website.
