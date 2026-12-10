@@ -11,7 +11,10 @@
 --      NICHTS: nicht lesen, nicht eintragen. Eintragen darf nur die
 --      Supabase-Funktion "chat" (Rolle service_role). Lesen nur im
 --      Supabase-Dashboard (Table Editor, Rolle postgres).
---      Zusätzlich darf die Funktion die Tabelle products LESEN (Produktliste).
+--      Die Produktliste (products, bundle_items) liest die Funktion seit V1.1
+--      mit dem Publishable Key, also mit denselben Rechten wie die Website
+--      (GRANT für anon und RLS aus schema.sql: nur aktive Produkte).
+--      service_role braucht dafür KEIN Leserecht mehr (siehe 2b).
 --   3. Speicherdauer 30 Tage: täglicher Löschauftrag mit pg_cron um 03:27 UTC,
 --      falls die Erweiterung eingeschaltet ist (wie bei der Statistik).
 --
@@ -67,13 +70,15 @@ alter table public.chat_log enable row level security;
 revoke all on table public.chat_log from public, anon, authenticated;
 grant select, insert, delete on table public.chat_log to service_role;
 
--- Produktliste für die Funktion chat: NUR lesen (Tag 53, Fehler im Test
--- "permission denied for table products"). schema.sql gibt das Leserecht
--- nur anon und authenticated; service_role umgeht zwar RLS, braucht aber
--- trotzdem das Grundrecht auf die Tabelle. Keine Schreibrechte.
-grant select on table public.products to service_role;
--- Optional, damit Bundles "Enthält: …" bekommen (ebenfalls nur lesen):
--- grant select on table public.bundle_items to service_role;
+-- 2b. Altes Leserecht von service_role auf den Katalog zurücknehmen
+--    Bis V1.0 las die Funktion die Produktliste mit dem Secret Key und
+--    bekam dafür "grant select on products (und bundle_items) to service_role".
+--    Seit V1.1 liest sie mit dem Publishable Key (Rolle anon); das alte
+--    Recht wird nicht mehr gebraucht. VORSCHLAG: erst ausführen, wenn die
+--    neue Funktion deployed ist und Testfrage T1 die Bundle-Inhalte nennt.
+--    Dazu die beiden Zeilen ohne "-- " ausführen:
+-- revoke select on table public.products     from service_role;
+-- revoke select on table public.bundle_items from service_role;
 
 
 -- 3. Speicherdauer 30 Tage --------------------------------------------------
@@ -112,7 +117,11 @@ select
   has_table_privilege('anon', 'public.chat_log', 'insert')               as anon_darf_eintragen_false,
   has_table_privilege('authenticated', 'public.chat_log', 'select')      as kunde_darf_lesen_false,
   has_table_privilege('service_role', 'public.chat_log', 'insert')       as funktion_darf_eintragen_true,
-  has_table_privilege('service_role', 'public.products', 'select')       as funktion_liest_produkte_true,
+  has_table_privilege('anon', 'public.products', 'select')               as katalog_lesbar_produkte_true,
+  has_table_privilege('anon', 'public.bundle_items', 'select')           as katalog_lesbar_bundles_true,
+  -- erst nach 2b false; davor true (schadet nicht, wird nur nicht gebraucht)
+  has_table_privilege('service_role', 'public.products', 'select')       as service_role_liest_produkte_nach_2b_false,
+  has_table_privilege('service_role', 'public.bundle_items', 'select')   as service_role_liest_bundles_nach_2b_false,
   has_function_privilege('anon', 'public.purge_old_chat_log()', 'execute') as anon_darf_loeschen_false,
   (select relrowsecurity from pg_class where oid = 'public.chat_log'::regclass) as rls_an_true,
   exists (select 1 from pg_extension where extname = 'pg_cron')          as pg_cron_an;
