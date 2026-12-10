@@ -1,6 +1,6 @@
 # Datenmodell AIMN Tool Store
 
-Version V4.0 · Stand: 09.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus), `supabase/statistik.sql` (V3.6, Tag 49) , `supabase/abtest.sql` (V3.10, Tag 51) und `supabase/chat.sql` (V4.0, Tag 53)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
+Version V4.1 · Stand: 10.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus), `supabase/statistik.sql` (V3.6, Tag 49) , `supabase/abtest.sql` (V3.10, Tag 51) , `supabase/chat.sql` (V4.0, Tag 53) und `supabase/anfragen.sql` (V4.1, Tag 53 Teil B)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
 
 > **Regel:** Änderungen am Datenmodell kommen **zuerst in diese Datei**, danach erst in die Datenbank und in den Code (siehe `CLAUDE.md`).
 
@@ -16,6 +16,7 @@ Quellen: `js/app.js` (24 Produkte, Filter, Warenkorb, Gutschein `DEMO10`, Bundle
 | Gutscheine | **Entscheidung zur Statistik** (`aimn-consent`, ohne Kennung) und **Sitzungsnummer** (`aimn-sid`, nur nach Einwilligung, Sitzungsspeicher) und **A/B-Test-Variante** (`aimn-ab`, V3.10, nur nach Einwilligung und nur während des Tests): im Browser |
 | Ereignisse für die Statistik (V3.6, Tabelle `events`, nur nach Einwilligung, ohne Personenbezug, 30 Tage) | |
 | Chat-Protokoll (V4.0, Tabelle `chat_log`, nur über die Funktion `chat`, E-Mail und Telefon ersetzt, 30 Tage) | **Chatverlauf und Gesprächs-ID**: nur im Arbeitsspeicher der offenen Seite, nie im Browser gespeichert |
+| Kontaktanfragen aus dem Chat (V4.1, Tabelle `anfragen`, Name, E-Mail, Anliegen; nur über die Funktion `chat`, nur Admins lesen, gelöscht 90 Tage nach „erledigt“) | **Kontaktformular**: Eingaben nie im Browser gespeichert, nie an Anthropic |
 | | Hell-/Dunkelmodus, Einwilligung: im Browser |
 | | **Anmeldung (Sitzung)**: im Browser (`localStorage`, Schlüssel `sb-<projekt>-auth-token`, von supabase-js angelegt); entsteht erst beim Anmelden, wird beim Abmelden gelöscht; technisch nötig |
 
@@ -136,11 +137,23 @@ erDiagram
         text status
         text question
         text answer
+        text aktion
         text model
         integer input_tokens
         integer output_tokens
         numeric cost_usd
         integer duration_ms
+    }
+    anfragen {
+        bigint id PK
+        timestamptz created_at
+        uuid conversation_id
+        text name
+        text email
+        text anliegen
+        timestamptz datenschutz_gelesen_at
+        text status
+        timestamptz erledigt_at
     }
     order_items {
         bigint id PK
@@ -380,8 +393,27 @@ Grundlage: `chatbotregeln.md`, umgesetzt in `supabase/chat.sql`. Ein Eintrag je 
 | input_tokens, output_tokens | integer | ab 0 | `1850`, `62` |
 | cost_usd | numeric(12,8) | Kosten in US-Dollar (Haiku 5.5: 0,10 $ je 1 Mio. Eingabe-, 0,50 $ je 1 Mio. Ausgabe-Tokens) | `0.00021600` |
 | duration_ms | integer | Antwortzeit der Funktion in Millisekunden | `1430` |
+| aktion | text | Pflicht (V4.1, `anfragen.sql`); nur `keine` oder `kontaktformular`; Standard `keine`. Daran prüft die Funktion, ob das Kontaktformular angeboten wurde | `kontaktformular` |
 
 **Nie gespeichert:** Name, Konto-ID, IP-Adresse, Gerätemerkmale. **Speicherdauer:** 30 Tage (täglicher `pg_cron`-Auftrag `aimn-chat-30-tage`, Funktion `purge_old_chat_log()`). **Lesen:** nur im Supabase-Dashboard (Rolle `postgres`), nicht auf der Website, auch nicht in der Verwaltung. **Schutz:** höchstens 30 Antworten je Minute und 1000 je Tag für den ganzen Shop.
+
+### 3.13 `anfragen` (Kontaktanfragen aus dem Chat, V4.1, Tag 53 Teil B)
+
+Grundlage: `chatbotregeln.md` (Abschnitt 5), umgesetzt in `supabase/anfragen.sql`. Ein Eintrag je abgeschicktem Kontaktformular. Kein Fremdschlüssel zu Konten oder Bestellungen; `conversation_id` verweist lose auf `chat_log` (kein Fremdschlüssel, weil `chat_log` nach 30 Tagen gelöscht wird).
+
+| Spalte | Datentyp | Regel | Beispiel (erfunden) |
+|---|---|---|---|
+| id | bigint | **Primärschlüssel**, fortlaufend | `1` |
+| created_at | timestamptz | setzt der Server | `2026-12-10 15:20+01` |
+| conversation_id | uuid | optional; Gesprächsnummer aus dem Chat | `9a2f…` |
+| name | text | Pflicht, 1 bis 100 Zeichen | `Mia Muster` |
+| email | text | Pflicht, gültiges Format, höchstens 254 Zeichen | `mia.muster@beispiel.example` |
+| anliegen | text | Pflicht, 1 bis 1000 Zeichen | `Meine Bestellung ist nicht angekommen.` |
+| datenschutz_gelesen_at | timestamptz | Pflicht; Zeitpunkt des Häkchens „Datenschutzhinweise gelesen“ (keine Einwilligung) | `2026-12-10 15:20+01` |
+| status | text | Pflicht; nur `offen`, `in_bearbeitung`, `erledigt`; Standard `offen` | `offen` |
+| erledigt_at | timestamptz | setzt die Datenbank (Trigger), sobald der Status `erledigt` wird; leer bei allen anderen Status | – |
+
+**Nie gespeichert:** IP-Adresse, Konto-ID, Gerätemerkmale. **Nie an Anthropic.** **Speicherdauer:** bis zur Erledigung, danach 90 Tage (täglicher `pg_cron`-Auftrag `aimn-anfragen-90-tage`, Funktion `purge_erledigte_anfragen()`). **Schutz:** nur nach einem Formular-Angebot im selben Gespräch (letzte Stunde), höchstens 2 je Gespräch und 20 je Stunde für den ganzen Shop.
 
 ## 4. Schlüssel und Beziehungen auf einen Blick
 
@@ -433,6 +465,7 @@ Rollen bei Supabase: `anon` = Besucher ohne Login, `authenticated` = angemeldet 
 | order_items | – (entstehen nur in `place_order()`) | Positionen eigener Bestellungen lesen | alle lesen |
 | events (V3.6) | nur **eintragen** (erlaubte Spalten), nicht lesen | nur **eintragen**, nicht lesen | lesen, löschen; **wird selbst nicht gezählt** (Eintragen abgelehnt) |
 | chat_log (V4.0) | – (schreibt nur die Funktion `chat` als `service_role`) | – | – über die Website; lesen nur im Supabase-Dashboard |
+| anfragen (V4.1) | – (Kontaktformular geht an die Funktion `chat`, die als `service_role` einträgt) | – (RLS: keine Zeile) | lesen, **nur Status** ändern, löschen (Verwaltung, Abschnitt „Anfragen aus dem Chat“) |
 
 - **Rolle vergeben:** nur im Supabase SQL Editor, z. B. `update public.profiles set role = 'admin' where id = '<uuid>';` Über die Website ist das unmöglich, weil Angemeldete kein Änderungsrecht auf die Spalte `role` haben.
 - **Profile anlegen:** nur der Trigger bei der Registrierung, niemand über die Website.

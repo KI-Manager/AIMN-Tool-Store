@@ -189,10 +189,23 @@ const bottom=`
 <button class="chatbtn" id="chatBtn" type="button" aria-expanded="false" aria-controls="chat" hidden><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><span>Fragen?</span><span class="sr"> Chat mit dem KI-Assistenten öffnen</span></button>
 <section class="chat" id="chat" role="dialog" aria-modal="false" aria-labelledby="chatH" hidden>
   <div class="chathd"><h2 id="chatH" tabindex="-1">Shop-Assistent <small>KI</small></h2><button class="x" id="chatX" type="button" aria-label="Chat schließen"><svg class="ico"><use href="#i-x"/></svg></button></div>
+  <div class="chatbody" id="chatBody">
   <div class="chatlog" id="chatLog" role="log" aria-live="polite" aria-relevant="additions">
-    <p class="chatnote"><b>Du chattest mit einer KI.</b> Bitte gib keine persönlichen Daten ein (Name, E-Mail, Telefon, Adresse, Bestellnummer). Deine Fragen und die Antworten gehen an Anthropic (USA) und werden 30 Tage gespeichert; E-Mail-Adressen und Telefonnummern ersetzen wir vorher. <a href="${BASE}datenschutz.html#chat">Mehr im Datenschutz</a></p>
-    <p class="msg bot">Hallo! Ich bin der KI-Assistent des AIMN Tool Store. Ich helfe dir, das passende Werkzeug zu finden, und beantworte Fragen zu Preisen, Lieferung und Bezahlung. Bei Bestellungen und Reklamationen hilft dir unser Team unter hallo@aimn-demo.example.</p>
+    <p class="chatnote"><b>Du chattest mit einer KI.</b> Bitte gib im Chat keine persönlichen Daten ein (Name, E-Mail, Telefon, Adresse, Bestellnummer). Deine Fragen und die Antworten gehen an Anthropic (USA) und werden 30 Tage gespeichert; E-Mail-Adressen und Telefonnummern ersetzen wir vorher. <a href="${BASE}datenschutz.html#chat">Mehr im Datenschutz</a></p>
+    <p class="msg bot">Hallo! Ich bin der KI-Assistent des AIMN Tool Store. Ich helfe dir, das passende Werkzeug zu finden, und beantworte Fragen zu Preisen, Lieferung und Bezahlung. Bei Bestellungen, Reklamationen oder wenn du mit einem Menschen sprechen möchtest, zeige ich dir ein Kontaktformular für unser Team.</p>
     <div class="chatquick" id="chatQuick"><button class="btn" type="button" data-ask>Welche Werkzeuge sind kostenlos?</button><button class="btn" type="button" data-ask>Gibt es Versandkosten?</button><button class="btn" type="button" data-ask>Wie kann ich bezahlen?</button></div>
+  </div>
+  <form class="chatcontact" id="chatContact" novalidate hidden aria-labelledby="cfH">
+    <h3 id="cfH" tabindex="-1">Anfrage an unser Team</h3>
+    <p class="note">Deine Angaben gehen nur an unser Team, nicht an die KI. Alle Felder sind Pflicht.</p>
+    <div class="cfrow"><label for="cfName">Name</label><input id="cfName" type="text" autocomplete="name" maxlength="100" aria-describedby="cfNameErr" aria-required="true"><span class="err" id="cfNameErr"></span></div>
+    <div class="cfrow"><label for="cfMail">E-Mail</label><input id="cfMail" type="email" autocomplete="email" maxlength="254" aria-describedby="cfMailErr" aria-required="true"><span class="err" id="cfMailErr"></span></div>
+    <div class="cfrow"><label for="cfText">Anliegen</label><textarea id="cfText" rows="4" maxlength="1000" aria-describedby="cfCount cfTextErr" aria-required="true"></textarea><span class="note" id="cfCount">0 / 1000 Zeichen</span><span class="err" id="cfTextErr"></span></div>
+    <div class="cfhp" aria-hidden="true"><label for="cfWeb">Website (bitte leer lassen)</label><input id="cfWeb" type="text" tabindex="-1" autocomplete="off"></div>
+    <div class="cfrow"><label class="cfcheck"><input type="checkbox" id="cfOk" aria-describedby="cfOkErr"><span>Ich habe die <a href="${BASE}datenschutz.html#anfrage" target="_blank" rel="noopener">Datenschutzhinweise<span class="sr"> (öffnet neuen Tab)</span></a> gelesen.</span></label><span class="err" id="cfOkErr"></span></div>
+    <span class="err" id="cfErr" role="alert"></span>
+    <div class="cfbtns"><button class="btn buy" id="cfSend" type="submit">Anfrage senden</button><button class="btn" id="cfCancel" type="button">Abbrechen</button></div>
+  </form>
   </div>
   <form class="chatform" id="chatForm" novalidate>
     <label class="sr" for="chatIn">Deine Frage zum Shop</label>
@@ -490,6 +503,7 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("submit",e=>{
   e.preventDefault();const id=e.target.id;
   if(id==="chatForm"){chatSubmit($("chatIn").value);return}
+  if(id==="chatContact"){contactSubmit();return}
   if(id==="sform"||id==="hform"){const v=(id==="hform"?$("q2"):$("q")).value.slice(0,60).trim();
     if(!HOME){location.href=`${BASE}index.html?q=${encodeURIComponent(v)}#katalog`;return}
     S.q=v;$("q").value=S.q;render();$("katalog").scrollIntoView({behavior:motion()});return}
@@ -1046,7 +1060,7 @@ const ADMIN=!!document.getElementById("adminPage");   /* true nur auf admin.html
 const ROLE={kunde:"Kunde",admin:"Admin"};
 let adRun=0;
 function adView(v){["adLoad","adDeny","adMain"].forEach(id=>{$(id).hidden=id!==v})}
-function adClear(){$("adProd").replaceChildren();$("adCust").replaceChildren();$("adOrd").replaceChildren();amsg("adProdMsg","");amsg("adCustMsg","");amsg("adOrdMsg","");stClear()}
+function adClear(){$("adProd").replaceChildren();$("adCust").replaceChildren();$("adOrd").replaceChildren();$("adAnf").replaceChildren();amsg("adProdMsg","");amsg("adCustMsg","");amsg("adOrdMsg","");amsg("adAnfMsg","");stClear()}
 /* "Kein Zugriff": Admin-Daten sofort von der Seite entfernen, laufende Anfragen verwerfen */
 function adDeny(m){adRun++;adClear();adView("adDeny");amsg("adDenyMsg",m||"",m?"err":"")}
 const cell=(tr,text,cls,tag)=>{const d=document.createElement(tag||"td");d.textContent=text;if(cls)d.className=cls;if(tag==="th")d.scope="row";tr.append(d);return d};
@@ -1065,7 +1079,7 @@ async function adCheck(){
     if(data!==true){adDeny("Dein Konto hat keine Admin-Rechte.");return}
   }catch(e){if(run!==adRun)return;console.warn("AIMN: Admin-Prüfung fehlgeschlagen:",e&&e.message||e);adDeny(dbMsg(e)+" (Zugriff konnte nicht geprüft werden.)");return}
   adView("adMain");
-  adLoadProducts(run);adLoadCustomers(run);adLoadOrders(run);if(!$("panStat").hidden)stLoad();
+  adLoadProducts(run);adLoadCustomers(run);adLoadOrders(run);adLoadAnfragen(run);if(!$("panStat").hidden)stLoad();
 }
 async function adLoadProducts(run){
   amsg("adProdMsg","Produkte werden geladen …");
@@ -1328,6 +1342,72 @@ async function adResetPw(b,r){
   }catch(e){console.warn("AIMN: Passwort-Link nicht angefordert:",e&&e.message||e);amsg("adCustMsg",(e&&e.status===429?"Zu viele E-Mails in kurzer Zeit. Bitte später erneut versuchen.":dbMsg(e))+" (Kein Link verschickt.)","err")}
   finally{b.disabled=false}
 }
+/* Kontaktanfragen aus dem Chat (V4.1, supabase/anfragen.sql). Lesen, Status ändern und löschen erlaubt
+   die Datenbank nur dem Admin (RLS mit is_admin()). Erledigte löscht ein Auftrag 90 Tage nach Erledigung.
+   Alle Werte nur per textContent. */
+const ANF_STATUS={offen:"Offen",in_bearbeitung:"In Bearbeitung",erledigt:"Erledigt"},ANF_KEEP_DAYS=90;
+const anfGone=r=>{const d=new Date(r.erledigt_at);if(r.status!=="erledigt"||isNaN(d))return "";d.setDate(d.getDate()+ANF_KEEP_DAYS);return "wird am "+d.toLocaleDateString("de-DE")+" gelöscht"};
+async function adLoadAnfragen(run){
+  amsg("adAnfMsg","Anfragen werden geladen …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("anfragen").select("id,created_at,name,email,anliegen,status,erledigt_at").order("created_at",{ascending:false}).limit(100));
+    if(run!==adRun)return;
+    if(status===401){await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data))throw new Error("Unerwartete Antwort");
+    const tb=$("adAnf");tb.replaceChildren();let open=0;
+    data.forEach(r=>{
+      if(!r||!Number.isInteger(r.id)||!ANF_STATUS[r.status])return;
+      if(r.status!=="erledigt")open++;
+      const tr=document.createElement("tr");
+      cell(tr,fmtDate(r.created_at),"","th");
+      cell(tr,str(r.name,100)||"–");
+      const tm=document.createElement("td"),mail=str(r.email,254);
+      if(mail&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){const a=document.createElement("a");a.href="mailto:"+encodeURIComponent(mail).replace("%40","@");a.textContent=mail;tm.append(a)}else tm.textContent="–";
+      tr.append(tm);
+      const ta=document.createElement("td"),text=str(r.anliegen,1000)||"–";ta.className="anftext";
+      if(text.length>120){const d=document.createElement("details"),s=document.createElement("summary"),p=document.createElement("p");s.textContent=text.slice(0,100).trimEnd()+" …";p.textContent=text;d.append(s,p);ta.append(d)}else ta.textContent=text;
+      tr.append(ta);
+      const ts=document.createElement("td"),sel=document.createElement("select"),gone=document.createElement("span");
+      sel.dataset.aid=r.id;sel.dataset.old=r.status;sel.setAttribute("aria-label",`Status der Anfrage von ${str(r.name,100)||"unbekannt"} vom ${fmtDate(r.created_at)}`);
+      Object.entries(ANF_STATUS).forEach(([k,l])=>{const o=document.createElement("option");o.value=k;o.textContent=l;o.selected=k===r.status;sel.append(o)});
+      gone.className="note anfgone";gone.textContent=anfGone(r);ts.append(sel,gone);tr.append(ts);
+      const td=document.createElement("td"),b=document.createElement("button");
+      b.type="button";b.className="btn linkbtn";b.textContent="Löschen";b.setAttribute("aria-label",`Anfrage von ${str(r.name,100)||"unbekannt"} löschen`);
+      b.addEventListener("click",()=>adAnfDelete(b,r));td.append(b);tr.append(td);tb.append(tr);
+    });
+    amsg("adAnfMsg",data.length?`${data.length} ${data.length===1?"Anfrage":"Anfragen"}, davon ${open} offen oder in Bearbeitung${data.length===100?" (die neuesten 100)":""}.`:"Noch keine Anfragen.");
+  }catch(e){if(run!==adRun)return;console.warn("AIMN: Anfragen nicht geladen:",e&&e.message||e);amsg("adAnfMsg",dbMsg(e)+" (Anfragen konnten nicht geladen werden.)","err")}
+}
+async function adAnfStatus(sel){
+  const id=+sel.dataset.aid,want=sel.value,old=sel.dataset.old,run=adRun;
+  sel.disabled=true;amsg("adAnfMsg","Wird gespeichert …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("anfragen").update({status:want}).eq("id",id).select("id,status,erledigt_at"));
+    if(run!==adRun)return;
+    if(status===401){sel.value=old;await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data)||data.length!==1||data[0].status!==want){sel.value=old;amsg("adAnfMsg","Nicht gespeichert: Es wurde keine Zeile geändert.","err");return}
+    sel.dataset.old=want;const g=sel.parentElement.querySelector(".anfgone");if(g)g.textContent=anfGone(data[0]);
+    amsg("adAnfMsg",`Gespeichert: Die Anfrage ist jetzt „${ANF_STATUS[want]}“.${want==="erledigt"?` Sie wird nach ${ANF_KEEP_DAYS} Tagen automatisch gelöscht.`:""}`,"ok");
+  }catch(e){if(run!==adRun)return;sel.value=old;console.warn("AIMN: Anfrage-Status nicht gespeichert:",e&&e.message||e);amsg("adAnfMsg",dbMsg(e)+" Nichts gespeichert.","err")}
+  finally{if(run===adRun)sel.disabled=false}
+}
+const anfArm=new WeakMap();
+async function adAnfDelete(b,r){
+  const label="Löschen";
+  if(!anfArm.has(b)){b.textContent="Endgültig löschen? Noch einmal klicken";anfArm.set(b,setTimeout(()=>{anfArm.delete(b);b.textContent=label},6000));return}
+  clearTimeout(anfArm.get(b));anfArm.delete(b);b.textContent=label;
+  b.disabled=true;amsg("adAnfMsg","Anfrage wird gelöscht …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("anfragen").delete().eq("id",r.id).select("id"));
+    if(status===401){await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data)||data.length!==1){amsg("adAnfMsg","Nicht gelöscht: Es wurde keine Zeile gefunden.","err");b.disabled=false;return}
+    const run=++adRun;await adLoadAnfragen(run);
+    amsg("adAnfMsg","Anfrage gelöscht.","ok");
+  }catch(e){console.warn("AIMN: Anfrage nicht gelöscht:",e&&e.message||e);amsg("adAnfMsg",dbMsg(e)+" Nichts gelöscht.","err");b.disabled=false}
+}
 const delArm=new WeakMap();
 async function adDeleteUser(b,r){
   const label="Konto löschen";
@@ -1360,6 +1440,7 @@ async function stDelete(kind){
 }
 if(ADMIN){
   $("adOrd").addEventListener("change",e=>{const t=e.target;if(t instanceof HTMLSelectElement&&t.dataset.oid)adOrdStatus(t)});
+  $("adAnf").addEventListener("change",e=>{const t=e.target;if(t instanceof HTMLSelectElement&&t.dataset.aid)adAnfStatus(t)});
   ["tabAdm","tabStat"].forEach(id=>$(id).addEventListener("click",()=>adTab(id)));
   $("adTabs").addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft"&&e.key!=="Home"&&e.key!=="End")return;e.preventDefault();adTab(document.activeElement&&document.activeElement.id==="tabAdm"?"tabStat":"tabAdm",true)});
   $("stReload").addEventListener("click",stLoad);$("stDays").addEventListener("change",stLoad);
@@ -1376,8 +1457,14 @@ initAuth();
    Der Browser schickt nur die Gesprächs-ID und die letzten 10 Nachrichten an die Supabase-Funktion "chat".
    Der Anthropic-Schlüssel liegt nur dort (Secret ANTHROPIC_API_KEY), nie in der Website.
    Nichts wird im Browser gespeichert: Gesprächs-ID und Verlauf leben nur im Arbeitsspeicher dieser Seite.
-   Antworten werden nur als Text eingesetzt (textContent), nie als HTML. Der Chat zählt keine Statistik-Ereignisse. */
+   Antworten werden nur als Text eingesetzt (textContent), nie als HTML. Der Chat zählt keine Statistik-Ereignisse.
+   Kontaktformular (V1.2): erscheint nur, wenn die Funktion aktion "kontaktformular" meldet (feste Liste).
+   Name, E-Mail und Anliegen gehen mit typ "anfrage" an dieselbe Funktion und von dort nur in die Tabelle
+   anfragen, nie an die KI. Auch das Formular speichert nichts im Browser. */
 const CHAT_MAX=500,CHAT_HIST=10,CHAT_TIMEOUT=30000;
+const CHAT_ACTIONS=["keine","kontaktformular"];
+const CF_MAX={name:100,mail:254,text:1000};
+let cfBusy=false;
 const CHAT_URL=(()=>{const u=String((window.AIMN_DB||{}).url||"");return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(u)?u+"/functions/v1/chat":null})();
 const CHAT_FAIL="Der Chat ist gerade nicht erreichbar. Bitte versuch es später noch einmal oder schreib an hallo@aimn-demo.example.";
 let chatMsgs=[],chatId=null,chatBusy=false;
@@ -1392,9 +1479,9 @@ function chatOpen(open,silent){
   $("chat").hidden=!open;$("chatBtn").setAttribute("aria-expanded",open);
   $("chatBtn").hidden=open||ADMIN||!$("consent").hidden;
   /* Vor der ersten Frage oben bleiben, damit der KI- und Datenschutz-Hinweis sichtbar ist */
-  if(open){$("toast").classList.remove("show");$("chatH").focus();if(chatMsgs.length)chatScroll();else $("chatLog").scrollTop=0}else if(!silent&&!$("chatBtn").hidden)$("chatBtn").focus();
+  if(open){$("toast").classList.remove("show");$("chatH").focus();if(chatMsgs.length)chatScroll();else $("chatBody").scrollTop=0}else if(!silent&&!$("chatBtn").hidden)$("chatBtn").focus();
 }
-function chatScroll(){const l=$("chatLog");l.scrollTop=l.scrollHeight}
+function chatScroll(){const l=$("chatBody");l.scrollTop=l.scrollHeight}
 function chatAdd(cls,text){const p=document.createElement("p");p.className="msg "+cls;p.textContent=text;$("chatLog").append(p);chatScroll();return p}
 function chatCount(){
   const n=$("chatIn").value.length,over=n>CHAT_MAX;
@@ -1413,11 +1500,11 @@ async function chatSubmit(raw){
   chatBusy=true;$("chatSend").disabled=true;$("chatLog").setAttribute("aria-busy","true");
   const wait=chatAdd("bot wait","Antwort wird geschrieben …");
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),CHAT_TIMEOUT);
-  let answer=null,fail=CHAT_FAIL;
+  let answer=null,fail=CHAT_FAIL,aktion="keine";
   try{
     const r=await fetch(CHAT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversation_id:chatId,messages:chatMsgs.slice(-CHAT_HIST)}),signal:ac.signal});
     let d=null;try{d=await r.json()}catch(e){}
-    if(r.ok&&d&&typeof d.answer==="string"&&d.answer.trim())answer=d.answer.trim().slice(0,2000);
+    if(r.ok&&d&&typeof d.answer==="string"&&d.answer.trim()){answer=d.answer.trim().slice(0,2000);if(CHAT_ACTIONS.includes(d.aktion))aktion=d.aktion}
     else if(r.status===404)fail="Der Chat ist noch nicht eingerichtet. Bei Fragen schreib bitte an hallo@aimn-demo.example.";
     else if(d&&typeof d.error==="string"&&d.error.length<=300)fail=d.error;
     if(!r.ok)console.warn("AIMN Chat: Status",r.status);
@@ -1427,8 +1514,61 @@ async function chatSubmit(raw){
   if(answer){chatMsgs.push({role:"assistant",content:answer});chatAdd("bot",answer)}
   else{chatMsgs.pop();chatAdd("bot err",fail)}   /* fehlgeschlagene Frage nicht im Verlauf lassen */
   if(chatMsgs.length>2*CHAT_HIST)chatMsgs=chatMsgs.slice(-CHAT_HIST);
-  chatBusy=false;$("chatSend").disabled=false;$("chatIn").focus();
+  chatBusy=false;$("chatSend").disabled=false;
+  if(answer&&aktion==="kontaktformular")contactShow();else $("chatIn").focus();
 }
+/* ----- Kontaktformular im Chat ----- */
+function contactErr(id,msg){const f=$(id);f.setAttribute("aria-invalid",msg?"true":"false");$(id+"Err").textContent=msg||""}
+function contactCount(){const n=$("cfText").value.length;$("cfCount").textContent=`${n} / ${CF_MAX.text} Zeichen`}
+function contactShow(){
+  const f=$("chatContact"),fresh=f.hidden;
+  f.hidden=false;$("cfErr").textContent="";
+  if(fresh){["cfName","cfMail","cfText","cfOk"].forEach(i=>contactErr(i,""));contactCount()}
+  chatScroll();$("cfH").focus();
+  announce("Unter der Antwort steht jetzt ein Kontaktformular für unser Team.");
+}
+function contactHide(){$("chatContact").hidden=true;$("chatIn").focus()}
+function contactCheck(){
+  const name=$("cfName").value.replace(/\s+/g," ").trim(),mail=$("cfMail").value.trim(),text=$("cfText").value.trim(),ok=$("cfOk").checked;
+  const e={
+    cfName:!name?"Bitte gib deinen Namen an.":name.length>CF_MAX.name?`Bitte höchstens ${CF_MAX.name} Zeichen.`:"",
+    cfMail:!mail?"Bitte gib deine E-Mail-Adresse an.":(mail.length>CF_MAX.mail||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail))?"Bitte gib eine gültige E-Mail-Adresse an, zum Beispiel name@beispiel.de.":"",
+    cfText:!text?"Bitte beschreib kurz dein Anliegen.":text.length>CF_MAX.text?`Bitte höchstens ${CF_MAX.text} Zeichen.`:"",
+    cfOk:ok?"":"Bitte bestätige, dass du die Datenschutzhinweise gelesen hast."
+  };
+  Object.entries(e).forEach(([i,m])=>contactErr(i,m));
+  const first=Object.keys(e).find(i=>e[i]);
+  return first?{first}:{name,mail,text};
+}
+async function contactSubmit(){
+  if(cfBusy)return;
+  $("cfErr").textContent="";
+  const v=contactCheck();
+  if(v.first){$(v.first).focus();return}
+  if(!CHAT_URL||!chatId){$("cfErr").textContent=CHAT_FAIL;return}
+  cfBusy=true;$("cfSend").disabled=true;$("cfSend").textContent="Wird gesendet …";
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),CHAT_TIMEOUT);
+  let done=false,fail="Deine Anfrage konnte gerade nicht gesendet werden. Bitte versuch es noch einmal oder schreib an hallo@aimn-demo.example.";
+  try{
+    const r=await fetch(CHAT_URL,{method:"POST",headers:{"Content-Type":"application/json"},signal:ac.signal,
+      body:JSON.stringify({typ:"anfrage",conversation_id:chatId,name:v.name,email:v.mail,anliegen:v.text,datenschutz:true,website:$("cfWeb").value})});
+    let d=null;try{d=await r.json()}catch(e){}
+    if(r.ok&&d&&d.ok===true)done=true;
+    else if(d&&typeof d.error==="string"&&d.error.length<=300)fail=d.error;
+    if(!r.ok)console.warn("AIMN Anfrage: Status",r.status);
+  }catch(e){console.warn("AIMN Anfrage:",e&&e.name==="AbortError"?"Zeitüberschreitung":e)}
+  finally{clearTimeout(t)}
+  cfBusy=false;$("cfSend").disabled=false;$("cfSend").textContent="Anfrage senden";
+  if(!done){$("cfErr").textContent=fail;return}
+  /* Formular leeren und schließen; die Bestätigung kommt vom Shop, nicht von der KI (nicht im Verlauf für die KI) */
+  $("chatContact").reset();$("chatContact").hidden=true;contactCount();
+  chatAdd("bot sys","Danke, deine Anfrage ist bei unserem Team angekommen. Wir melden uns per E-Mail bei dir.");
+  $("chatIn").focus();
+}
+$("cfCancel").addEventListener("click",contactHide);
+$("cfText").addEventListener("input",contactCount);
+["cfName","cfMail","cfText"].forEach(i=>$(i).addEventListener("input",()=>{if($(i).getAttribute("aria-invalid")==="true")contactErr(i,"")}));
+$("cfOk").addEventListener("change",()=>{if($("cfOk").checked)contactErr("cfOk","")});
 $("chatBtn").addEventListener("click",()=>chatOpen(true));
 $("chatX").addEventListener("click",()=>chatOpen(false));
 $("chatIn").addEventListener("input",chatCount);
