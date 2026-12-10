@@ -104,6 +104,24 @@
         <tbody id="adOrd"></tbody>
       </table></div>
     </div>
+    <div class="acard">
+      <h2 id="adAnfH">Anfragen aus dem Chat</h2>
+      <details class="ahelp"><summary>Hilfe<span class="sr"> zu Anfragen</span></summary><div>
+        <ol>
+          <li>Der Chat zeigt ein Kontaktformular, wenn jemand einen Menschen sprechen will, unzufrieden ist, etwas reklamiert, nach einer Bestellung fragt oder der Bot nicht weiterweiß. Was dort eingetragen wird, steht hier. Es geht nicht an die KI.</li>
+          <li>Antworten Sie per E-Mail (Klick auf die Adresse). Status: <b>Offen</b> = neu, <b>In Bearbeitung</b> = Sie kümmern sich, <b>Erledigt</b> = beantwortet. Gespeichert wird sofort.</li>
+          <li>Erledigte Anfragen löscht die Datenbank automatisch 90 Tage nach „Erledigt“. Offene Anfragen bleiben stehen, bis sie erledigt sind.</li>
+          <li>„Löschen“ entfernt eine Anfrage sofort, zum Beispiel wenn jemand die Löschung seiner Daten verlangt. Zum Bestätigen zweimal klicken.</li>
+        </ol>
+        <p>Die Angaben nur für die Antwort auf die Anfrage verwenden.</p>
+      </div></details>
+      <p class="note">Die neuesten 100 Anfragen. Nur der Status ist änderbar. Erledigte Anfragen werden 90 Tage nach Erledigung gelöscht.</p>
+      <p class="amsg" id="adAnfMsg" role="status" aria-live="polite"></p>
+      <div class="atable"><table aria-labelledby="adAnfH">
+        <thead><tr><th scope="col">Eingang</th><th scope="col">Name</th><th scope="col">E-Mail</th><th scope="col">Anliegen</th><th scope="col">Status</th><th scope="col"><span class="sr">Löschen</span></th></tr></thead>
+        <tbody id="adAnf"></tbody>
+      </table></div>
+    </div>
     </div>
 
     <!-- Statistik (Tag 49): Kennzahlen aus der eigenen Datenbank, nur für den Admin; diese Seite zählt sich nicht selbst -->
