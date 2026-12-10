@@ -141,7 +141,7 @@ Zum Prüfen in Teil C, Schritt 5. Eine Antwort gilt als bestanden, wenn sie inha
 | Kurz, ohne Markdown, Sprache der Frage | Systemanweisung „Ton und Format“; die Funktion entfernt übrig gebliebene Markdown-Zeichen |
 | Hinweis vor der ersten Frage | Kasten oben im Chatfenster: KI, keine persönlichen Daten, 30 Tage |
 | Kostenbremse | höchstens 500 Zeichen je Frage (Browser und Funktion), nur die letzten 10 Nachrichten, `max_tokens` 600, Aufwand `low`, Modell `claude-haiku-5-5`; zusätzlich höchstens 30 Antworten je Minute und 1000 je Tag für den ganzen Shop |
-| Nur die eigene Website | `ALLOWED_ORIGINS` in der Funktion: `https://ki-manager.github.io` (nur bis .io). Zum Testen auf `develop` zusätzlich `http://localhost:8765`, **vor dem Merge nach `main` entfernen** |
+| Nur die eigene Website | `ALLOWED_ORIGINS` in der Funktion: `https://ki-manager.github.io` (nur bis .io). Seit 09.12.2026 nur noch diese Adresse; die lokale Testadresse `http://localhost:8765` ist entfernt. Für einen neuen lokalen Test vorübergehend ergänzen, Deploy updates, vor dem Merge nach `main` wieder entfernen |
 | Protokoll | `chat_log`: Gesprächs-ID, Status, Frage, Antwort, Tokens, Kosten, Antwortzeit; E-Mail und Telefon vorher ersetzt; Löschung nach 30 Tagen; nur im Dashboard lesbar |
 | 320 px, Cookie-Banner | Fenster fast bildschirmfüllend unter 480 px; Chat-Knopf versteckt, solange das Banner offen ist |
 | Kein Schlüssel im Repository | Schlüssel nur als Secret `ANTHROPIC_API_KEY` in Supabase |

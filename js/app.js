@@ -179,8 +179,10 @@ const bottom=`
 </section>
 <section class="consent" id="consent" aria-labelledby="consentH" hidden>
   <h2 id="consentH">Statistik erlauben?</h2>
+  <div class="ctext">
   <p>Wir möchten zählen, wie unser Shop genutzt wird (Seitenaufrufe, angesehene Werkzeuge, Warenkorb, Bestellungen), um ihn zu verbessern. Dafür merkt sich dein Browser eine zufällige Sitzungsnummer, bis du den Tab schließt. Die Ereignisse speichern wir ohne Namen, E-Mail oder Konto in unserer Datenbank bei Supabase (Frankfurt, EU) und löschen sie nach 30 Tagen. Während eines Tests sehen manche Besucher eine leicht andere Fassung einer Seite; welche, merkt sich dein Browser, bis du widerrufst oder der Test endet. Sehen kann sie nur die Shop-Verwaltung. Ohne dein Ja wird nichts gezählt; der Shop funktioniert genauso. Deine Wahl kannst du jederzeit unter „Datenschutz-Einstellungen“ im Fuß jeder Seite ändern. <a href="${BASE}datenschutz.html#statistik">Mehr in der Datenschutzerklärung</a></p>
   <p class="note" id="consentNow"></p>
+  </div>
   <div class="cbtns"><button class="btn" id="consentNo" type="button">Ablehnen</button><button class="btn" id="consentYes" type="button">Annehmen</button></div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAct" hidden>Rückgängig</button></div>

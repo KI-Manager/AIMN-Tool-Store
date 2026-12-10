@@ -333,8 +333,10 @@ footer .news input::placeholder{color:#a9bcc3}
 .done .ok{width:56px;height:56px;border-radius:50%;background:var(--mint);display:grid;place-items:center;color:var(--navy)}
 .done .ok .ico{width:28px;height:28px;stroke-width:2.4}
 .done h2{font-size:clamp(30px,4vw,40px);margin:18px 0 10px}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 14px 12px 18px;z-index:80;font-weight:500;display:none;align-items:center;gap:14px;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 14px 12px 18px;z-index:80;font-weight:500;display:none;align-items:center;gap:14px;width:max-content;max-width:calc(100% - 32px)}
 .toast.show{display:flex;animation:up .2s ease-out}
+/* Ist der Chat-Knopf sichtbar, steht die Meldung darüber, damit sie ihn nicht verdeckt */
+body:has(.chatbtn:not([hidden])) .toast{bottom:76px}
 .toast button{border:0;background:none;color:light-dark(var(--mint),#0d7048);font-weight:700;text-decoration:underline;min-height:36px}
 @keyframes up{from{transform:translate(-50%,14px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.toast.show{animation:none}}
@@ -483,7 +485,10 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 @media(max-width:600px){.atable th,.atable td{padding:8px 4px}.atable .hide-s{display:none}}
 @media(max-width:600px){.acard{padding:16px}.awho p{grid-template-columns:minmax(0,1fr);gap:2px}.aout .btn{width:100%}}
 /* Einwilligungsbanner (Statistik, Tag 49): Ablehnen und Erlauben gleichwertig, nichts vorausgewählt */
-.consent{position:fixed;left:16px;right:16px;bottom:16px;z-index:75;max-width:760px;margin:0 auto;background:var(--bg);color:var(--ink);border:1px solid var(--line2);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:18px 20px;max-height:calc(100vh - 32px);overflow:auto}
+.consent{position:fixed;left:16px;right:16px;bottom:16px;z-index:75;max-width:760px;margin:0 auto;background:var(--bg);color:var(--ink);border:1px solid var(--line2);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:18px 20px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}
+/* Nur der Text scrollt; Überschrift und beide Knöpfe bleiben immer sichtbar (gleichwertig auf der ersten Ebene) */
+.ctext{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:6px}
+.consent h2,.cbtns{flex-shrink:0}
 .consent[hidden]{display:none}
 .consent h2{font-size:19px;margin:0 0 8px}
 .consent h2:focus{outline:none}
@@ -492,7 +497,7 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 .cbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .cbtns .btn{margin:0;min-height:48px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font-size:16px}
 .linkbtn{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
-@media(max-width:480px){.consent{left:8px;right:8px;bottom:8px;padding:14px}.cbtns{grid-template-columns:1fr}}
+@media(max-width:480px){.consent{left:8px;right:8px;bottom:8px;padding:14px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}.cbtns{grid-template-columns:1fr}}
 /* Verwaltung: Reiter, Kennzahlen, Trichter */
 .atabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:16px}
 .atabs [role=tab]{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 16px;min-height:44px;font:inherit;font-weight:600;color:var(--mute);cursor:pointer}

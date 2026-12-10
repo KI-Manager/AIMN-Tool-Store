@@ -18,12 +18,11 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 
 // ---------- Einstellungen ----------
 
-// Nur diese Adressen dürfen den Chat nutzen (nur bis .io, ohne Pfad).
-// Die lokale Vorschau steht nur für den Test auf develop drin und
-// wird vor dem Merge nach main entfernt.
+// Nur diese Adresse darf den Chat nutzen (nur bis .io, ohne Pfad).
+// Zum lokalen Testen vorübergehend "http://localhost:8765" ergänzen,
+// Deploy updates, und vor dem Merge nach main wieder entfernen.
 const ALLOWED_ORIGINS = [
   "https://ki-manager.github.io",
-  "http://localhost:8765",
 ];
 
 const MODEL = "claude-haiku-5-5";

@@ -11,6 +11,7 @@
 --      NICHTS: nicht lesen, nicht eintragen. Eintragen darf nur die
 --      Supabase-Funktion "chat" (Rolle service_role). Lesen nur im
 --      Supabase-Dashboard (Table Editor, Rolle postgres).
+--      Zusätzlich darf die Funktion die Tabelle products LESEN (Produktliste).
 --   3. Speicherdauer 30 Tage: täglicher Löschauftrag mit pg_cron um 03:27 UTC,
 --      falls die Erweiterung eingeschaltet ist (wie bei der Statistik).
 --
@@ -66,6 +67,14 @@ alter table public.chat_log enable row level security;
 revoke all on table public.chat_log from public, anon, authenticated;
 grant select, insert, delete on table public.chat_log to service_role;
 
+-- Produktliste für die Funktion chat: NUR lesen (Tag 53, Fehler im Test
+-- "permission denied for table products"). schema.sql gibt das Leserecht
+-- nur anon und authenticated; service_role umgeht zwar RLS, braucht aber
+-- trotzdem das Grundrecht auf die Tabelle. Keine Schreibrechte.
+grant select on table public.products to service_role;
+-- Optional, damit Bundles "Enthält: …" bekommen (ebenfalls nur lesen):
+-- grant select on table public.bundle_items to service_role;
+
 
 -- 3. Speicherdauer 30 Tage --------------------------------------------------
 create or replace function public.purge_old_chat_log()
@@ -103,6 +112,7 @@ select
   has_table_privilege('anon', 'public.chat_log', 'insert')               as anon_darf_eintragen_false,
   has_table_privilege('authenticated', 'public.chat_log', 'select')      as kunde_darf_lesen_false,
   has_table_privilege('service_role', 'public.chat_log', 'insert')       as funktion_darf_eintragen_true,
+  has_table_privilege('service_role', 'public.products', 'select')       as funktion_liest_produkte_true,
   has_function_privilege('anon', 'public.purge_old_chat_log()', 'execute') as anon_darf_loeschen_false,
   (select relrowsecurity from pg_class where oid = 'public.chat_log'::regclass) as rls_an_true,
   exists (select 1 from pg_extension where extname = 'pg_cron')          as pg_cron_an;

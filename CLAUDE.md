@@ -47,7 +47,7 @@
 - Der Browser schickt nur Gesprächs-ID und die letzten 10 Nachrichten an die Funktion `chat`; nichts wird im Browser gespeichert, keine Statistik-Ereignisse.
 - Die Funktion `chat` (Supabase) hält den Schlüssel als Secret `ANTHROPIC_API_KEY`, nimmt nur Anfragen von den Adressen in `ALLOWED_ORIGINS` an, höchstens 500 Zeichen je Frage, Modell `claude-haiku-5-5`, kurze Antworten ohne Markdown. Produkte liest sie aktiv aus `products`; die übrigen Regeln stehen in der Funktion und müssen mit `chatbotregeln.md` übereinstimmen.
 - E-Mail und Telefon werden ersetzt, bevor etwas an Anthropic geht oder in `chat_log` landet (`supabase/chat.sql`, nur im Dashboard lesbar, 30 Tage).
-- `http://localhost:8765` steht nur zum Testen auf `develop` in `ALLOWED_ORIGINS` und wird vor dem Merge nach `main` entfernt.
+- `ALLOWED_ORIGINS` enthält im Live-Stand nur `https://ki-manager.github.io`. Zum lokalen Testen darf `http://localhost:8765` vorübergehend auf `develop` dazu; vor dem Merge nach `main` wieder entfernen (Deploy updates nicht vergessen).
 - Chat, `datenschutz.html` (Abschnitt 8) und Technik müssen dasselbe sagen.
 
 ## Technik
