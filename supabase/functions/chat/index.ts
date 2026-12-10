@@ -8,9 +8,16 @@
 //   3. Funktion chat > Settings > "Verify JWT with legacy secret" aus > Save
 //   4. Edge Functions > Secrets: ANTHROPIC_API_KEY (nur dort, nie in eine Datei)
 //
-// Diese Datei enthält KEINEN Schlüssel. Sie liest ihn zur Laufzeit aus dem
-// Secret. SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY stellt Supabase der
-// Funktion selbst bereit; sie verlassen den Server nie.
+// Diese Datei enthält KEINEN geheimen Schlüssel. ANTHROPIC_API_KEY liest sie
+// zur Laufzeit aus dem Secret. SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY
+// stellt Supabase der Funktion selbst bereit; sie verlassen den Server nie.
+//
+// ZWEI DATENBANK-ZUGÄNGE (V1.1)
+//   catalog – Publishable Key (öffentlich, wie in js/supabase-config.js):
+//             liest products und bundle_items mit denselben Rechten wie
+//             jeder Besucher (GRANT für anon, RLS: nur aktive Produkte).
+//   db      – Secret Key (service_role): NUR für das Protokoll chat_log
+//             (eintragen und für die Kostenbremse zählen).
 // =====================================================================
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
@@ -41,8 +48,10 @@ const LIMIT_PER_DAY = 1000;
 const CONTACT = "hallo@aimn-demo.example";
 
 // ---------- Systemanweisung (aus chatbotregeln.md, Abschnitt 2) ----------
-// Die Produktliste kommt bei jeder Frage frisch aus der Tabelle products
-// (nur aktive Produkte), damit Preise und Sortiment immer stimmen.
+// In diesem Text stehen keine Produkte und keine Preise. Die Produktliste
+// kommt bei jeder Frage frisch aus der Tabelle products (nur aktive
+// Produkte, mit dem Publishable Key gelesen), damit Preise und Sortiment
+// immer stimmen.
 
 const RULES_BEFORE_PRODUCTS = `# Rolle
 Du bist der Shop-Assistent des AIMN Tool Store, eines Demo-Shops für KI-Werkzeuge (Agenten, Workflows, Prompt-Pakete, Vorlagen und Bundles). Der Shop ist ein Übungsprojekt: Alle Produkte, Anbieter, Preise und Firmenangaben sind erfunden, und es fließt kein echtes Geld. Du bist eine KI, kein Mensch. Sag das ehrlich, wenn jemand fragt.
@@ -91,7 +100,7 @@ So leitest du weiter: Sag in einem Satz, dass sich darum das Team kümmert, und 
 - Duze die Person, wie der Shop es tut. Freundlich, sachlich, ohne Übertreibung.
 - Kurz: höchstens drei Sätze oder etwa 60 Wörter.
 - Nur reiner Text: kein Markdown, keine Sternchen, keine Rauten, keine Tabellen, keine Links in eckigen Klammern. Aufzählungen schreibst du als Satz.
-- Preise immer mit „einmalig“, „pro Monat“ oder „kostenlos“ nennen, zum Beispiel „19,00 € einmalig“.`;
+- Preise immer genau so nennen, wie sie in der Produktliste stehen, also mit „einmalig“, „pro Monat“ oder „kostenlos“.`;
 
 const TYPE_NAMES: Record<string, string> = {
   agent: "Agent", flow: "Workflow", prompt: "Prompt-Paket", kit: "Vorlage", bundle: "Bundle",
@@ -156,10 +165,26 @@ const isUuid = (v: unknown) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const db = SUPABASE_URL && SERVICE_KEY
-  ? createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } })
-  : null;
-if (!db) console.error("AIMN chat: SUPABASE_URL oder SUPABASE_SERVICE_ROLE_KEY fehlt – Produktliste und Protokoll gehen nicht.");
+
+// Publishable Key: öffentlich, derselbe wie in js/supabase-config.js.
+// Ändert er sich, an beiden Stellen anpassen. NIE den Secret Key hier eintragen.
+const PUBLISHABLE_KEY = "sb_publishable_u3bs_VmkfbGTpTSvd2I7VA_6xoIn8Lr";
+
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+
+// Katalog: liest wie ein Besucher ohne Login (Rolle anon)
+const catalog = SUPABASE_URL ? createClient(SUPABASE_URL, PUBLISHABLE_KEY, noSession) : null;
+if (!catalog) console.error("AIMN chat: SUPABASE_URL fehlt – Produktliste geht nicht.");
+
+// Protokoll: nur chat_log, mit dem Secret Key (service_role)
+const db = SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY, noSession) : null;
+if (!db) console.error("AIMN chat: SUPABASE_URL oder SUPABASE_SERVICE_ROLE_KEY fehlt – Protokoll und Kostenbremse gehen nicht.");
+
+// Nur öffentliche Spalten, die auch auf der Website zu sehen sind
+// (Katalogkarte und Produktseite). Nicht: Anbieter-ID, Bildpfad, Sortierung,
+// Zeitstempel, technische Details.
+const PRODUCT_COLUMNS = "id,name,type,area,price_cents,price_model,description";
+const BUNDLE_COLUMNS = "bundle_id,product_id";
 
 // Produktliste höchstens alle 5 Minuten neu laden
 let productCache = { text: "", at: 0 };
@@ -167,15 +192,18 @@ let productCache = { text: "", at: 0 };
 async function productList(): Promise<string> {
   if (productCache.text && Date.now() - productCache.at < 5 * 60 * 1000) return productCache.text;
   const fallback = "- Die Produktliste ist gerade nicht verfügbar. Verweise auf den Katalog auf der Startseite und nenne keine Produkte oder Preise.";
-  if (!db) return fallback;
+  if (!catalog) return fallback;
   try {
+    // RLS liefert anon ohnehin nur aktive Produkte (und Bundle-Zeilen, deren
+    // Bundle und Produkt aktiv sind); .eq("active", true) ist die zweite Sicherung.
     const [p, b] = await Promise.all([
-      db.from("products")
-        .select("id,name,type,area,price_cents,price_model,description")
+      catalog.from("products")
+        .select(PRODUCT_COLUMNS)
         .eq("active", true)
         .order("sort_order", { ascending: true }),
-      db.from("bundle_items").select("bundle_id,product_id"),
+      catalog.from("bundle_items").select(BUNDLE_COLUMNS),
     ]);
+    if (b.error) console.error("AIMN chat: Bundle-Inhalte nicht geladen", b.error.message);
     if (p.error || !Array.isArray(p.data) || p.data.length === 0) {
       console.error("AIMN chat: Produkte nicht geladen", p.error?.message);
       return fallback;
