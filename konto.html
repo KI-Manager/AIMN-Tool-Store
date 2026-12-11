@@ -8,12 +8,12 @@
 <title>Konto · AIMN Tool Store (Demo)</title>
 <meta name="description" content="Registrieren, Anmelden und Mein Konto im AIMN Demo-Shop. Bitte nur erfundene Testdaten verwenden.">
 <meta name="color-scheme" content="light dark">
-<script src="js/theme-init.js?v=1.5"></script>
+<script src="js/theme-init.js?v=1.7"></script>
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/style.css?v=1.5">
+<link rel="stylesheet" href="css/style.css?v=1.7">
 <script src="js/vendor/supabase-2.119.0.js" defer></script>
-<script src="js/supabase-config.js?v=1.5" defer></script>
-<script src="js/app.js?v=1.5" defer></script>
+<script src="js/supabase-config.js?v=1.7" defer></script>
+<script src="js/app.js?v=1.7" defer></script>
 </head>
 <body data-base="">
 <main id="start" data-bg>
@@ -45,6 +45,7 @@
       <div><label for="r_last">Nachname *</label><input id="r_last" name="last_name" autocomplete="off" maxlength="40" aria-describedby="r_last_e" aria-required="true"><span class="err" id="r_last_e" aria-live="polite"></span></div>
       <div class="full"><label for="r_email">E-Mail *</label><input id="r_email" name="email" type="email" autocomplete="off" maxlength="254" aria-describedby="r_email_e" aria-required="true"><span class="err" id="r_email_e" aria-live="polite"></span></div>
       <div class="full"><label for="r_pw">Passwort *</label><input id="r_pw" name="password" type="password" autocomplete="off" minlength="8" maxlength="72" aria-describedby="r_pw_h r_pw_e" aria-required="true"><span class="note" id="r_pw_h">Mindestens 8 Zeichen.</span><span class="err" id="r_pw_e" aria-live="polite"></span></div>
+      <div class="full"><label class="cfcheck"><input type="checkbox" id="r_ok" name="privacy_read" aria-labelledby="r_ok_t" aria-describedby="r_ok_e" aria-required="true"><span id="r_ok_t">Ich habe die <a href="datenschutz.html#konto" target="_blank" rel="noopener">Datenschutzhinweise<span class="sr"> (öffnet neuen Tab)</span></a> gelesen. *</span></label><span class="err" id="r_ok_e" aria-live="polite"></span></div>
       <div class="full"><button class="btn buy cta" id="regBtn" type="submit">Konto anlegen</button></div>
       <p class="amsg full" id="regMsg" role="status" aria-live="polite"></p>
     </form>

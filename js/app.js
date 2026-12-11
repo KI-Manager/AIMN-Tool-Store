@@ -162,8 +162,7 @@ const bottom=`
 <footer data-bg>
   <div class="wrap">
     <div class="fc">
-      <div><a class="logo" href="#start" style="color:#fff"><img src="${BASE}img/logo.png" alt=""><b>AIMN</b></a><p style="margin-top:12px">AI Manager Network. Ein Übungsprojekt der Weiterbildung KI-Manager, kein echter Shop.</p>
-        <form class="news" id="news"><label class="sr" for="nmail">E-Mail für Neuigkeiten</label><input id="nmail" type="email" placeholder="E-Mail für Neuigkeiten"><button class="btn buy" type="submit">Eintragen</button></form><p class="note" id="newsMsg" style="color:#a9bcc3;min-height:1.4em"></p></div>
+      <div><a class="logo" href="#start" style="color:#fff"><img src="${BASE}img/logo.png" alt=""><b>AIMN</b></a><p style="margin-top:12px">AI Manager Network. Ein Übungsprojekt der Weiterbildung KI-Manager, kein echter Shop.</p></div>
       <div><h4>Store</h4><p><a href="${H0}#katalog">Alle Werkzeuge</a></p><p><a href="${H0}#sammlungen">Sammlungen</a></p><p><a href="${H0}#pruefung">So prüfen wir</a></p><p><a href="#impressum">Impressum</a></p></div>
       <div><h4>Hilfe (fiktiv)</h4><p>Widerruf: 14 Tage bei Einmalkäufen</p><p>Abos monatlich kündbar</p><p>hallo@aimn-demo.example</p></div>
       <div><h4>Datenschutz</h4><p>Warenkorb und Merkliste bleiben in deinem Browser. Produktdaten, Konten und Bestellungen liegen in unserer Datenbank bei Supabase in Frankfurt (EU); Passwörter nur als Hashwert, Kartendaten nie. Statistik nur mit deinem Ja, ohne Namen, 30 Tage. Chat-Fragen beantwortet eine KI von Anthropic (USA); Protokoll ohne E-Mail und Telefon, 30 Tage.</p><p><a href="${BASE}datenschutz.html">Datenschutzerklärung</a></p><p><button class="linkbtn" type="button" data-consent>Datenschutz-Einstellungen</button></p></div>
@@ -512,7 +511,6 @@ document.addEventListener("submit",e=>{
   if(id==="sform"||id==="hform"){const v=(id==="hform"?$("q2"):$("q")).value.slice(0,60).trim();
     if(!HOME){location.href=`${BASE}index.html?q=${encodeURIComponent(v)}#katalog`;return}
     S.q=v;$("q").value=S.q;render();$("katalog").scrollIntoView({behavior:motion()});return}
-  if(id==="news"){const v=$("nmail").value.trim();$("newsMsg").textContent=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)?"Danke. In der Demo wird nichts gespeichert oder versendet.":"Bitte eine gültige E-Mail-Adresse eingeben.";if(/@/.test(v))$("nmail").value="";return}
   if(id==="addr"){
     const d={};FIELDS.forEach(([k])=>d[k]=$("k_"+k).value.trim());
     const er=validate(d);FIELDS.forEach(([k])=>{$("e_"+k).textContent=er[k]||"";$("k_"+k).setAttribute("aria-invalid",!!er[k])});
@@ -869,7 +867,8 @@ async function doRegister(){
   if(!NAME_RE.test(d.last))er.r_last="Bitte Nachnamen angeben (1 bis 40 Buchstaben).";
   if(!EMAIL_RE.test(d.email))er.r_email="Bitte eine gültige E-Mail-Adresse angeben, z. B. max@beispiel.de.";
   if(d.pw.length<8)er.r_pw="Das Passwort braucht mindestens 8 Zeichen.";else if(d.pw.length>72)er.r_pw="Höchstens 72 Zeichen.";
-  amsg("regMsg","");if(fieldErr(["r_first","r_last","r_email","r_pw"],er))return;
+  if(!$("r_ok").checked)er.r_ok="Bitte bestätige, dass du die Datenschutzhinweise gelesen hast.";   /* Pflicht-Häkchen; wird nicht gespeichert */
+  amsg("regMsg","");if(fieldErr(["r_first","r_last","r_email","r_pw","r_ok"],er))return;
   busy("regBtn",true,"Wird registriert …");
   const back=/^https?:$/.test(location.protocol)?location.origin+location.pathname:undefined;   /* Bestätigungslink führt zurück auf konto.html */
   try{
@@ -918,6 +917,7 @@ function initAuth(){
   const hp=new URLSearchParams(location.hash.slice(1));
   if(hp.get("error_code")||hp.get("error")){amsg("loginMsg","Der Bestätigungslink ist abgelaufen oder ungültig. Bitte melde dich an oder registriere dich erneut.","err");history.replaceState(null,"",location.pathname+location.search)}
   window.addEventListener("hashchange",()=>{if(authKnown&&!authUser){amsg("loginMsg","");amsg("regMsg","");showAcct();$("dTitle").focus()}});
+  if($("r_ok"))$("r_ok").addEventListener("change",()=>{if($("r_ok").checked){$("r_ok_e").textContent="";$("r_ok").setAttribute("aria-invalid","false")}});
   document.addEventListener("submit",e=>{const id=e.target.id;if(id==="loginF")doLogin();else if(id==="regF")doRegister();else if(id==="profF")saveProfile();else if(id==="pwF")saveNewPw()});
   $("logoutBtn").addEventListener("click",doLogout);
   /* Anmelden und Registrieren starten immer leer: nach "Zurück" (Seiten-Cache) und beim Abmelden werden die Felder geleert */
