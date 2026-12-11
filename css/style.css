@@ -69,6 +69,19 @@ header{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px s
 .hact{display:flex;gap:8px;align-items:center}
 .iconbtn{position:relative;width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center}
 .iconbtn:hover{background:var(--soft)}
+/* Anmeldung neben dem Warenkorb: "Hallo, Vorname" oder "Anmelden" (Text aus authMenu in app.js) */
+.acct{display:flex;align-items:center;gap:7px;height:44px;min-width:0;max-width:230px;padding:0 12px 0 10px;border-radius:8px;border:1px solid var(--field);background:var(--bg);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;line-height:1.2}
+.acct:hover{background:var(--soft)}
+.acct .ico{width:20px;height:20px}
+.acct.in{background:var(--tqS);border-color:var(--tq)}
+.acct.in .ico{color:var(--tq)}
+.acct-t{position:relative;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct[aria-current=page]{box-shadow:inset 0 -3px 0 var(--tq)}
+/* Zeile oben im Warenkorb: "Angemeldet als …" oder Hinweis zur Anmeldung */
+.cartwho{display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--soft);color:var(--ink2);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.cartwho[hidden]{display:none}
+.cartwho .ico{margin-top:1px;color:var(--tq)}
+.cartwho b{color:var(--ink)}
 .badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--mint);color:var(--navy);font-size:13px;font-weight:700;display:grid;place-items:center;line-height:1}
 .badge:empty,.badge[data-n="0"]{display:none}
 /* Startbereich */
@@ -406,7 +419,10 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 @media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog{grid-template-columns:minmax(0,1fr)}aside.filters{display:none;position:static;max-height:none;border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}aside.filters.show{display:block}.ftoggle{display:inline-flex}.ptop,.pbody,.co{grid-template-columns:minmax(0,1fr)}.buybox{position:static}.check3{grid-template-columns:minmax(0,1fr);gap:20px}footer .fc{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.hbar{position:relative}.thm{position:static}.thmenu{top:62px;right:max(4vw,16px)}.app.lg{width:56px;height:56px;border-radius:14px}.logo span,.search kbd{display:none}.hbar{gap:10px}.hact{margin-left:auto}.search{order:3;flex-basis:100%}.grid{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}.f{grid-template-columns:minmax(0,1fr)}.seats{grid-template-columns:repeat(5,minmax(0,1fr))}.feature .pv{min-height:0}.bigsearch .btn{padding:0 12px}footer .fc{grid-template-columns:1fr}.util .wrap span:last-child{display:none}.rv-sum{grid-template-columns:minmax(0,1fr)}.thumbs button{font-size:13px;padding:6px}}
 @media(max-width:600px){.hact{order:1}.menubtn{order:2;padding:0 12px}.search{order:3;flex:1 1 0;min-width:0}}
-@media(min-width:601px) and (max-width:1020px){.search{flex-basis:150px;min-width:0}}
+/* Schmal: nur Symbol und Vorname, lange Namen enden mit "…" (ganzer Name im Warenkorb und im Tooltip) */
+@media(max-width:600px){.acct-hi{display:none}.acct{max-width:136px;padding:0 10px 0 8px;gap:5px}}
+@media(max-width:360px){.hact{gap:6px}.acct{max-width:128px}}
+@media(min-width:601px) and (max-width:1240px){.search{order:3;flex:1 1 100%;min-width:0}.hact{margin-left:auto}}   /* Tablet und kleiner Laptop: oben Logo, Menü, Symbole mit Namen; darunter die Suche */
 
 /* Arbeitspaket A: Karten, Listen und Produktseiten mit echten Links statt Schaltflächen */
 .thumb{text-decoration:none;color:inherit}

@@ -117,6 +117,7 @@ const top=`
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
   <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
   <symbol id="t-agent" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9 12h0M15 12h0M9.5 15h5"/></symbol>
   <symbol id="t-flow" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.5 6H12a3 3 0 0 1 3 3v.5M8.5 18H12a3 3 0 0 0 3-3v-.5"/></symbol>
@@ -132,7 +133,7 @@ const top=`
   <div class="wrap hbar">
     <a class="logo" href="${HOME?"#start":BASE+"index.html"}" id="home" aria-label="AIMN Tool Store, Startseite"><img src="${BASE}img/logo.png" alt=""><b>AIMN</b><span>Tool Store</span></a>
     <button class="btn menubtn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mainnav">Menü</button>
-    <nav class="mainnav" id="mainnav" aria-label="Hauptnavigation"><a href="${H0}#katalog">Katalog</a><a href="${H0}#sammlungen">Sammlungen</a><a href="${H0}#pruefung">So prüfen wir</a><a href="${BASE}konto.html" id="authLink">Anmelden</a></nav>
+    <nav class="mainnav" id="mainnav" aria-label="Hauptnavigation"><a href="${H0}#katalog">Katalog</a><a href="${H0}#sammlungen">Sammlungen</a><a href="${H0}#pruefung">So prüfen wir</a></nav>
     <form class="search" id="sform" role="search">
       <svg class="ico"><use href="#i-search"/></svg>
       <label class="sr" for="q">Produkte suchen</label>
@@ -151,6 +152,7 @@ const top=`
       </div>
       <button class="iconbtn" id="openFav" aria-label="Merkliste öffnen"><svg class="ico"><use href="#i-heart"/></svg><span class="badge" id="favCnt"></span></button>
       <button class="iconbtn" id="openCart" aria-label="Warenkorb öffnen"><svg class="ico"><use href="#i-bag"/></svg><span class="badge" id="cnt">0</span></button>
+      <a class="acct" id="acctLink" href="${BASE}konto.html"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><span class="acct-t"><span class="acct-hi" id="acctHi"></span><span class="acct-n" id="acctName">Konto</span><span class="sr" id="acctSr"></span></span></a>
     </div>
   </div>
 </header>
@@ -383,12 +385,15 @@ function sumTable(t){return `<table class="sum"><tr><td>Zwischensumme</td><td cl
 function renderCart(){
   const t=totals(),box=CARTPAGE?$("cpBody"):$("cBody");
   const more=CARTPAGE?`<a class="btn ghost" href="${BASE}index.html#katalog">Weiter einkaufen</a>`:`<button class="btn ghost" data-close>Weiter einkaufen</button>`;
-  if(!t.items.length&&!t.gone.length){box.innerHTML=`<div style="padding:32px 0;text-align:center"><p style="font-weight:600;margin:0 0 6px">Dein Warenkorb ist leer.</p><p class="note">Stöbere im Katalog oder starte mit einem kostenlosen Werkzeug.</p><div style="margin-top:8px">${more.replace('btn ghost','btn dark')}</div></div>`;return}
-  box.innerHTML=t.items.map(({p,q,line})=>`<div class="line">${appIcon(p)}<div><h4><a href="${pageUrl(p.id)}">${esc(p.name)}</a></h4><span class="note">${MODELS[p.model]} · Einzelpreis ${unitText(p)} × ${platz(q)}</span><div class="row"><span class="qty"><button data-qty="${p.id}" data-d="-1"${q<=1?' aria-disabled="true"':""} aria-label="Ein Platz weniger (mindestens 1)">−</button><span>${q}</span><button data-qty="${p.id}" data-d="1"${q>=10?' aria-disabled="true"':""} aria-label="Ein Platz mehr (höchstens 10)">+</button></span><button class="rm" data-rm="${p.id}">Entfernen</button></div></div><b class="price"><span class="sr">Zeilensumme </span>${fmt(line)}</b></div>`).join("")
+  /* Platzhalter "Angemeldet als …": den Namen setzt cartWho() danach nur als Text ein */
+  const who=`<p class="cartwho" id="cartWho" hidden></p>`;
+  if(!t.items.length&&!t.gone.length){box.innerHTML=who+`<div style="padding:32px 0;text-align:center"><p style="font-weight:600;margin:0 0 6px">Dein Warenkorb ist leer.</p><p class="note">Stöbere im Katalog oder starte mit einem kostenlosen Werkzeug.</p><div style="margin-top:8px">${more.replace('btn ghost','btn dark')}</div></div>`;if(whoReady)cartWho();return}
+  box.innerHTML=who+t.items.map(({p,q,line})=>`<div class="line">${appIcon(p)}<div><h4><a href="${pageUrl(p.id)}">${esc(p.name)}</a></h4><span class="note">${MODELS[p.model]} · Einzelpreis ${unitText(p)} × ${platz(q)}</span><div class="row"><span class="qty"><button data-qty="${p.id}" data-d="-1"${q<=1?' aria-disabled="true"':""} aria-label="Ein Platz weniger (mindestens 1)">−</button><span>${q}</span><button data-qty="${p.id}" data-d="1"${q>=10?' aria-disabled="true"':""} aria-label="Ein Platz mehr (höchstens 10)">+</button></span><button class="rm" data-rm="${p.id}">Entfernen</button></div></div><b class="price"><span class="sr">Zeilensumme </span>${fmt(line)}</b></div>`).join("")
   +t.gone.map(({p})=>`<div class="line gone">${appIcon(p)}<div><h4>${esc(p.name)}</h4><span class="note">Nicht mehr erhältlich, wird nicht berechnet. Bitte entfernen, um zur Kasse zu gehen.</span><div class="row"><button class="rm" data-rm="${p.id}">Entfernen</button></div></div><span></span></div>`).join("")
   +`<div class="coupon"><label class="sr" for="cpn">Gutscheincode</label><input id="cpn" aria-describedby="cpnErr" placeholder="Gutscheincode" maxlength="20" value="${coupon?"DEMO10":""}" ${coupon?"disabled":""}><button class="btn" id="cpnBtn" type="button">${coupon?"Entfernen":"Einlösen"}</button></div><span class="err" id="cpnErr" aria-live="polite"></span>`
   +sumTable(t)+(dbState!=="ok"?`<p class="note">${dbState==="laden"?"Die aktuellen Preise werden geladen …":"Die Kasse ist gesperrt, bis die aktuellen Preise aus der Datenbank geladen sind."}</p>`:"")
   +(shopAdmin?`<p class="note" role="status">Du bist als <b>Admin</b> angemeldet: Admins verwalten den Shop und bestellen nicht selbst. Zum Testen bitte abmelden oder ein Kundenkonto nutzen (z. B. im InPrivate-Fenster).</p>`:"")+`<button class="btn buy cta" id="toCheckout"${canCheckout(t)?"":" disabled"}>Zur Kasse</button>${more}`+(CARTPAGE?"":`<a class="btn ghost" href="${BASE}warenkorb.html">Warenkorb als eigene Seite öffnen</a>`);
+  if(whoReady)cartWho();
 }
 function renderFavs(){
   const l=favs.filter(id=>!byId[id].off);
@@ -721,8 +726,54 @@ function dbMsg(e){
   if(netErr(e))return "Keine Verbindung zur Datenbank. Bitte versuche es erneut.";
   return "Das hat nicht geklappt. Bitte versuche es erneut.";
 }
-/* Menü auf allen Seiten: "Anmelden" oder "Mein Konto" */
-function authMenu(){const a=$("authLink");a.textContent=authUser?"Mein Konto":"Anmelden";if(ACCT)a.setAttribute("aria-current","page")}
+/* Wer ist angemeldet? Die Kopfzeile (neben dem Warenkorb) und der Warenkorb zeigen es auf jeder Seite.
+   Der Name kommt bei jedem Seitenaufruf frisch aus profiles (RLS: nur die eigene Zeile). Er wird nicht im
+   Browser gespeichert, geprüft (höchstens 40 Zeichen, keine Steuerzeichen) und nur als Text eingesetzt. */
+let whoName=null,whoLoading=false,whoRun=0;   /* whoName: {first,last} oder null */
+var whoReady=true;   /* var statt let: renderCart() läuft auf warenkorb.html schon vor diesem Abschnitt und prüft den Merker */
+const cleanName=v=>{const s=str(v,40);return s&&!CTRL_RE.test(s)?s:""};
+const whoFull=()=>whoName?[whoName.first,whoName.last].filter(Boolean).join(" "):"";
+function authMenu(){
+  const a=$("acctLink");if(!a)return;
+  const on=authKnown&&!!authUser,first=on&&whoName&&whoName.first;
+  $("acctHi").textContent=first?"Hallo, ":"";
+  $("acctName").textContent=!authKnown||(on&&whoLoading)?"Konto":!on?"Anmelden":first||"Mein Konto";
+  $("acctSr").textContent=first?", Mein Konto":"";   /* Screenreader: "Hallo, Oktalz, Mein Konto" */
+  a.title=!on?"Anmelden":whoFull()?`Angemeldet als ${whoFull()} · Mein Konto`:"Mein Konto";
+  a.classList.toggle("in",on);
+  if(ACCT)a.setAttribute("aria-current","page");
+  cartWho();
+}
+/* Zeile oben im Warenkorb (Fenster und warenkorb.html); nur Text und feste Links */
+function cartWho(){
+  const el=$("cartWho");if(!el)return;
+  el.replaceChildren();
+  if(!authKnown||!dbClient()){el.hidden=true;return}
+  el.hidden=false;
+  el.insertAdjacentHTML("afterbegin",'<svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>');
+  const t=document.createElement("span"),link=(txt)=>{const l=document.createElement("a");l.href=BASE+"konto.html";l.textContent=txt;return l};
+  if(authUser){
+    const full=whoFull();
+    if(full){const b=document.createElement("b");b.textContent=full;t.append("Angemeldet als ",b)}
+    else if(whoLoading)t.append("Du bist angemeldet.");
+    else t.append("Du bist angemeldet. ",link("Mein Konto"));
+  }else t.append("Nicht angemeldet. ",link("Anmelden")," (optional, Bestellen geht auch als Gast)");
+  el.append(t);
+}
+async function loadWho(){
+  const run=++whoRun;whoName=null;whoLoading=!!authUser;authMenu();
+  if(!authUser)return;
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("profiles").select("first_name,last_name").eq("id",authUser.id).maybeSingle());
+    if(run!==whoRun)return;
+    if(status===401){await dropSession();return}   /* Anmeldung ungültig: Abmelden setzt die Anzeige auf "Anmelden" */
+    if(!error&&data)whoName={first:cleanName(data.first_name),last:cleanName(data.last_name)};
+  }catch(e){}
+  if(run!==whoRun)return;
+  whoLoading=false;authMenu();   /* ohne Namen (Fehler, kein Profil): "Mein Konto" */
+}
+/* Mein Konto hat das Profil schon geladen oder gespeichert: Anzeige sofort anpassen */
+function setWho(r){whoRun++;whoLoading=false;whoName={first:cleanName(r.first_name),last:cleanName(r.last_name)};authMenu()}
 /* Sichtbare Meldung je Formular (role="status" im HTML) */
 function amsg(id,m,kind){const el=$(id);if(!el)return;el.textContent="";el.dataset.kind=kind||"";if(m)setTimeout(()=>{el.textContent=m},30)}
 /* Fehler je Feld wie in der Kasse; gibt true zurück, wenn es Fehler gibt */
@@ -737,7 +788,7 @@ let pwRecovery=false,loginRoleCheck=false;
 function showAcct(){if(!authKnown||(loginRoleCheck&&authUser)){acctView("vLoad");return}if(pwRecovery&&authUser){acctView("vPw");return}if(authUser){acctView("vAcct");loadProfile();loadOrders()}else acctView(location.hash==="#registrieren"?"vReg":"vLogin")}
 function clearProfile(){ordRun++;if($("ordList"))$("ordList").replaceChildren();amsg("ordMsg","");PROF.forEach(([id])=>{$(id).value="";$(id+"_e").textContent="";$(id).removeAttribute("aria-invalid")});$("aName").textContent="";$("aEmail").textContent="";amsg("profMsg","")}
 function setProfDisabled(on){document.querySelectorAll("#profF input,#profF button").forEach(el=>{el.disabled=on})}
-function fillProfile(r){PROF.forEach(([id,k])=>{$(id).value=typeof r[k]==="string"?r[k]:""});
+function fillProfile(r){PROF.forEach(([id,k])=>{$(id).value=typeof r[k]==="string"?r[k]:""});setWho(r);
   $("aName").textContent=[r.first_name,r.last_name].filter(x=>typeof x==="string"&&x).join(" ")||"Noch kein Name hinterlegt"}
 /* Mein Konto: Profil laden (RLS liefert nur das eigene) */
 let profRun=0;
@@ -840,7 +891,8 @@ async function doLogout(){
 /* Sitzung hat sich geändert (Seitenaufruf, Anmelden, Abmelden, anderer Tab) */
 function onSession(session,ev){
   const u=session&&session.user||null,changed=(u&&u.id)!==(authUser&&authUser.id),first=!authKnown;
-  authUser=u;authKnown=true;authMenu();
+  authUser=u;authKnown=true;
+  if(changed||first)loadWho();else authMenu();   /* Namen nur neu laden, wenn sich die Person ändert */
   if(changed||first)checkTrackRole();
   if(ADMIN&&(changed||first))adCheck();
   if(ACCT&&ev==="PASSWORD_RECOVERY"&&$("vPw")){pwRecovery=true;showAcct();$("dTitle").focus();return}
