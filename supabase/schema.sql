@@ -266,8 +266,9 @@ grant  execute on function public.is_admin() to anon, authenticated;
 --       3. leer -> null
 --     Dadurch erfüllt der Wert immer die Prüfregeln und keine
 --     Registrierung scheitert am Trigger.
---     Seit Tag 55 ersetzt kontodaten.sql diese Funktion: Sie entfernt den
---     Namen danach aus den Anmeldedaten (Name nur noch in profiles).
+--     Der Name bleibt zusätzlich in den Anmeldedaten von Supabase Auth
+--     (auth.users, auth.identities); ein Entfernen scheitert an Supabase
+--     selbst, siehe kontodaten.sql (Tag 55).
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql

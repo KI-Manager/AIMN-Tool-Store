@@ -76,4 +76,4 @@
 - Der Admin sieht Anmelde-E-Mails, schickt Passwort-Links und löscht Kundenkonten nur über die Funktionen in `supabase/kontoverwaltung.sql`.
 - Passwörter werden nie gelesen oder angezeigt (nur Hashwert). Admin-Konten und das eigene Konto sind geschützt.
 - Beim Löschen bleiben Bestellungen als Beleg erhalten (Aufbewahrungspflicht), ohne Verbindung zum Konto.
-- Name nur einmal speichern (Tag 55, `supabase/kontodaten.sql`): Vor- und Nachname stehen nur in `profiles`. Der Trigger `handle_new_user()` entfernt sie nach dem Registrieren aus den Anmeldedaten (`auth.users.raw_user_meta_data`). Namen nie aus den Anmeldedaten lesen.
+- Name in den Anmeldedaten (Tag 55, `supabase/kontodaten.sql`): Der Name aus der Registrierung steht auch in `auth.users.raw_user_meta_data` und `auth.identities.identity_data`. Ihn dort per Trigger zu entfernen ist gescheitert (Supabase schreibt ihn zurück) und wurde zurückgenommen; keine Trigger an `auth.users`/`auth.identities` dafür bauen. Die Website zeigt und ändert nur den Namen in `profiles`, nie die Anmeldedaten lesen. So steht es in `datenschutz.html` Abschnitt 5.
