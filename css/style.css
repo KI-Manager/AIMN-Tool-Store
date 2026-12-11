@@ -487,7 +487,15 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 .atable .anfgone:empty{display:none}
 /* Löschen-Knopf: nur an Leerzeichen umbrechen, nie mitten im Wort */
 .atable td.anfdel,.atable td.anfdel .btn{overflow-wrap:normal;word-break:normal}
-.atable td.anfdel .btn{min-height:44px;text-align:left}
+.atable td.anfdel .btn{min-height:44px;text-align:left;display:block}
+/* Antwortvorschlag (V1.4): Zeile unter der Anfrage mit Textfeld */
+.atable tr.anfvor td{background:var(--soft);white-space:normal}
+.atable tr.anfvor label{display:block;font-weight:600;margin-bottom:6px}
+.atable tr.anfvor textarea{display:block;width:100%;box-sizing:border-box;min-height:180px;font:inherit;line-height:1.5;padding:10px;resize:vertical;border:1px solid var(--field);border-radius:8px;background:var(--bg);color:var(--ink)}
+.atable tr.anfvor .note{margin:6px 0}
+.atable td.anfdel .btn[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+.anfvorbar{display:flex;flex-wrap:wrap;gap:8px}
+.anfvorbar .btn{min-height:44px}
 @media(min-width:601px){.atable .anftable tbody th{white-space:nowrap;overflow-wrap:normal}}
 /* Anfragen auf schmalen Bildschirmen: jede Anfrage als Karte, Beschriftung aus data-label */
 @media(max-width:600px){

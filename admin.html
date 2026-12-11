@@ -109,7 +109,8 @@
       <h2 id="adAnfH">Anfragen aus dem Chat</h2>
       <details class="ahelp"><summary>Hilfe<span class="sr"> zu Anfragen</span></summary><div>
         <ol>
-          <li>Der Chat zeigt ein Kontaktformular, wenn jemand einen Menschen sprechen will, unzufrieden ist, etwas reklamiert, nach einer Bestellung fragt oder der Bot nicht weiterweiß. Was dort eingetragen wird, steht hier. Es geht nicht an die KI.</li>
+          <li>Der Chat zeigt ein Kontaktformular, wenn jemand einen Menschen sprechen will, unzufrieden ist, etwas reklamiert, nach einer Bestellung fragt oder der Bot nicht weiterweiß. Was dort eingetragen wird, steht hier. Es geht nur an die KI, wenn Sie „Antwort vorschlagen“ klicken.</li>
+          <li><b>Antwort vorschlagen:</b> Die KI (Claude) schreibt einen Entwurf nach den Chatbot-Regeln. Sie bekommt nur das Anliegen, nie Name oder E-Mail; E-Mail-Adressen und Telefonnummern im Anliegen werden vorher ersetzt. Der Name wird erst hier im Browser eingesetzt. Prüfen Sie den Entwurf, füllen Sie Platzhalter in eckigen Klammern aus, kopieren Sie ihn und senden Sie ihn selbst. Gesendet und gespeichert wird nichts. Anfragen, die vor der neuen Datenschutzerklärung eingegangen sind, gehen nicht an die KI. Die Kosten erscheinen im Reiter „Chatbot“.</li>
           <li>Antworten Sie per E-Mail (Klick auf die Adresse). Status: <b>Offen</b> = neu, <b>In Bearbeitung</b> = Sie kümmern sich, <b>Erledigt</b> = beantwortet. Gespeichert wird sofort.</li>
           <li>Erledigte Anfragen löscht die Datenbank automatisch 90 Tage nach „Erledigt“. Offene Anfragen bleiben stehen, bis sie erledigt sind.</li>
           <li>„Löschen“ entfernt eine Anfrage sofort, zum Beispiel wenn jemand die Löschung seiner Daten verlangt. Zum Bestätigen zweimal klicken.</li>
@@ -119,7 +120,7 @@
       <p class="note">Die neuesten 100 Anfragen. Nur der Status ist änderbar. Erledigte Anfragen werden 90 Tage nach Erledigung gelöscht.</p>
       <p class="amsg" id="adAnfMsg" role="status" aria-live="polite"></p>
       <div class="atable"><table class="anftable" aria-labelledby="adAnfH">
-        <thead><tr><th scope="col">Eingang</th><th scope="col">Name</th><th scope="col">E-Mail</th><th scope="col">Anliegen</th><th scope="col">Status</th><th scope="col"><span class="sr">Löschen</span></th></tr></thead>
+        <thead><tr><th scope="col">Eingang</th><th scope="col">Name</th><th scope="col">E-Mail</th><th scope="col">Anliegen</th><th scope="col">Status</th><th scope="col"><span class="sr">Aktionen</span></th></tr></thead>
         <tbody id="adAnf"></tbody>
       </table></div>
     </div>
@@ -224,11 +225,12 @@
         <button class="btn" id="botReload" type="button">Aktualisieren</button></div>
       <details class="ahelp"><summary>Hilfe<span class="sr"> zum Chatbot</span></summary><div>
         <ul>
-          <li><b>Kosten:</b> was Anthropic für die Antworten berechnet, in US-Dollar. „Heute“ und „Monat“ beginnen um Mitternacht deutscher Zeit.</li>
-          <li><b>Antworten und Gespräche:</b> Eine Antwort ist eine Frage mit Antwort. Ein Gespräch sind alle Fragen in einem offenen Chatfenster.</li>
-          <li><b>Kosten je Gespräch:</b> Kosten geteilt durch die Zahl der Gespräche.</li>
-          <li><b>Tokens:</b> Textstücke, nach denen Anthropic abrechnet. Eingabe ist, was an die KI geht (Regeln, Produktliste, Verlauf, Frage), Ausgabe ist die Antwort. Die Eingabe ist meist viel größer.</li>
-          <li><b>Fehler:</b> alle Antworten, die nicht normal ausgefallen sind (Arten siehe unten).</li>
+          <li><b>Kosten gesamt:</b> was Anthropic berechnet, in US-Dollar: Chat und Antwortvorschläge zusammen, darunter getrennt. „Heute“ und „Monat“ beginnen um Mitternacht deutscher Zeit.</li>
+          <li><b>Antworten und Gespräche:</b> Eine Antwort ist eine Frage mit Antwort im Chat. Ein Gespräch sind alle Fragen in einem offenen Chatfenster.</li>
+          <li><b>Kosten je Gespräch:</b> Chat-Kosten geteilt durch die Zahl der Gespräche (ohne Vorschläge).</li>
+          <li><b>Antwortvorschläge:</b> Entwürfe, die in der Verwaltung mit „Antwort vorschlagen“ erstellt wurden.</li>
+          <li><b>Tokens:</b> Textstücke, nach denen Anthropic abrechnet. Eingabe ist, was an die KI geht (Regeln, Produktliste, Verlauf, Frage oder Anliegen), Ausgabe ist die Antwort. Die Eingabe ist meist viel größer. Ein Aufruf ist eine Chat-Antwort oder ein Vorschlag.</li>
+          <li><b>Fehler:</b> alle Aufrufe, die nicht normal ausgefallen sind (Arten siehe unten).</li>
         </ul>
         <p>Auch Ihre eigenen Testfragen zählen mit; sie stehen ja auf der Rechnung. Die Texte der Gespräche sehen Sie hier nicht, nur im Supabase-Dashboard.</p>
       </div></details>
@@ -256,7 +258,7 @@
       </table></div>
       <h3 id="botLastH">Die letzten 10 Fehler im Monat</h3>
       <div class="atable"><table aria-labelledby="botLastH">
-        <thead><tr><th scope="col">Zeit</th><th scope="col">Art</th></tr></thead>
+        <thead><tr><th scope="col">Zeit</th><th scope="col">Wo</th><th scope="col">Art</th></tr></thead>
         <tbody id="botLast"></tbody>
       </table></div>
       <p class="note" id="botTop"></p>
