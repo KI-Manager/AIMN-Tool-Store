@@ -1,6 +1,6 @@
 # Datenmodell AIMN Tool Store
 
-Version V4.2 · Stand: 10.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus), `supabase/statistik.sql` (V3.6, Tag 49) , `supabase/abtest.sql` (V3.10, Tag 51) , `supabase/chat.sql` (V4.0, Tag 53) , `supabase/anfragen.sql` (V4.1, Tag 53 Teil B) und `supabase/chatkosten.sql` (V4.2, Tag 53 Teil C)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
+Version V4.3 · Stand: 11.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus), `supabase/statistik.sql` (V3.6, Tag 49) , `supabase/abtest.sql` (V3.10, Tag 51) , `supabase/chat.sql` (V4.0, Tag 53) , `supabase/anfragen.sql` (V4.1, Tag 53 Teil B) und `supabase/chatkosten.sql` (V4.2, Tag 53 Teil C; V4.3 Spalte `art` für Antwortvorschläge)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
 
 > **Regel:** Änderungen am Datenmodell kommen **zuerst in diese Datei**, danach erst in die Datenbank und in den Code (siehe `CLAUDE.md`).
 
@@ -16,7 +16,7 @@ Quellen: `js/app.js` (24 Produkte, Filter, Warenkorb, Gutschein `DEMO10`, Bundle
 | Gutscheine | **Entscheidung zur Statistik** (`aimn-consent`, ohne Kennung) und **Sitzungsnummer** (`aimn-sid`, nur nach Einwilligung, Sitzungsspeicher) und **A/B-Test-Variante** (`aimn-ab`, V3.10, nur nach Einwilligung und nur während des Tests): im Browser |
 | Ereignisse für die Statistik (V3.6, Tabelle `events`, nur nach Einwilligung, ohne Personenbezug, 30 Tage) | |
 | Chat-Protokoll (V4.0, Tabelle `chat_log`, nur über die Funktion `chat`, E-Mail und Telefon ersetzt, 30 Tage) | **Chatverlauf und Gesprächs-ID**: nur im Arbeitsspeicher der offenen Seite, nie im Browser gespeichert |
-| Kontaktanfragen aus dem Chat (V4.1, Tabelle `anfragen`, Name, E-Mail, Anliegen; nur über die Funktion `chat`, nur Admins lesen, gelöscht 90 Tage nach „erledigt“) | **Kontaktformular**: Eingaben nie im Browser gespeichert, nie an Anthropic |
+| Kontaktanfragen aus dem Chat (V4.1, Tabelle `anfragen`, Name, E-Mail, Anliegen; nur über die Funktion `chat`, nur Admins lesen, gelöscht 90 Tage nach „erledigt“) | **Kontaktformular**: Eingaben nie im Browser gespeichert; Name und E-Mail nie an Anthropic, das Anliegen nur, wenn der Admin „Antwort vorschlagen“ klickt (V4.3) |
 | | Hell-/Dunkelmodus, Einwilligung: im Browser |
 | | **Anmeldung (Sitzung)**: im Browser (`localStorage`, Schlüssel `sb-<projekt>-auth-token`, von supabase-js angelegt); entsteht erst beim Anmelden, wird beim Abmelden gelöscht; technisch nötig |
 
@@ -138,6 +138,7 @@ erDiagram
         text question
         text answer
         text aktion
+        text art
         text model
         integer input_tokens
         integer output_tokens
@@ -394,6 +395,7 @@ Grundlage: `chatbotregeln.md`, umgesetzt in `supabase/chat.sql`. Ein Eintrag je 
 | cost_usd | numeric(12,8) | Kosten in US-Dollar (Haiku 5.5: 0,10 $ je 1 Mio. Eingabe-, 0,50 $ je 1 Mio. Ausgabe-Tokens) | `0.00021600` |
 | duration_ms | integer | Antwortzeit der Funktion in Millisekunden | `1430` |
 | aktion | text | Pflicht (V4.1, `anfragen.sql`); nur `keine` oder `kontaktformular`; Standard `keine`. Daran prüft die Funktion, ob das Kontaktformular angeboten wurde | `kontaktformular` |
+| art | text | Pflicht (V4.3, `chatkosten.sql`); nur `chat` (Antwort im Chatfenster) oder `vorschlag` (Antwortvorschlag in der Verwaltung); Standard `chat`. Bei `vorschlag` sind `question` und `answer` leer, `conversation_id` ist eine eigene zufällige Nummer je Vorschlag | `vorschlag` |
 
 **Nie gespeichert:** Name, Konto-ID, IP-Adresse, Gerätemerkmale. **Speicherdauer:** 30 Tage (täglicher `pg_cron`-Auftrag `aimn-chat-30-tage`, Funktion `purge_old_chat_log()`). **Lesen:** Fragen und Antworten nur im Supabase-Dashboard (Rolle `postgres`). Seit V4.2 (`chatkosten.sql`) liest der Admin in der Verwaltung (Reiter „Chatbot“) **nur die Zahlenspalten** (alle außer `question` und `answer`, Spaltenrecht plus RLS mit `is_admin()`), ausgewertet von `chat_kosten()`: Kosten, Kosten je Gespräch, Tokens und Fehler für heute und den laufenden Monat (deutsche Zeit). **Schutz:** höchstens 30 Antworten je Minute und 1000 je Tag für den ganzen Shop.
 
@@ -413,7 +415,7 @@ Grundlage: `chatbotregeln.md` (Abschnitt 5), umgesetzt in `supabase/anfragen.sql
 | status | text | Pflicht; nur `offen`, `in_bearbeitung`, `erledigt`; Standard `offen` | `offen` |
 | erledigt_at | timestamptz | setzt die Datenbank (Trigger), sobald der Status `erledigt` wird; leer bei allen anderen Status | – |
 
-**Nie gespeichert:** IP-Adresse, Konto-ID, Gerätemerkmale. **Nie an Anthropic.** **Speicherdauer:** bis zur Erledigung, danach 90 Tage (täglicher `pg_cron`-Auftrag `aimn-anfragen-90-tage`, Funktion `purge_erledigte_anfragen()`). **Schutz:** nur nach einem Formular-Angebot im selben Gespräch (letzte Stunde), höchstens 2 je Gespräch und 20 je Stunde für den ganzen Shop.
+**Nie gespeichert:** IP-Adresse, Konto-ID, Gerätemerkmale. **Name und E-Mail nie an Anthropic;** `anliegen` nur, wenn ein Admin „Antwort vorschlagen“ klickt, mit ersetzten E-Mail-Adressen und Telefonnummern, und nur für Anfragen ab dem Stichtag (V4.3, `chatbotregeln.md` Abschnitt 7). **Speicherdauer:** bis zur Erledigung, danach 90 Tage (täglicher `pg_cron`-Auftrag `aimn-anfragen-90-tage`, Funktion `purge_erledigte_anfragen()`). **Schutz:** nur nach einem Formular-Angebot im selben Gespräch (letzte Stunde), höchstens 2 je Gespräch und 20 je Stunde für den ganzen Shop.
 
 ## 4. Schlüssel und Beziehungen auf einen Blick
 

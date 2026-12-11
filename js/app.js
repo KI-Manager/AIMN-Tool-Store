@@ -197,12 +197,12 @@ const bottom=`
   </div>
   <form class="chatcontact" id="chatContact" novalidate hidden aria-labelledby="cfH">
     <h3 id="cfH" tabindex="-1">Anfrage an unser Team</h3>
-    <p class="note">Deine Angaben gehen nur an unser Team, nicht an die KI. Alle Felder sind Pflicht.</p>
+    <p class="note">Deine Angaben gehen an unser Team. Für einen Antwortentwurf kann das Team nur den Text deines Anliegens an die KI geben, nie Name oder E-Mail. Alle Felder sind Pflicht.</p>
     <div class="cfrow"><label for="cfName">Name</label><input id="cfName" type="text" autocomplete="name" maxlength="100" aria-describedby="cfNameErr" aria-required="true"><span class="err" id="cfNameErr"></span></div>
     <div class="cfrow"><label for="cfMail">E-Mail</label><input id="cfMail" type="email" autocomplete="email" maxlength="254" aria-describedby="cfMailErr" aria-required="true"><span class="err" id="cfMailErr"></span></div>
     <div class="cfrow"><label for="cfText">Anliegen</label><textarea id="cfText" rows="4" maxlength="1000" aria-describedby="cfCount cfTextErr" aria-required="true"></textarea><span class="note" id="cfCount">0 / 1000 Zeichen</span><span class="err" id="cfTextErr"></span></div>
     <div class="cfhp" aria-hidden="true"><label for="cfWeb">Website (bitte leer lassen)</label><input id="cfWeb" type="text" tabindex="-1" autocomplete="off"></div>
-    <div class="cfrow"><label class="cfcheck"><input type="checkbox" id="cfOk" aria-describedby="cfOkErr"><span>Ich habe die <a href="${BASE}datenschutz.html#anfrage" target="_blank" rel="noopener">Datenschutzhinweise<span class="sr"> (öffnet neuen Tab)</span></a> gelesen.</span></label><span class="err" id="cfOkErr"></span></div>
+    <div class="cfrow"><label class="cfcheck"><input type="checkbox" id="cfOk" aria-labelledby="cfOkTxt" aria-describedby="cfOkErr" aria-required="true"><span id="cfOkTxt">Ich habe die <a href="${BASE}datenschutz.html#anfrage" target="_blank" rel="noopener">Datenschutzhinweise<span class="sr"> (öffnet neuen Tab)</span></a> gelesen.</span></label><span class="err" id="cfOkErr"></span></div>
     <span class="err" id="cfErr" role="alert"></span>
     <div class="cfbtns"><button class="btn buy" id="cfSend" type="submit">Anfrage senden</button><button class="btn" id="cfCancel" type="button">Abbrechen</button></div>
   </form>
@@ -1287,12 +1287,15 @@ const usd=v=>{const n=Number(v);return Number.isFinite(n)&&n>=0?n.toLocaleString
 const de0=v=>num(v).toLocaleString("de-DE");
 function botClear(){botLoaded=false;botRun++;["botHeute","botMonat","botErr","botLast"].forEach(id=>$(id)&&$(id).replaceChildren());if($("botTop"))$("botTop").textContent="";amsg("botMsg","")}
 function botKpis(target,z){
-  const t=$(target);t.replaceChildren();const a=num(z.antworten),g=num(z.gespraeche),f=num(z.fehler);
-  kpi("Kosten",usd(z.kosten),`${de0(a)} ${a===1?"Antwort":"Antworten"} in ${de0(g)} ${g===1?"Gespräch":"Gesprächen"}`,target);
-  kpi("Kosten je Gespräch",g?usd(z.kosten_je_gespraech):"–","Durchschnitt",target);
-  kpi("Tokens Eingabe",de0(z.eingabe),a?`Ø ${de0(Math.round(num(z.eingabe)/a))} je Antwort`:"",target);
-  kpi("Tokens Ausgabe",de0(z.ausgabe),a?`Ø ${de0(Math.round(num(z.ausgabe)/a))} je Antwort`:"",target);
-  kpi("Fehler",de0(f),a?`${pct(f,a)} der Antworten`:"",target);
+  /* V1.4: kosten, Tokens und Fehler enthalten Chat und Antwortvorschläge (aufrufe); Gespräche nur Chat */
+  const t=$(target);t.replaceChildren();const a=num(z.antworten),g=num(z.gespraeche),v=num(z.vorschlaege),n=num(z.aufrufe)||a+v,f=num(z.fehler);
+  kpi("Kosten gesamt",usd(z.kosten),`Chat ${usd(z.kosten_chat)}, Vorschläge ${usd(z.kosten_vorschlaege)}`,target);
+  kpi("Chat",`${de0(a)} ${a===1?"Antwort":"Antworten"}`,`in ${de0(g)} ${g===1?"Gespräch":"Gesprächen"}`,target);
+  kpi("Kosten je Gespräch",g?usd(z.kosten_je_gespraech):"–","Durchschnitt, nur Chat",target);
+  kpi("Antwortvorschläge",de0(v),v?`zusammen ${usd(z.kosten_vorschlaege)}`:"in der Verwaltung erstellt",target);
+  kpi("Tokens Eingabe",de0(z.eingabe),n?`Ø ${de0(Math.round(num(z.eingabe)/n))} je Aufruf`:"",target);
+  kpi("Tokens Ausgabe",de0(z.ausgabe),n?`Ø ${de0(Math.round(num(z.ausgabe)/n))} je Aufruf`:"",target);
+  kpi("Fehler",de0(f),n?`${pct(f,n)} aller Aufrufe`:"",target);
 }
 async function botLoad(){
   const run=++botRun;
@@ -1308,14 +1311,14 @@ async function botLoad(){
     const tb=$("botErr");tb.replaceChildren();
     [["gekuerzt","gekuerzt"],["abgelehnt","abgelehnt"],["zu_lang","zu_lang"],["fehler","technisch"]].forEach(([s,k])=>{const tr=document.createElement("tr");cell(tr,BOT_ERR[s],"","th");cell(tr,de0(h[k]),"num");cell(tr,de0(m[k]),"num");tb.append(tr)});
     const lb=$("botLast");lb.replaceChildren();
-    (Array.isArray(data.letzte_fehler)?data.letzte_fehler:[]).forEach(x=>{if(!x||!BOT_ERR[x.status])return;const tr=document.createElement("tr");cell(tr,fmtDate(x.zeit),"","th");cell(tr,BOT_ERR[x.status]);lb.append(tr)});
-    if(!lb.children.length){const tr=document.createElement("tr"),td=cell(tr,"Keine Fehler in diesem Monat.","note");td.colSpan=2;lb.append(tr)}
+    (Array.isArray(data.letzte_fehler)?data.letzte_fehler:[]).forEach(x=>{if(!x||!BOT_ERR[x.status])return;const tr=document.createElement("tr");cell(tr,fmtDate(x.zeit),"","th");cell(tr,x.art==="vorschlag"?"Antwortvorschlag":"Chat");cell(tr,BOT_ERR[x.status]);lb.append(tr)});
+    if(!lb.children.length){const tr=document.createElement("tr"),td=cell(tr,"Keine Fehler in diesem Monat.","note");td.colSpan=3;lb.append(tr)}
     const top=data.teuerstes_gespraech;
     $("botTop").textContent=top&&typeof top==="object"?`Teuerstes Gespräch im Monat: ${usd(top.kosten)} für ${de0(top.antworten)} ${num(top.antworten)===1?"Antwort":"Antworten"}, begonnen ${fmtDate(top.beginn)}.`:"";
     /* Das Protokoll wird nach 30 Tagen gelöscht: Hinweis nur, wenn der Monatsanfang älter ist (am 31.) */
     const start=new Date(data.monat_ab),cut=!isNaN(start)&&Date.now()-start>30*864e5;
     botLoaded=true;
-    amsg("botMsg",num(m.antworten)?`Stand: ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr. Erste Antwort im Monat: ${fmtDate(data.daten_ab)}${cut?" (Einträge älter als 30 Tage sind schon gelöscht und fehlen in der Monatssumme)":""}.`:"In diesem Monat hat der Chatbot noch nicht geantwortet.");
+    amsg("botMsg",num(m.antworten)||num(m.vorschlaege)?`Stand: ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr. Erste Antwort im Monat: ${fmtDate(data.daten_ab)}${cut?" (Einträge älter als 30 Tage sind schon gelöscht und fehlen in der Monatssumme)":""}.`:"In diesem Monat hat der Chatbot noch nicht geantwortet.");
   }catch(e){if(run!==botRun)return;console.warn("AIMN: Chatbot-Zahlen nicht geladen:",e&&e.message||e);amsg("botMsg",dbMsg(e)+" (Chatbot-Zahlen konnten nicht geladen werden.)","err")}
 }
 /* A/B-Test (Tag 51): Zahlen je Variante aus ab_test_summary(), gerechnet in der Datenbank.
@@ -1420,9 +1423,11 @@ async function adLoadAnfragen(run){
       sel.dataset.aid=r.id;sel.dataset.old=r.status;sel.setAttribute("aria-label",`Status der Anfrage von ${str(r.name,100)||"unbekannt"} vom ${fmtDate(r.created_at)}`);
       Object.entries(ANF_STATUS).forEach(([k,l])=>{const o=document.createElement("option");o.value=k;o.textContent=l;o.selected=k===r.status;sel.append(o)});
       gone.className="note anfgone";gone.textContent=anfGone(r);ts.append(sel,gone);tr.append(ts);
-      const td=document.createElement("td"),b=document.createElement("button");td.className="anfdel";
+      const td=document.createElement("td"),b=document.createElement("button"),v=document.createElement("button");td.className="anfdel";
+      v.type="button";v.className="btn linkbtn";v.textContent="Antwort vorschlagen";v.setAttribute("aria-label",`Antwort vorschlagen für die Anfrage von ${str(r.name,100)||"unbekannt"}`);
+      v.addEventListener("click",()=>adAnfVorschlag(v,r,tr));
       b.type="button";b.className="btn linkbtn";b.textContent="Löschen";b.setAttribute("aria-label",`Anfrage von ${str(r.name,100)||"unbekannt"} löschen`);
-      b.addEventListener("click",()=>adAnfDelete(b,r));td.append(b);tr.append(td);tb.append(tr);
+      b.addEventListener("click",()=>adAnfDelete(b,r));td.append(v,b);tr.append(td);tb.append(tr);
     });
     amsg("adAnfMsg",data.length?`${data.length} ${data.length===1?"Anfrage":"Anfragen"}, davon ${open} offen oder in Bearbeitung${data.length===100?" (die neuesten 100)":""}.`:"Noch keine Anfragen.");
   }catch(e){if(run!==adRun)return;console.warn("AIMN: Anfragen nicht geladen:",e&&e.message||e);amsg("adAnfMsg",dbMsg(e)+" (Anfragen konnten nicht geladen werden.)","err")}
@@ -1440,6 +1445,72 @@ async function adAnfStatus(sel){
     amsg("adAnfMsg",`Gespeichert: Die Anfrage ist jetzt „${ANF_STATUS[want]}“.${want==="erledigt"?` Sie wird nach ${ANF_KEEP_DAYS} Tagen automatisch gelöscht.`:""}`,"ok");
   }catch(e){if(run!==adRun)return;sel.value=old;console.warn("AIMN: Anfrage-Status nicht gespeichert:",e&&e.message||e);amsg("adAnfMsg",dbMsg(e)+" Nichts gespeichert.","err")}
   finally{if(run===adRun)sel.disabled=false}
+}
+/* Antwortvorschlag (V1.4, chatbotregeln.md Abschnitt 7): Der Browser schickt nur die Nummer der Anfrage und die
+   Anmeldung an die Funktion "chat". Sie prüft is_admin() in der Datenbank, liest das Anliegen selbst und schickt nur
+   das Anliegen an Claude, nie Name oder E-Mail. Den Platzhalter [Name] ersetzt erst dieser Browser.
+   Der Vorschlag steht nur im Textfeld: nichts wird gespeichert, nichts verschickt. */
+const VOR_TIMEOUT=30000;
+let vorBusy=false;
+function adAnfVorBox(tr,r){
+  let box=tr.nextElementSibling;
+  if(box&&box.classList.contains("anfvor"))return box;
+  box=document.createElement("tr");box.className="anfvor";
+  const td=document.createElement("td");td.colSpan=6;
+  const id="anfVor"+r.id,lab=document.createElement("label"),ta=document.createElement("textarea"),note=document.createElement("p");
+  lab.htmlFor=id;lab.textContent=`Antwortvorschlag für ${str(r.name,100)||"unbekannt"} (KI-generiert)`;
+  ta.id=id;ta.rows=9;ta.maxLength=3000;ta.spellcheck=true;
+  note.className="note";note.textContent="Von der KI erstellt: Bitte prüfen, Platzhalter in eckigen Klammern ausfüllen und selbst per E-Mail senden. Der Text wird nicht gespeichert.";
+  const bar=document.createElement("div"),copy=document.createElement("button"),close=document.createElement("button");bar.className="anfvorbar";
+  copy.type="button";copy.className="btn";copy.textContent="Kopieren";
+  copy.addEventListener("click",()=>adAnfCopy(ta));
+  close.type="button";close.className="btn linkbtn";close.textContent="Schließen";
+  close.addEventListener("click",()=>{box.remove();const v=tr.querySelector(".anfdel .btn");if(v)v.focus()});
+  bar.append(copy,close);td.append(lab,ta,note,bar);box.append(td);tr.after(box);
+  return box;
+}
+async function adAnfCopy(ta){
+  const text=ta.value;if(!text.trim()){amsg("adAnfMsg","Das Textfeld ist leer.","err");return}
+  /* Erst die moderne Zwischenablage, dann der ältere Weg über die Markierung, zuletzt Hinweis auf Strg+C */
+  let ok=false;
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);ok=true}}catch(_){}
+  if(!ok){ta.focus();ta.select();try{ok=document.execCommand("copy")}catch(_){}}
+  if(ok)amsg("adAnfMsg","Vorschlag kopiert. Jetzt in Ihre E-Mail einfügen.","ok");
+  else{ta.focus();ta.select();amsg("adAnfMsg","Kopieren ging nicht. Der Text ist markiert: bitte mit Strg+C kopieren.","err")}
+}
+async function adAnfVorschlag(b,r,tr){
+  if(b.getAttribute("aria-disabled")==="true"){amsg("adAnfMsg",b.title,"err");return}
+  if(vorBusy)return;
+  if(!CHAT_URL){amsg("adAnfMsg","Die Supabase-Adresse fehlt in js/supabase-config.js.","err");return}
+  let token="";
+  try{const {data}=await dbClient().auth.getSession();token=data&&data.session&&data.session.access_token||""}catch(_){}
+  if(!token){await dropSession();return}
+  vorBusy=true;const label=b.textContent;b.disabled=true;b.textContent="Wird erstellt …";
+  amsg("adAnfMsg","Antwortvorschlag wird erstellt …");
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),VOR_TIMEOUT);
+  let text=null,fail="Der Vorschlag konnte gerade nicht erstellt werden. Bitte später noch einmal versuchen.",status=0;
+  try{
+    const res=await fetch(CHAT_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({typ:"vorschlag",anfrage_id:r.id}),signal:ac.signal});
+    status=res.status;let d=null;try{d=await res.json()}catch(_){}
+    if(res.ok&&d&&typeof d.vorschlag==="string"&&d.vorschlag.trim())text=d.vorschlag.trim().slice(0,3000);
+    else if(res.status===404&&!(d&&d.error))fail="Die Funktion chat ist noch nicht eingerichtet.";
+    else if(d&&typeof d.error==="string"&&d.error.length<=300)fail=d.error;
+    if(!res.ok)console.warn("AIMN Vorschlag: Status",res.status);
+  }catch(e){console.warn("AIMN Vorschlag:",e&&e.name==="AbortError"?"Zeitüberschreitung":e)}
+  finally{clearTimeout(t);vorBusy=false}
+  b.textContent=label;
+  if(status===401){b.disabled=false;await dropSession();return}
+  if(!text){
+    /* Anfrage vor dem Stichtag: Knopf bleibt gesperrt (aria-disabled, damit der Fokus bleibt), sonst erneut versuchbar */
+    b.disabled=false;if(status===403){b.setAttribute("aria-disabled","true");b.title=fail;b.focus()}
+    amsg("adAnfMsg",fail,"err");return
+  }
+  b.disabled=false;
+  /* Namen erst hier einsetzen: Claude kennt ihn nicht */
+  const name=str(r.name,100);if(name)text=text.split("[Name]").join(name);
+  const box=adAnfVorBox(tr,r),ta=box.querySelector("textarea");
+  ta.value=text;ta.focus();
+  amsg("adAnfMsg","Antwortvorschlag erstellt. Bitte prüfen und anpassen; gesendet wird nichts.","ok");
 }
 const anfArm=new WeakMap();
 async function adAnfDelete(b,r){
@@ -1509,7 +1580,8 @@ initAuth();
    Antworten werden nur als Text eingesetzt (textContent), nie als HTML. Der Chat zählt keine Statistik-Ereignisse.
    Kontaktformular (V1.2): erscheint nur, wenn die Funktion aktion "kontaktformular" meldet (feste Liste).
    Name, E-Mail und Anliegen gehen mit typ "anfrage" an dieselbe Funktion und von dort nur in die Tabelle
-   anfragen, nie an die KI. Auch das Formular speichert nichts im Browser. */
+   anfragen, nicht an die KI. Auch das Formular speichert nichts im Browser. Erst wenn der Admin in der
+   Verwaltung „Antwort vorschlagen“ klickt (V1.4), geht nur das Anliegen an Claude, nie Name oder E-Mail. */
 const CHAT_MAX=500,CHAT_HIST=10,CHAT_TIMEOUT=30000;
 const CHAT_ACTIONS=["keine","kontaktformular"];
 const CF_MAX={name:100,mail:254,text:1000};
