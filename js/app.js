@@ -869,7 +869,8 @@ async function doRegister(){
   if(!NAME_RE.test(d.last))er.r_last="Bitte Nachnamen angeben (1 bis 40 Buchstaben).";
   if(!EMAIL_RE.test(d.email))er.r_email="Bitte eine gültige E-Mail-Adresse angeben, z. B. max@beispiel.de.";
   if(d.pw.length<8)er.r_pw="Das Passwort braucht mindestens 8 Zeichen.";else if(d.pw.length>72)er.r_pw="Höchstens 72 Zeichen.";
-  amsg("regMsg","");if(fieldErr(["r_first","r_last","r_email","r_pw"],er))return;
+  if(!$("r_ok").checked)er.r_ok="Bitte bestätige, dass du die Datenschutzhinweise gelesen hast.";   /* Pflicht-Häkchen; wird nicht gespeichert */
+  amsg("regMsg","");if(fieldErr(["r_first","r_last","r_email","r_pw","r_ok"],er))return;
   busy("regBtn",true,"Wird registriert …");
   const back=/^https?:$/.test(location.protocol)?location.origin+location.pathname:undefined;   /* Bestätigungslink führt zurück auf konto.html */
   try{
@@ -918,6 +919,7 @@ function initAuth(){
   const hp=new URLSearchParams(location.hash.slice(1));
   if(hp.get("error_code")||hp.get("error")){amsg("loginMsg","Der Bestätigungslink ist abgelaufen oder ungültig. Bitte melde dich an oder registriere dich erneut.","err");history.replaceState(null,"",location.pathname+location.search)}
   window.addEventListener("hashchange",()=>{if(authKnown&&!authUser){amsg("loginMsg","");amsg("regMsg","");showAcct();$("dTitle").focus()}});
+  if($("r_ok"))$("r_ok").addEventListener("change",()=>{if($("r_ok").checked){$("r_ok_e").textContent="";$("r_ok").setAttribute("aria-invalid","false")}});
   document.addEventListener("submit",e=>{const id=e.target.id;if(id==="loginF")doLogin();else if(id==="regF")doRegister();else if(id==="profF")saveProfile();else if(id==="pwF")saveNewPw()});
   $("logoutBtn").addEventListener("click",doLogout);
   /* Anmelden und Registrieren starten immer leer: nach "Zurück" (Seiten-Cache) und beim Abmelden werden die Felder geleert */
