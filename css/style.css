@@ -183,7 +183,6 @@ aside.filters{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 
 .tag{font-size:13px;font-weight:700;padding:2px 8px;border-radius:5px;background:var(--ink);color:var(--bg)}
 .tag.new{background:var(--tq);color:var(--bg)}
 input::placeholder{color:var(--mute);opacity:1}
-footer .news input::placeholder{color:#a9bcc3}
 .ch{display:flex;gap:12px;align-items:flex-start;margin-top:14px}
 .ch h3{font-size:17px;line-height:1.25;letter-spacing:-.01em}
 .ch h3 button{all:unset;cursor:pointer}
@@ -362,9 +361,6 @@ footer .fc{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:32px}
 footer h4{color:#fff;font-size:15px;margin-bottom:10px}
 footer p{margin:4px 0;color:#a9bcc3}
 footer a{color:#c9d7dc}
-footer .news{display:flex;gap:8px;margin-top:12px}
-footer .news input{flex:1;height:44px;border-radius:8px;border:1px solid #2b4150;background:#132a3a;color:#fff;padding:0 12px;font-size:16px}
-footer .news .btn{border:0}
 footer .bottom{border-top:1px solid #20384a;margin-top:36px;padding-top:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#8fa5ad;font-size:14px}
 /* ===== Barrierefreiheit V2.2 (WCAG 2.2 AA) =====
    Text >= 4,5:1 (große Schrift 3:1). Rahmen von Bedienelementen und Fokus >= 3:1.
@@ -411,7 +407,6 @@ button:disabled,.btn:disabled{opacity:.6;cursor:not-allowed;border-style:dashed}
 .line{border-bottom-color:var(--line2)}
 .drawer{border-left:1px solid var(--line2)}
 .dh{background:var(--bg)}
-footer .news input{border-color:#7f97a3}
 footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outline-color:#74e4aa}
 .util a{color:#fff}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}

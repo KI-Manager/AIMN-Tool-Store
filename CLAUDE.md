@@ -9,6 +9,7 @@
 - Datenbank: Name, Preis, Kurztext und technische Daten kommen aus `products` (nur aktive, Reihenfolge `sort_order`), geladen von `loadCatalog()` in `js/app.js`. Die Werte in `app.js` und im HTML sind nur Rückfall; die Datenbank überschreibt sie. Inaktive Produkte verschwinden aus Katalog und Suche. Antwortet die Datenbank nicht, erscheint ein deutscher Hinweis, „In den Warenkorb“ und die Kasse sind gesperrt.
 - Werte aus der Datenbank werden geprüft und nur als Text eingesetzt (`textContent` oder `esc()`), nie als HTML.
 - Alle Schaltflächen und Funktionen müssen tatsächlich funktionieren.
+- Kein Newsletter- oder E-Mail-Feld ohne echte Funktion (das Fußfeld „E-Mail für Neuigkeiten“ wurde an Tag 55 entfernt). Ein echter Newsletter bräuchte Einwilligung mit Bestätigungsmail (Double-Opt-in), Abmeldung, Mail-Dienst und Eintrag im Datenschutz; nur nach eigenem Plan.
 
 ## Inhalte und Daten
 - Nur fiktive Produkte und Kundendaten, keine echten personenbezogenen Daten.
@@ -57,7 +58,7 @@
 ## Technik
 - Datenschutz, Sicherheit und responsive Darstellung (Computer, Tablet, Smartphone) beachten.
 - Keine externen Server oder CDNs. Schriften liegen lokal in `fonts/`. Einzige Ausnahme ist die eigene Supabase-Datenbank (nur Datenabruf; ihre Adresse steht in der Content-Security-Policy jeder Seite unter `connect-src`). Bibliotheken wie supabase-js liegen lokal in `js/vendor/`, mit fester Version, Lizenzdatei und geprüfter Prüfsumme; vor jedem Download aus dem Internet nachfragen.
-- Versionsnummer gegen veraltete Dateien im Browser: Jede Seite bindet die eigenen Dateien mit derselben Nummer ein (`css/style.css?v=…`, `js/theme-init.js?v=…`, `js/supabase-config.js?v=…`, `js/app.js?v=…`; aktuell `?v=1.6`). **Bei jedem Update, das CSS oder JS ändert, die Nummer auf allen Seiten erhöhen** (auch in `produkte/`), sonst sehen Besucher bis zu 10 Minuten den alten Stand (Zwischenspeicher von GitHub Pages). Neue Seiten übernehmen die aktuelle Nummer. `js/vendor/` bekommt keine, dort steht die Version im Dateinamen.
+- Versionsnummer gegen veraltete Dateien im Browser: Jede Seite bindet die eigenen Dateien mit derselben Nummer ein (`css/style.css?v=…`, `js/theme-init.js?v=…`, `js/supabase-config.js?v=…`, `js/app.js?v=…`; aktuell `?v=1.7`). **Bei jedem Update, das CSS oder JS ändert, die Nummer auf allen Seiten erhöhen** (auch in `produkte/`), sonst sehen Besucher bis zu 10 Minuten den alten Stand (Zwischenspeicher von GitHub Pages). Neue Seiten übernehmen die aktuelle Nummer. `js/vendor/` bekommt keine, dort steht die Version im Dateinamen.
 - Jede Seite hat dieselbe Content-Security-Policy im `<head>` (Skripte nur aus eigenen Dateien). Ändert sich die Supabase-Adresse, sie auf allen Seiten und in `js/supabase-config.js` anpassen.
 - Schlüssel: Project URL und **Publishable Key** (`sb_publishable_…`) dürfen in die Website (`js/supabase-config.js`); sie sind öffentlich, die Rechte regeln Grants und Row Level Security. **Secret Key und Datenbank-Passwort nie**: nicht in die Website, nicht in eine `.env`, nicht ins Repository, nicht in den Chat. (GitHub Pages hat keinen Server, der eine `.env` lesen könnte.)
 
