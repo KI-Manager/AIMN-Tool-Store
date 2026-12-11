@@ -266,6 +266,8 @@ grant  execute on function public.is_admin() to anon, authenticated;
 --       3. leer -> null
 --     Dadurch erfüllt der Wert immer die Prüfregeln und keine
 --     Registrierung scheitert am Trigger.
+--     Seit Tag 55 ersetzt kontodaten.sql diese Funktion: Sie entfernt den
+--     Namen danach aus den Anmeldedaten (Name nur noch in profiles).
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
