@@ -1,0 +1,17 @@
+# Einheitliche Zeilenenden für das ganze Projekt (Unix-Zeilenende LF),
+# im Repository UND im Arbeitsordner, unabhängig von core.autocrlf.
+# So zeigt git diff nur echte Inhaltsänderungen, nie "alle Zeilen geändert".
+* text=auto eol=lf
+
+# Binärdateien: nie umwandeln
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
+*.gif   binary
+*.ico   binary
+*.woff  binary
+*.woff2 binary
+
+# Fremde Bibliotheken byte-genau lassen (Prüfsumme in js/vendor/README.md)
+js/vendor/** -text
