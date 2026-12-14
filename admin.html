@@ -9,12 +9,12 @@
 <title>Verwaltung · AIMN Tool Store (Demo)</title>
 <meta name="description" content="Interne Verwaltung des AIMN Demo-Shops. Nur für die Rolle Admin.">
 <meta name="color-scheme" content="light dark">
-<script src="js/theme-init.js?v=1.9"></script>
+<script src="js/theme-init.js?v=1.10"></script>
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/style.css?v=1.9">
+<link rel="stylesheet" href="css/style.css?v=1.10">
 <script src="js/vendor/supabase-2.119.0.js" defer></script>
-<script src="js/supabase-config.js?v=1.9" defer></script>
-<script src="js/app.js?v=1.9" defer></script>
+<script src="js/supabase-config.js?v=1.10" defer></script>
+<script src="js/app.js?v=1.10" defer></script>
 </head>
 <body data-base="">
 <main id="start" data-bg>
@@ -152,7 +152,7 @@
       <h2 id="cmsFaqH">Häufige Fragen (FAQ)</h2>
       <p class="note">Erscheinen auf der Seite <a href="faq.html" target="_blank" rel="noopener">Häufige Fragen<span class="sr"> (öffnet neuen Tab)</span></a>, sortiert nach „Reihenfolge“ (kleine Zahl zuerst). Veröffentlichte FAQ nutzt auch der Chat-Assistent als Wissen.</p>
       <p class="amsg" id="cms_faq_msg" role="status" aria-live="polite"></p>
-      <div class="atable"><table aria-labelledby="cmsFaqH">
+      <div class="atable"><table class="cmstable" aria-labelledby="cmsFaqH">
         <thead><tr><th scope="col" class="num hide-s">Nr.</th><th scope="col">Frage</th><th scope="col">Status</th><th scope="col" class="hide-s">Geändert</th><th scope="col"><span class="sr">Aktionen</span></th></tr></thead>
         <tbody id="cms_faq_list"></tbody>
       </table></div>
@@ -172,7 +172,7 @@
       <h2 id="cmsBanH">Aktionsbanner</h2>
       <p class="note">Hinweisleiste oben auf jeder Seite des Shops (nicht hier in der Verwaltung). Sichtbar ist höchstens ein Banner: das veröffentlichte, gerade gültige mit dem spätesten Beginn.</p>
       <p class="amsg" id="cms_aktionsbanner_msg" role="status" aria-live="polite"></p>
-      <div class="atable"><table aria-labelledby="cmsBanH">
+      <div class="atable"><table class="cmstable" aria-labelledby="cmsBanH">
         <thead><tr><th scope="col">Text</th><th scope="col" class="hide-s">Zeitraum</th><th scope="col">Status</th><th scope="col" class="hide-s">Geändert</th><th scope="col"><span class="sr">Aktionen</span></th></tr></thead>
         <tbody id="cms_aktionsbanner_list"></tbody>
       </table></div>
@@ -193,7 +193,7 @@
       <h2 id="cmsSeiH">Seitentexte</h2>
       <p class="note">Texte ganzer Seiten. Bisher gibt es die Seite <a href="ueber-uns.html" target="_blank" rel="noopener">Über uns<span class="sr"> (öffnet neuen Tab)</span></a>; je Seite ein Text.</p>
       <p class="amsg" id="cms_seitentexte_msg" role="status" aria-live="polite"></p>
-      <div class="atable"><table aria-labelledby="cmsSeiH">
+      <div class="atable"><table class="cmstable" aria-labelledby="cmsSeiH">
         <thead><tr><th scope="col">Seite</th><th scope="col" class="hide-s">Überschrift</th><th scope="col">Status</th><th scope="col" class="hide-s">Geändert</th><th scope="col"><span class="sr">Aktionen</span></th></tr></thead>
         <tbody id="cms_seitentexte_list"></tbody>
       </table></div>
@@ -213,7 +213,7 @@
       <h2 id="cmsLogH">Verlauf</h2>
       <p class="note">Die letzten 20 Änderungen. Die Datenbank schreibt den Verlauf selbst; niemand kann ihn ändern. Einträge werden nach 12 Monaten gelöscht.</p>
       <p class="amsg" id="cmsLogMsg" role="status" aria-live="polite"></p>
-      <div class="atable"><table aria-labelledby="cmsLogH">
+      <div class="atable"><table class="cmslogtable" aria-labelledby="cmsLogH">
         <thead><tr><th scope="col">Zeit</th><th scope="col">Wer</th><th scope="col" class="hide-s">Bereich</th><th scope="col">Inhalt</th><th scope="col">Was</th></tr></thead>
         <tbody id="cmsLog"></tbody>
       </table></div>

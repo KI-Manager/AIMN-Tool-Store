@@ -711,3 +711,18 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 .atable td.cmsstat{min-width:11ch}
 .atable td.cmsstat,.atable td.aacts,.atable td.aacts .btn{overflow-wrap:normal;word-break:normal;hyphens:manual}
 @media(max-width:600px){.cmsform{grid-template-columns:minmax(0,1fr)}.cmsbtns .btn{flex:1 1 auto}.atable td.aacts .btn{padding:4px 8px}}
+/* Inhalte (Mini-CMS) auf schmalen Bildschirmen: jede Zeile als Karte, damit Titel nicht senkrecht umbrechen */
+@media(max-width:600px){
+  .cmstable thead,.cmslogtable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .cmstable,.cmstable tbody,.cmslogtable,.cmslogtable tbody,.cmslogtable tr,.cmslogtable th,.cmslogtable td{display:block;width:auto}
+  .cmstable tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;border-bottom:1px solid var(--line);padding:10px 0}
+  .atable .cmstable th,.atable .cmstable td{display:block;border:0;padding:0;overflow-wrap:break-word}
+  .atable .cmstable tbody th{flex:1 1 100%}
+  .atable .cmstable td.cmsstat{min-width:0}
+  .atable .cmstable td.aacts{display:flex;flex-direction:row;gap:6px;margin-left:auto}
+  .atable .cmstable .hide-s{display:none}
+  .cmslogtable tr{border-bottom:1px solid var(--line);padding:10px 0}
+  .atable .cmslogtable th,.atable .cmslogtable td{border:0;padding:3px 0;overflow-wrap:break-word}
+  .cmslogtable [data-label]::before{content:attr(data-label) ": ";font-size:13px;font-weight:600;color:var(--mute)}
+  .atable .cmslogtable .hide-s{display:none}
+}
