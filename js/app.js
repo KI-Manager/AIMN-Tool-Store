@@ -625,11 +625,14 @@ function applyCatalog(rows){
 const RELATED=PRODUCT?[...document.querySelectorAll(".related [data-add]")].map(b=>b.dataset.add):[];
 const NOTE={frei:"Keine Kosten, keine Zahlungsdaten nötig",einmal:"einmalig pro Platz, inkl. 19 % MwSt.",abo:"pro Platz und Monat, monatlich kündbar"};
 const initials=s=>s.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+/* Seitentitel einer Produktseite, gleiches Muster wie im <title> der HTML-Datei:
+   "Name (Art) · AIMN Tool Store (Demo)"; die Art entfällt, wenn sie schon im Namen steht (z. B. „CRM-Pflege-Workflow“) */
+const productTitle=(name,art)=>`${name}${art&&!name.toLowerCase().includes(art.toLowerCase())?` (${art})`:""} · AIMN Tool Store (Demo)`;
 function applyProduct(){
   const p=byId[PRODUCT.dataset.id];if(!p)return;
   const all=k=>document.querySelectorAll(`#product [data-db="${k}"]`);
   const put=(k,v)=>all(k).forEach(el=>{el.textContent=v});
-  put("name",p.name);document.title=`${p.name} · AIMN Tool Store`;
+  put("name",p.name);document.title=productTitle(p.name,TYPE1[p.type]);
   const md=document.querySelector('meta[name="description"]');if(md)md.setAttribute("content",p.desc);
   put("desc",p.desc);put("vendor",p.vendor);put("type1",TYPE1[p.type]);put("vendorini",initials(p.vendor));
   all("typelink").forEach(a=>{a.textContent=TYPES[p.type];a.href=`${BASE}index.html?typ=${p.type}#katalog`});
@@ -1886,6 +1889,7 @@ async function cmsLoadLog(run){
       const who=r.geaendert_von?(p?[cleanName(p.first_name),cleanName(p.last_name)].filter(Boolean).join(" ")||"Admin ohne Namen":"gelöschtes Konto"):"Supabase-Dashboard";
       cell(tr,fmtDate(r.geaendert_at),"","th");cell(tr,who);cell(tr,CMS_AREA[r.tabelle],"hide-s");
       cell(tr,cmsShort(CMS_CFG[r.tabelle].title(row),60));cell(tr,cmsWhat(r));
+      ["Zeit","Wer","Bereich","Inhalt","Was"].forEach((l,i)=>{if(tr.children[i])tr.children[i].dataset.label=l});   /* Beschriftung für die Kartenansicht am Smartphone */
       tb.append(tr);
     });
     amsg("cmsLogMsg",data.length?"":"Noch keine Änderungen.");

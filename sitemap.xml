@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Alle öffentlichen Seiten des AIMN Tool Store (Demo). Nicht enthalten: konto.html, warenkorb.html, admin.html (noindex).
+     Neue öffentliche Seite oder neues Produkt: hier eintragen, lastmod bei Änderungen anpassen. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/faq.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/ueber-uns.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/impressum.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/datenschutz.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/ads.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/ci.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/coldmail.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/content.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/crm.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/inbox.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/leads.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/markt.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/meeting.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/office.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/onboard.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/pdev.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/pmanager.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/pmarketing.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/policy.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/rechnung.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/refund.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/review.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/risk.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/roi.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/seo.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/starter.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/support.html</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://ki-manager.github.io/AIMN-Tool-Store/produkte/ticket.html</loc><lastmod>2026-12-14</lastmod></url>
+</urlset>
