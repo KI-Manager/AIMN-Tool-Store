@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://chggwbvdebziwftzsfcl.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
+<title>Über uns · AIMN Tool Store (Demo)</title>
+<meta name="description" content="Über den AIMN Tool Store, einen Demo-Shop für KI-Werkzeuge aus der Weiterbildung KI-Manager.">
+<meta name="color-scheme" content="light dark">
+<script src="js/theme-init.js?v=1.9"></script>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="stylesheet" href="css/style.css?v=1.9">
+<script src="js/vendor/supabase-2.119.0.js" defer></script>
+<script src="js/supabase-config.js?v=1.9" defer></script>
+<script src="js/app.js?v=1.9" defer></script>
+</head>
+<body data-base="">
+<main id="start" data-bg>
+<!-- Überschrift und Text kommen aus der Tabelle seitentexte (seite = ueber-uns, nur veröffentlicht), gepflegt in der Verwaltung, Reiter „Inhalte“. Nur als Text eingesetzt. -->
+<div id="seitePage" data-seite="ueber-uns" class="wrap acctpage legal">
+  <nav class="crumbs" aria-label="Brotkrumen"><a href="index.html#katalog">Katalog</a><span>/</span><span aria-current="page">Über uns</span></nav>
+  <h1 id="dTitle" tabindex="-1">Über uns</h1>
+  <p class="amsg" id="seiteMsg" role="status" aria-live="polite"></p>
+  <section class="acard cmstext" id="seiteText" aria-labelledby="dTitle"></section>
+  <p><button class="btn" id="seiteRetry" type="button" hidden>Erneut versuchen</button></p>
+</div>
+</main>
+</body>
+</html>

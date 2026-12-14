@@ -672,3 +672,42 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
   .msg{max-width:94%}
 }
 @media print{.chatbtn,.chat{display:none!important}}
+
+/* Mini-CMS (Tag 56): Aktionsbanner, FAQ-Seite, Seitentexte, Reiter „Inhalte“ in der Verwaltung.
+   Inhalte sind reiner Text; Zeilenumbrüche innerhalb eines Absatzes zeigt pre-line. */
+.promo{background:var(--tqS);color:var(--ink);border-bottom:1px solid var(--line)}
+.promo[hidden]{display:none}
+.promo .wrap{padding-top:9px;padding-bottom:9px}
+.promo p{margin:0;font-size:15px;font-weight:600;text-align:center;overflow-wrap:anywhere}
+.promo a{color:var(--tq);text-decoration:underline;text-underline-offset:3px}
+.faqlist{display:grid;gap:10px;margin:8px 0 20px}
+.faqitem{background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.faqitem summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:12px 18px;font-weight:600;font-size:17px;cursor:pointer;list-style:none;overflow-wrap:anywhere}
+.faqitem summary::-webkit-details-marker{display:none}
+.faqitem summary::after{content:"";flex-shrink:0;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+.faqitem[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.faqitem summary:hover{background:var(--soft);border-radius:12px}
+.faqitem[open] summary{border-bottom:1px solid var(--line);border-radius:12px 12px 0 0}
+.faqa{padding:12px 18px 4px}
+.faqa p,.cmstext p{white-space:pre-line;line-height:1.6;overflow-wrap:anywhere;margin:0 0 12px}
+.cmstext:empty{display:none}
+.cmstext p:last-child{margin-bottom:0}
+#faqRetry[hidden],#seiteRetry[hidden]{display:none}
+/* Verwaltung: Formulare für Inhalte */
+.cmsnew{margin-top:12px}
+.cmsnew[hidden]{display:none}
+.cmsform{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.cmsform[hidden]{display:none}
+.cmsform h3{font-size:17px;margin:0}
+.cmsform textarea,.cmsform select{display:block;width:100%;box-sizing:border-box;border:1px solid var(--field);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;margin-top:6px}
+.cmsform textarea{padding:10px 12px;line-height:1.5;resize:vertical;min-height:120px}
+.cmsform select{height:48px;padding:0 10px}
+.cmsform textarea:focus,.cmsform select:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0 2px var(--focus)}
+.cmsform textarea[aria-invalid=true],.cmsform select[aria-invalid=true]{border:2px solid var(--amber)}
+.cmsbtns{display:flex;flex-wrap:wrap;gap:10px}
+.cmsbtns .btn{margin:0}
+.atable tr.off th{color:var(--mute)}
+.atable{position:relative}   /* hält unsichtbare Screenreader-Texte (.sr) im Tabellenrahmen */
+.atable td.cmsstat{min-width:11ch}
+.atable td.cmsstat,.atable td.aacts,.atable td.aacts .btn{overflow-wrap:normal;word-break:normal;hyphens:manual}
+@media(max-width:600px){.cmsform{grid-template-columns:minmax(0,1fr)}.cmsbtns .btn{flex:1 1 auto}.atable td.aacts .btn{padding:4px 8px}}
