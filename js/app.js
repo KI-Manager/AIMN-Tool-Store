@@ -131,7 +131,7 @@ const top=`
 <div class="util" data-bg><div class="wrap"><span><b>Demo-Shop</b> · Alle Produkte, Anbieter und Preise sind erfunden. Es fließt kein echtes Geld.</span><span>Testgutschein DEMO10 · Testkarte 4242 4242 4242 4242</span></div></div>
 <header data-bg>
   <div class="wrap hbar">
-    <a class="logo" href="${HOME?"#start":BASE+"index.html"}" id="home" aria-label="AIMN Tool Store, Startseite"><img src="${BASE}img/logo.png" alt=""><b>AIMN</b><span>Tool Store</span></a>
+    <a class="logo" href="${HOME?"#start":BASE+"index.html"}" id="home" aria-label="AIMN Tool Store, Startseite"><img src="${BASE}img/logo.png" alt="" width="96" height="96"><b>AIMN</b><span>Tool Store</span></a>
     <button class="btn menubtn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mainnav">Menü</button>
     <nav class="mainnav" id="mainnav" aria-label="Hauptnavigation"><a href="${H0}#katalog">Katalog</a><a href="${H0}#sammlungen">Sammlungen</a><a href="${H0}#pruefung">So prüfen wir</a></nav>
     <form class="search" id="sform" role="search">
@@ -163,7 +163,7 @@ const bottom=`
 <footer data-bg>
   <div class="wrap">
     <div class="fc">
-      <div><a class="logo" href="#start" style="color:#fff"><img src="${BASE}img/logo.png" alt=""><b>AIMN</b></a><p style="margin-top:12px">AI Manager Network. Ein Übungsprojekt der Weiterbildung KI-Manager, kein echter Shop.</p></div>
+      <div><a class="logo" href="#start" style="color:#fff"><img src="${BASE}img/logo.png" alt="" width="96" height="96"><b>AIMN</b></a><p style="margin-top:12px">AI Manager Network. Ein Übungsprojekt der Weiterbildung KI-Manager, kein echter Shop.</p></div>
       <div><h4>Store</h4><p><a href="${H0}#katalog">Alle Werkzeuge</a></p><p><a href="${H0}#sammlungen">Sammlungen</a></p><p><a href="${H0}#pruefung">So prüfen wir</a></p><p><a href="${BASE}ueber-uns.html">Über uns</a></p></div>
       <div><h4>Hilfe (fiktiv)</h4><p><a href="${BASE}faq.html">Häufige Fragen</a></p><p>Widerruf: 14 Tage bei Einmalkäufen</p><p>Abos monatlich kündbar</p><p>hallo@aimn-demo.example</p></div>
       <div><h4>Datenschutz</h4><p>Warenkorb und Merkliste bleiben in deinem Browser. Produktdaten, Konten und Bestellungen liegen in unserer Datenbank bei Supabase in Frankfurt (EU); Passwörter nur als Hashwert, Kartendaten nie. Statistik nur mit deinem Ja, ohne Namen, 30 Tage. Chat-Fragen beantwortet eine KI von Anthropic (USA); Protokoll ohne E-Mail und Telefon, 30 Tage.</p></div>
@@ -176,7 +176,7 @@ const bottom=`
 <section class="panel drawer" id="cart" role="dialog" aria-modal="true" aria-labelledby="cTitle"><div class="dh"><h2 id="cTitle">Warenkorb</h2><button class="x" data-close aria-label="Schließen"><svg class="ico"><use href="#i-x"/></svg></button></div><p class="cstatus note" id="cStatus" role="status" aria-live="polite"></p><div class="db" id="cBody"></div></section>
 <section class="panel drawer" id="favs" role="dialog" aria-modal="true" aria-labelledby="fTitle"><div class="dh"><h2 id="fTitle">Merkliste</h2><button class="x" data-close aria-label="Schließen"><svg class="ico"><use href="#i-x"/></svg></button></div><div class="db" id="fBody"></div></section>
 <section class="panel sheet" id="checkout" role="dialog" aria-modal="true" aria-labelledby="kTitle">
-  <div class="dh"><a class="logo" href="#start" data-close><img src="${BASE}img/logo.png" alt=""><b>AIMN</b></a><h2 id="kTitle" style="font-size:17px;display:flex;gap:8px;align-items:center;color:var(--ink2)"><svg class="ico"><use href="#i-lock"/></svg>Demo-Kasse</h2><button class="x" data-close aria-label="Kasse schließen"><svg class="ico"><use href="#i-x"/></svg></button></div>
+  <div class="dh"><a class="logo" href="#start" data-close><img src="${BASE}img/logo.png" alt="" width="96" height="96"><b>AIMN</b></a><h2 id="kTitle" style="font-size:17px;display:flex;gap:8px;align-items:center;color:var(--ink2)"><svg class="ico"><use href="#i-lock"/></svg>Demo-Kasse</h2><button class="x" data-close aria-label="Kasse schließen"><svg class="ico"><use href="#i-x"/></svg></button></div>
   <div class="db" style="padding:0"><div class="kwrap" id="kBody"></div></div>
 </section>
 <section class="consent" id="consent" aria-labelledby="consentH" hidden>
@@ -733,7 +733,7 @@ async function loadPromo(){
 /* FAQ-Seite: aufklappbare Fragen (<details>), mit Tastatur und Screenreader bedienbar */
 const FAQPAGE=!!document.getElementById("faqPage");
 async function loadFaq(){
-  const list=$("faqList"),btn=$("faqRetry");btn.hidden=true;
+  const list=$("faqList"),btn=$("faqRetry");btn.hidden=true;list.setAttribute("aria-busy","true");   /* hält per CSS Platz frei, solange geladen wird */
   $("faqMsg").dataset.kind="";$("faqMsg").textContent="Fragen werden geladen …";   /* direkt, damit ein späteres Leeren greift */
   try{
     const c=dbClient();if(!c)throw new Error("Keine gültige Datenbank-Konfiguration");
@@ -749,12 +749,12 @@ async function loadFaq(){
     console.warn("AIMN: FAQ nicht geladen:",e&&e.message||e);
     list.replaceChildren();btn.hidden=false;
     amsg("faqMsg","Die Fragen konnten gerade nicht geladen werden. Bitte versuche es erneut.","err");
-  }
+  }finally{list.removeAttribute("aria-busy")}
 }
 /* Seitentext (z. B. Über uns): Überschrift und Absätze aus seitentexte */
 const SEITE=(()=>{const el=document.getElementById("seitePage");const s=el&&el.dataset.seite;return s&&CMS_SEITEN[s]?s:null})();
 async function loadSeite(){
-  const body=$("seiteText"),btn=$("seiteRetry");btn.hidden=true;
+  const body=$("seiteText"),btn=$("seiteRetry");btn.hidden=true;body.setAttribute("aria-busy","true");   /* hält per CSS Platz frei, solange geladen wird */
   $("seiteMsg").dataset.kind="";$("seiteMsg").textContent="Text wird geladen …";
   try{
     const c=dbClient();if(!c)throw new Error("Keine gültige Datenbank-Konfiguration");
@@ -768,7 +768,7 @@ async function loadSeite(){
     console.warn("AIMN: Seitentext nicht geladen:",e&&e.message||e);
     body.replaceChildren();btn.hidden=false;
     amsg("seiteMsg","Der Text konnte gerade nicht geladen werden. Bitte versuche es erneut.","err");
-  }
+  }finally{body.removeAttribute("aria-busy")}
 }
 loadPromo();
 if(FAQPAGE){$("faqRetry").addEventListener("click",loadFaq);loadFaq()}
