@@ -726,3 +726,29 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
   .cmslogtable [data-label]::before{content:attr(data-label) ": ";font-size:13px;font-weight:600;color:var(--mute)}
   .atable .cmslogtable .hide-s{display:none}
 }
+/* PageSpeed (Layout Shifts): Platz vorab freihalten, bis JavaScript die Inhalte einsetzt.
+   Kopfzeile: Hinweisleiste + Header kommen aus buildShell. Bis dahin hält ein leerer Block ihre Höhe frei
+   (gemessen je Breite, Stand 14.12.2026). Sobald der Header da ist, greift :has() nicht mehr und der Block verschwindet.
+   Ändert sich die Kopfzeile oder der Hinweistext, die Werte neu messen (Abstand von <main> zum Seitenanfang). */
+body:not(:has(> header))::before{content:"";display:block;height:var(--shell-h,101px)}
+@media(max-width:1240px){body{--shell-h:159px}}
+@media(max-width:979px){body{--shell-h:177px}}
+@media(max-width:659px){body{--shell-h:241px}}
+@media(max-width:601px){body{--shell-h:261px}}
+@media(max-width:600px){body{--shell-h:107px}}
+@media(max-width:560px){body{--shell-h:155px}}
+@media(max-width:438px){body{--shell-h:147px}}
+@media(max-width:435px){body{--shell-h:201px}}
+@media(max-width:334px){body{--shell-h:221px}}
+/* Konto-Knopf: gleiche Breite für „Konto“ (vor dem Laden), „Anmelden“ und kurze Namen */
+.acct{min-width:124px}
+@media(max-width:600px){.acct{min-width:118px}}
+/* FAQ und Seitentexte: Platz nur während des Ladens (aria-busy, gesetzt im HTML und von loadFaq/loadSeite); Höhe bei 5 FAQ bzw. 3 Absätzen.
+   Bei Fehler oder ohne Inhalt fällt die Reservierung weg, der leere Textkasten bleibt wie bisher ausgeblendet. */
+.faqlist[aria-busy=true]:empty{min-height:298px}
+@media(max-width:340px){.faqlist[aria-busy=true]:empty{min-height:351px}}
+.cmstext[aria-busy=true]:empty{display:block;visibility:hidden;min-height:219px}
+@media(max-width:700px){.cmstext[aria-busy=true]:empty{min-height:270px}}
+@media(max-width:480px){.cmstext[aria-busy=true]:empty{min-height:339px}}
+@media(max-width:400px){.cmstext[aria-busy=true]:empty{min-height:364px}}
+@media(max-width:340px){.cmstext[aria-busy=true]:empty{min-height:467px}}

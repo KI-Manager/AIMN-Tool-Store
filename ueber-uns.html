@@ -9,12 +9,14 @@
 <meta name="description" content="Über den AIMN Tool Store, einen Demo-Shop für KI-Werkzeuge aus der Weiterbildung KI-Manager.">
 <link rel="canonical" href="https://ki-manager.github.io/AIMN-Tool-Store/ueber-uns.html">
 <meta name="color-scheme" content="light dark">
-<script src="js/theme-init.js?v=1.10"></script>
+<script src="js/theme-init.js?v=1.11"></script>
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/style.css?v=1.10">
+<link rel="preconnect" href="https://chggwbvdebziwftzsfcl.supabase.co" crossorigin>
+<link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=1.11">
 <script src="js/vendor/supabase-2.119.0.js" defer></script>
-<script src="js/supabase-config.js?v=1.10" defer></script>
-<script src="js/app.js?v=1.10" defer></script>
+<script src="js/supabase-config.js?v=1.11" defer></script>
+<script src="js/app.js?v=1.11" defer></script>
 </head>
 <body data-base="">
 <main id="start" data-bg>
@@ -23,7 +25,7 @@
   <nav class="crumbs" aria-label="Brotkrumen"><a href="index.html#katalog">Katalog</a><span>/</span><span aria-current="page">Über uns</span></nav>
   <h1 id="dTitle" tabindex="-1">Über uns</h1>
   <p class="amsg" id="seiteMsg" role="status" aria-live="polite"></p>
-  <section class="acard cmstext" id="seiteText" aria-labelledby="dTitle"></section>
+  <section class="acard cmstext" id="seiteText" aria-labelledby="dTitle" aria-busy="true"></section>
   <p><button class="btn" id="seiteRetry" type="button" hidden>Erneut versuchen</button></p>
 </div>
 </main>
