@@ -9,12 +9,12 @@
 <title>Verwaltung · AIMN Tool Store (Demo)</title>
 <meta name="description" content="Interne Verwaltung des AIMN Demo-Shops. Nur für die Rolle Admin.">
 <meta name="color-scheme" content="light dark">
-<script src="js/theme-init.js?v=1.8"></script>
+<script src="js/theme-init.js?v=1.9"></script>
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/style.css?v=1.8">
+<link rel="stylesheet" href="css/style.css?v=1.9">
 <script src="js/vendor/supabase-2.119.0.js" defer></script>
-<script src="js/supabase-config.js?v=1.8" defer></script>
-<script src="js/app.js?v=1.8" defer></script>
+<script src="js/supabase-config.js?v=1.9" defer></script>
+<script src="js/app.js?v=1.9" defer></script>
 </head>
 <body data-base="">
 <main id="start" data-bg>
@@ -36,6 +36,7 @@
   <section id="adMain" hidden aria-labelledby="dTitle">
     <div class="atabs" id="adTabs" role="tablist" aria-label="Bereiche der Verwaltung">
       <button type="button" role="tab" id="tabAdm" aria-controls="panAdm" aria-selected="true">Verwaltung</button>
+      <button type="button" role="tab" id="tabInh" aria-controls="panInh" aria-selected="false" tabindex="-1">Inhalte</button>
       <button type="button" role="tab" id="tabStat" aria-controls="panStat" aria-selected="false" tabindex="-1">Statistik</button>
       <button type="button" role="tab" id="tabBot" aria-controls="panBot" aria-selected="false" tabindex="-1">Chatbot</button>
     </div>
@@ -122,6 +123,99 @@
       <div class="atable"><table class="anftable" aria-labelledby="adAnfH">
         <thead><tr><th scope="col">Eingang</th><th scope="col">Name</th><th scope="col">E-Mail</th><th scope="col">Anliegen</th><th scope="col">Status</th><th scope="col"><span class="sr">Aktionen</span></th></tr></thead>
         <tbody id="adAnf"></tbody>
+      </table></div>
+    </div>
+    </div>
+
+    <!-- Inhalte (Mini-CMS, Tag 56): FAQ, Aktionsbanner, Seitentexte und Verlauf. Rechte prüft die Datenbank (RLS mit is_admin()) -->
+    <div id="panInh" role="tabpanel" aria-labelledby="tabInh" hidden>
+    <div class="acard">
+      <div class="sthead"><h2 id="cmsH">Inhalte</h2>
+        <button class="btn" id="cmsReload" type="button">Aktualisieren</button></div>
+      <details class="ahelp"><summary>Hilfe<span class="sr"> zu den Inhalten</span></summary><div>
+        <ol>
+          <li><b>Neu</b> oder <b>Bearbeiten</b> klicken, Felder ausfüllen, Status wählen, <b>Speichern</b>.</li>
+          <li><b>Entwurf</b> sieht nur die Verwaltung. <b>Veröffentlicht</b> sehen alle Besucher sofort, und der Chat-Assistent kennt veröffentlichte FAQ nach spätestens 5 Minuten.</li>
+          <li>Zurücknehmen: Bearbeiten, Status „Entwurf“, Speichern. Der Inhalt verschwindet dann von der Website, bleibt aber hier erhalten.</li>
+          <li><b>Löschen</b> zweimal klicken. Der letzte Stand bleibt im Verlauf (12 Monate).</li>
+        </ol>
+        <ul>
+          <li><b>Nur Text:</b> Alles erscheint genau so, wie Sie es eingeben. HTML wird nicht ausgeführt, sondern als Text gezeigt. Eine Leerzeile beginnt einen neuen Absatz.</li>
+          <li><b>Nur wahre Angaben:</b> keine erfundenen Bewertungen, kein Zeitdruck („nur noch heute“), keine Knappheit („nur noch 3 Plätze“), keine „Bestseller“.</li>
+          <li><b>Keine personenbezogenen Daten</b> in die Inhalte schreiben: Sie sind öffentlich, und FAQ gehen als Wissen an den Chat-Assistenten (Anthropic).</li>
+        </ul>
+      </div></details>
+      <p class="note">Besucher sehen nur Veröffentlichtes; das prüft die Datenbank. Wer wann was geändert hat, steht unten im Verlauf.</p>
+    </div>
+
+    <div class="acard">
+      <h2 id="cmsFaqH">Häufige Fragen (FAQ)</h2>
+      <p class="note">Erscheinen auf der Seite <a href="faq.html" target="_blank" rel="noopener">Häufige Fragen<span class="sr"> (öffnet neuen Tab)</span></a>, sortiert nach „Reihenfolge“ (kleine Zahl zuerst). Veröffentlichte FAQ nutzt auch der Chat-Assistent als Wissen.</p>
+      <p class="amsg" id="cms_faq_msg" role="status" aria-live="polite"></p>
+      <div class="atable"><table aria-labelledby="cmsFaqH">
+        <thead><tr><th scope="col" class="num hide-s">Nr.</th><th scope="col">Frage</th><th scope="col">Status</th><th scope="col" class="hide-s">Geändert</th><th scope="col"><span class="sr">Aktionen</span></th></tr></thead>
+        <tbody id="cms_faq_list"></tbody>
+      </table></div>
+      <button class="btn cmsnew" id="cms_faq_new" type="button">Neue Frage</button>
+      <form class="f cmsform" id="cms_faq_form" data-cms="faq" novalidate hidden aria-labelledby="cms_faq_formH">
+        <h3 class="full" id="cms_faq_formH">Neue Frage</h3>
+        <div class="full"><label for="cms_faq_frage">Frage</label><input id="cms_faq_frage" type="text" maxlength="200" autocomplete="off" aria-describedby="cms_faq_frage_e" aria-required="true"><span class="err" id="cms_faq_frage_e" aria-live="polite"></span></div>
+        <div class="full"><label for="cms_faq_antwort">Antwort</label><textarea id="cms_faq_antwort" rows="6" maxlength="2000" aria-describedby="cms_faq_antwort_n cms_faq_antwort_e" aria-required="true"></textarea><span class="note" id="cms_faq_antwort_n">Nur Text, höchstens 2000 Zeichen. Eine Leerzeile beginnt einen neuen Absatz.</span><span class="err" id="cms_faq_antwort_e" aria-live="polite"></span></div>
+        <div><label for="cms_faq_sort_order">Reihenfolge</label><input id="cms_faq_sort_order" type="number" min="0" max="9999" step="1" inputmode="numeric" aria-describedby="cms_faq_sort_order_n cms_faq_sort_order_e" aria-required="true"><span class="note" id="cms_faq_sort_order_n">0 bis 9999, kleine Zahl zuerst</span><span class="err" id="cms_faq_sort_order_e" aria-live="polite"></span></div>
+        <div><label for="cms_faq_status">Status</label><select id="cms_faq_status"><option value="entwurf">Entwurf (nicht öffentlich)</option><option value="veroeffentlicht">Veröffentlicht</option></select></div>
+        <div class="full cmsbtns"><button class="btn buy" id="cms_faq_save" type="submit">Speichern</button><button class="btn" id="cms_faq_cancel" type="button">Abbrechen</button></div>
+        <p class="amsg full" id="cms_faq_fmsg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <div class="acard">
+      <h2 id="cmsBanH">Aktionsbanner</h2>
+      <p class="note">Hinweisleiste oben auf jeder Seite des Shops (nicht hier in der Verwaltung). Sichtbar ist höchstens ein Banner: das veröffentlichte, gerade gültige mit dem spätesten Beginn.</p>
+      <p class="amsg" id="cms_aktionsbanner_msg" role="status" aria-live="polite"></p>
+      <div class="atable"><table aria-labelledby="cmsBanH">
+        <thead><tr><th scope="col">Text</th><th scope="col" class="hide-s">Zeitraum</th><th scope="col">Status</th><th scope="col" class="hide-s">Geändert</th><th scope="col"><span class="sr">Aktionen</span></th></tr></thead>
+        <tbody id="cms_aktionsbanner_list"></tbody>
+      </table></div>
+      <button class="btn cmsnew" id="cms_aktionsbanner_new" type="button">Neues Aktionsbanner</button>
+      <form class="f cmsform" id="cms_aktionsbanner_form" data-cms="aktionsbanner" novalidate hidden aria-labelledby="cms_aktionsbanner_formH">
+        <h3 class="full" id="cms_aktionsbanner_formH">Neues Aktionsbanner</h3>
+        <div class="full"><label for="cms_aktionsbanner_text">Text</label><input id="cms_aktionsbanner_text" type="text" maxlength="160" autocomplete="off" aria-describedby="cms_aktionsbanner_text_n cms_aktionsbanner_text_e" aria-required="true"><span class="note" id="cms_aktionsbanner_text_n">Eine Zeile, höchstens 160 Zeichen, ohne &lt; und &gt;. Nur wahre Angaben, kein Zeitdruck, keine Knappheit.</span><span class="err" id="cms_aktionsbanner_text_e" aria-live="polite"></span></div>
+        <div class="full"><label for="cms_aktionsbanner_link">Link (freiwillig)</label><input id="cms_aktionsbanner_link" type="text" maxlength="130" autocomplete="off" spellcheck="false" aria-describedby="cms_aktionsbanner_link_n cms_aktionsbanner_link_e"><span class="note" id="cms_aktionsbanner_link_n">Nur Ziele in diesem Shop, z. B. <code>faq.html</code>, <code>produkte/review.html</code> oder <code>#katalog</code> (Bereich der Startseite). Leer lassen für ein Banner ohne Link.</span><span class="err" id="cms_aktionsbanner_link_e" aria-live="polite"></span></div>
+        <div><label for="cms_aktionsbanner_sichtbar_von">Sichtbar ab</label><input id="cms_aktionsbanner_sichtbar_von" type="datetime-local" aria-describedby="cms_aktionsbanner_sichtbar_von_e" aria-required="true"><span class="err" id="cms_aktionsbanner_sichtbar_von_e" aria-live="polite"></span></div>
+        <div><label for="cms_aktionsbanner_sichtbar_bis">Sichtbar bis</label><input id="cms_aktionsbanner_sichtbar_bis" type="datetime-local" aria-describedby="cms_aktionsbanner_sichtbar_bis_e" aria-required="true"><span class="err" id="cms_aktionsbanner_sichtbar_bis_e" aria-live="polite"></span></div>
+        <div class="full"><label for="cms_aktionsbanner_status">Status</label><select id="cms_aktionsbanner_status"><option value="entwurf">Entwurf (nicht öffentlich)</option><option value="veroeffentlicht">Veröffentlicht</option></select></div>
+        <div class="full cmsbtns"><button class="btn buy" id="cms_aktionsbanner_save" type="submit">Speichern</button><button class="btn" id="cms_aktionsbanner_cancel" type="button">Abbrechen</button></div>
+        <p class="amsg full" id="cms_aktionsbanner_fmsg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <div class="acard">
+      <h2 id="cmsSeiH">Seitentexte</h2>
+      <p class="note">Texte ganzer Seiten. Bisher gibt es die Seite <a href="ueber-uns.html" target="_blank" rel="noopener">Über uns<span class="sr"> (öffnet neuen Tab)</span></a>; je Seite ein Text.</p>
+      <p class="amsg" id="cms_seitentexte_msg" role="status" aria-live="polite"></p>
+      <div class="atable"><table aria-labelledby="cmsSeiH">
+        <thead><tr><th scope="col">Seite</th><th scope="col" class="hide-s">Überschrift</th><th scope="col">Status</th><th scope="col" class="hide-s">Geändert</th><th scope="col"><span class="sr">Aktionen</span></th></tr></thead>
+        <tbody id="cms_seitentexte_list"></tbody>
+      </table></div>
+      <button class="btn cmsnew" id="cms_seitentexte_new" type="button">Neuer Seitentext</button>
+      <form class="f cmsform" id="cms_seitentexte_form" data-cms="seitentexte" novalidate hidden aria-labelledby="cms_seitentexte_formH">
+        <h3 class="full" id="cms_seitentexte_formH">Neuer Seitentext</h3>
+        <div><label for="cms_seitentexte_seite">Seite</label><select id="cms_seitentexte_seite" aria-describedby="cms_seitentexte_seite_e" aria-required="true"><option value="ueber-uns">Über uns</option></select><span class="err" id="cms_seitentexte_seite_e" aria-live="polite"></span></div>
+        <div><label for="cms_seitentexte_status">Status</label><select id="cms_seitentexte_status"><option value="entwurf">Entwurf (nicht öffentlich)</option><option value="veroeffentlicht">Veröffentlicht</option></select></div>
+        <div class="full"><label for="cms_seitentexte_ueberschrift">Überschrift</label><input id="cms_seitentexte_ueberschrift" type="text" maxlength="120" autocomplete="off" aria-describedby="cms_seitentexte_ueberschrift_e" aria-required="true"><span class="err" id="cms_seitentexte_ueberschrift_e" aria-live="polite"></span></div>
+        <div class="full"><label for="cms_seitentexte_text">Text</label><textarea id="cms_seitentexte_text" rows="12" maxlength="5000" aria-describedby="cms_seitentexte_text_n cms_seitentexte_text_e" aria-required="true"></textarea><span class="note" id="cms_seitentexte_text_n">Nur Text, höchstens 5000 Zeichen. Eine Leerzeile beginnt einen neuen Absatz.</span><span class="err" id="cms_seitentexte_text_e" aria-live="polite"></span></div>
+        <div class="full cmsbtns"><button class="btn buy" id="cms_seitentexte_save" type="submit">Speichern</button><button class="btn" id="cms_seitentexte_cancel" type="button">Abbrechen</button></div>
+        <p class="amsg full" id="cms_seitentexte_fmsg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <div class="acard">
+      <h2 id="cmsLogH">Verlauf</h2>
+      <p class="note">Die letzten 20 Änderungen. Die Datenbank schreibt den Verlauf selbst; niemand kann ihn ändern. Einträge werden nach 12 Monaten gelöscht.</p>
+      <p class="amsg" id="cmsLogMsg" role="status" aria-live="polite"></p>
+      <div class="atable"><table aria-labelledby="cmsLogH">
+        <thead><tr><th scope="col">Zeit</th><th scope="col">Wer</th><th scope="col" class="hide-s">Bereich</th><th scope="col">Inhalt</th><th scope="col">Was</th></tr></thead>
+        <tbody id="cmsLog"></tbody>
       </table></div>
     </div>
     </div>

@@ -1,6 +1,6 @@
 # Datenmodell AIMN Tool Store
 
-Version V4.3 · Stand: 11.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus), `supabase/statistik.sql` (V3.6, Tag 49) , `supabase/abtest.sql` (V3.10, Tag 51) , `supabase/chat.sql` (V4.0, Tag 53) , `supabase/anfragen.sql` (V4.1, Tag 53 Teil B) und `supabase/chatkosten.sql` (V4.2, Tag 53 Teil C; V4.3 Spalte `art` für Antwortvorschläge)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
+Version V4.4 · Stand: 14.12.2026 · Vorlage für die Datenbank (PostgreSQL / Supabase, umgesetzt in `supabase/schema.sql`, `supabase/seed.sql`, `supabase/bestellung.sql` (V3.5, Bonus), `supabase/statistik.sql` (V3.6, Tag 49) , `supabase/abtest.sql` (V3.10, Tag 51) , `supabase/chat.sql` (V4.0, Tag 53) , `supabase/anfragen.sql` (V4.1, Tag 53 Teil B), `supabase/chatkosten.sql` (V4.2, Tag 53 Teil C; V4.3 Spalte `art` für Antwortvorschläge) und `supabase/cms.sql` (V4.4, Tag 56, Mini-CMS)) · **Alle Daten sind erfunden** (Demo-Shop, keine echten Personen, keine echten Zahlungen).
 
 > **Regel:** Änderungen am Datenmodell kommen **zuerst in diese Datei**, danach erst in die Datenbank und in den Code (siehe `CLAUDE.md`).
 
@@ -17,6 +17,7 @@ Quellen: `js/app.js` (24 Produkte, Filter, Warenkorb, Gutschein `DEMO10`, Bundle
 | Ereignisse für die Statistik (V3.6, Tabelle `events`, nur nach Einwilligung, ohne Personenbezug, 30 Tage) | |
 | Chat-Protokoll (V4.0, Tabelle `chat_log`, nur über die Funktion `chat`, E-Mail und Telefon ersetzt, 30 Tage) | **Chatverlauf und Gesprächs-ID**: nur im Arbeitsspeicher der offenen Seite, nie im Browser gespeichert |
 | Kontaktanfragen aus dem Chat (V4.1, Tabelle `anfragen`, Name, E-Mail, Anliegen; nur über die Funktion `chat`, nur Admins lesen, gelöscht 90 Tage nach „erledigt“) | **Kontaktformular**: Eingaben nie im Browser gespeichert; Name und E-Mail nie an Anthropic, das Anliegen nur, wenn der Admin „Antwort vorschlagen“ klickt (V4.3) |
+| Inhalte der Website (V4.4, Mini-CMS): FAQ, Aktionsbanner, Seitentexte wie „Über uns“, jeweils mit Status Entwurf/veröffentlicht; dazu der Änderungsverlauf (wer, wann, was) | **Entwürfe**: nie bei Besuchern, Kunden oder im Chat; **Inhalte nie als HTML** (nur Text) |
 | | Hell-/Dunkelmodus, Einwilligung: im Browser |
 | | **Anmeldung (Sitzung)**: im Browser (`localStorage`, Schlüssel `sb-<projekt>-auth-token`, von supabase-js angelegt); entsteht erst beim Anmelden, wird beim Abmelden gelöscht; technisch nötig |
 
@@ -37,6 +38,7 @@ erDiagram
     orders ||--|{ order_items : "enthält"
     products ||--o{ order_items : "wird verkauft als"
     auth_users ||--|| profiles : "hat Profil"
+    profiles |o--o{ cms_verlauf : "ändert (Admin)"
 
     auth_users {
         uuid id PK
@@ -164,7 +166,47 @@ erDiagram
         integer unit_price_cents
         text price_model
     }
+    faq {
+        bigint id PK
+        text frage
+        text antwort
+        integer sort_order
+        text status
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    aktionsbanner {
+        bigint id PK
+        text text
+        text link
+        timestamptz sichtbar_von
+        timestamptz sichtbar_bis
+        text status
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    seitentexte {
+        bigint id PK
+        text seite UK
+        text ueberschrift
+        text text
+        text status
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    cms_verlauf {
+        bigint id PK
+        timestamptz geaendert_at
+        uuid geaendert_von FK
+        text tabelle
+        bigint datensatz_id
+        text aktion
+        jsonb vorher
+        jsonb nachher
+    }
 ```
+
+`faq`, `aktionsbanner` und `seitentexte` haben bewusst **keine Linie** zu `cms_verlauf`: Der Verlauf verweist nur lose über `tabelle` + `datensatz_id` auf den Inhalt (kein Fremdschlüssel), damit er auch nach dem Löschen eines Inhalts erhalten bleibt.
 
 **Linienenden lesen** (am Kasten steht das Höchstens, davor das Mindestens):
 
@@ -189,6 +231,7 @@ erDiagram
 | products – order_items | Ein Produkt steckt in keiner oder vielen Positionen. | Jede Position nennt genau ein Produkt. (Bestellung und Produkt: n : m, aufgelöst) |
 
 | auth_users – profiles | Jedes Login-Konto hat genau ein Profil. | Jedes Profil gehört zu genau einem Login-Konto (dieselbe ID). |
+| profiles – cms_verlauf | Ein Admin hat keine oder viele Änderungen gemacht. | Jede Änderung stammt von keinem (Änderung im Supabase-Dashboard oder Konto gelöscht) oder genau einem Profil (V4.4). |
 
 `auth_users` steht für die Tabelle `auth.users` des Login-Dienstes von Supabase. Sie wird nicht von uns angelegt; dort liegen E-Mail und Passwort (nur als Hashwert). Wir speichern nur die Verbindung über die ID.
 
@@ -417,6 +460,66 @@ Grundlage: `chatbotregeln.md` (Abschnitt 5), umgesetzt in `supabase/anfragen.sql
 
 **Nie gespeichert:** IP-Adresse, Konto-ID, Gerätemerkmale. **Name und E-Mail nie an Anthropic;** `anliegen` nur, wenn ein Admin „Antwort vorschlagen“ klickt, mit ersetzten E-Mail-Adressen und Telefonnummern, und nur für Anfragen ab dem Stichtag (V4.3, `chatbotregeln.md` Abschnitt 7). **Speicherdauer:** bis zur Erledigung, danach 90 Tage (täglicher `pg_cron`-Auftrag `aimn-anfragen-90-tage`, Funktion `purge_erledigte_anfragen()`). **Schutz:** nur nach einem Formular-Angebot im selben Gespräch (letzte Stunde), höchstens 2 je Gespräch und 20 je Stunde für den ganzen Shop.
 
+### 3.14 `faq` (Häufige Fragen, V4.4, Tag 56)
+
+Umgesetzt in `supabase/cms.sql`. Angezeigt auf `faq.html` und als Wissen für den Chat-Assistenten (nur veröffentlichte).
+
+| Spalte | Datentyp | Regel | Beispiel (erfunden) |
+|---|---|---|---|
+| id | bigint | **Primärschlüssel**, fortlaufend | `1` |
+| frage | text | Pflicht, 1 bis 200 Zeichen | `Gibt es Versandkosten?` |
+| antwort | text | Pflicht, 1 bis 2000 Zeichen; Zeilenumbrüche erlaubt, **kein HTML** (wird nur als Text angezeigt) | `Nein. Alle Werkzeuge werden digital geliefert.` |
+| sort_order | integer | Pflicht, 0 bis 9999, Standard 100; kleinere Zahl steht weiter oben | `10` |
+| status | text | Pflicht; nur `entwurf` oder `veroeffentlicht`; Standard `entwurf` | `veroeffentlicht` |
+| created_at | timestamptz | setzt die Datenbank, nicht änderbar | `2026-12-14 10:00+01` |
+| updated_at | timestamptz | setzt die Datenbank (Trigger) bei jeder Änderung | `2026-12-14 10:05+01` |
+
+### 3.15 `aktionsbanner` (Hinweisleiste oben auf jeder Seite, V4.4)
+
+Umgesetzt in `supabase/cms.sql`. Sichtbar ist **höchstens ein** Banner: der veröffentlichte, gerade gültige mit dem spätesten `sichtbar_von`. Nicht in der Verwaltung.
+
+| Spalte | Datentyp | Regel | Beispiel (erfunden) |
+|---|---|---|---|
+| id | bigint | **Primärschlüssel**, fortlaufend | `1` |
+| text | text | Pflicht, 1 bis 160 Zeichen, eine Zeile, ohne `<` und `>` (Prüfregel, kein HTML) | `Neu im Store: Sammlungen nach Aufgabe.` |
+| link | text | optional; **nur interne Ziele**: `#abschnitt` oder `seite.html` / `ordner/seite.html` mit optionalem `#abschnitt` (Kleinbuchstaben, Ziffern, `-`, `_`, `/`). Keine Adressen mit `http`, `javascript:` oder `..` (Prüfregel) | `index.html#sammlungen` |
+| sichtbar_von | timestamptz | Pflicht | `2026-12-15 00:00+01` |
+| sichtbar_bis | timestamptz | Pflicht, später als `sichtbar_von` | `2027-01-15 00:00+01` |
+| status | text | wie bei `faq` | `veroeffentlicht` |
+| created_at, updated_at | timestamptz | wie bei `faq` | – |
+
+**Inhaltsregel** (nicht technisch prüfbar, steht als Hinweis in der Verwaltung): nur wahre Angaben, keine Dringlichkeit, kein Zeitdruck, keine Knappheit, keine Bewertungen (siehe `CLAUDE.md`).
+
+### 3.16 `seitentexte` (Texte ganzer Seiten, V4.4)
+
+Umgesetzt in `supabase/cms.sql`. Je Seite eine Zeile; die Seite braucht eine eigene HTML-Datei mit `data-seite="<seite>"` (bisher nur `ueber-uns.html`).
+
+| Spalte | Datentyp | Regel | Beispiel (erfunden) |
+|---|---|---|---|
+| id | bigint | **Primärschlüssel**, fortlaufend | `1` |
+| seite | text | Pflicht, **eindeutig**, nur `a-z`, `0-9`, `-`, höchstens 40 Zeichen | `ueber-uns` |
+| ueberschrift | text | Pflicht, 1 bis 120 Zeichen | `Über uns` |
+| text | text | Pflicht, 1 bis 5000 Zeichen; Absätze durch Leerzeilen, kein HTML | `Der AIMN Tool Store ist ein Übungsprojekt …` |
+| status | text | wie bei `faq` | `entwurf` |
+| created_at, updated_at | timestamptz | wie bei `faq` | – |
+
+### 3.17 `cms_verlauf` (wer hat wann was geändert, V4.4)
+
+Umgesetzt in `supabase/cms.sql`. Eine Zeile je Anlegen, Ändern oder Löschen in `faq`, `aktionsbanner` oder `seitentexte`. **Nur ein Trigger der Datenbank schreibt** (`cms_verlauf_schreiben()`, `security definer`); niemand hat ein Schreibrecht, auch der Admin nicht. Darum kann der Browser weder „wer“ noch „wann“ fälschen.
+
+| Spalte | Datentyp | Regel | Beispiel (erfunden) |
+|---|---|---|---|
+| id | bigint | **Primärschlüssel**, fortlaufend | `1` |
+| geaendert_at | timestamptz | setzt die Datenbank | `2026-12-14 10:05+01` |
+| geaendert_von | uuid | **Fremdschlüssel** → `profiles.id`, aus `auth.uid()`; leer bei Änderungen im Supabase-Dashboard; wird beim Löschen des Kontos geleert | `3f1c…` |
+| tabelle | text | Pflicht; nur `faq`, `aktionsbanner`, `seitentexte` | `faq` |
+| datensatz_id | bigint | Pflicht; ID der geänderten Zeile (kein Fremdschlüssel, damit der Verlauf nach dem Löschen bleibt) | `1` |
+| aktion | text | Pflicht; nur `angelegt`, `geaendert`, `geloescht` | `geaendert` |
+| vorher | jsonb | ganze Zeile vor der Änderung (leer bei `angelegt`) | `{"frage": "…", "status": "entwurf", …}` |
+| nachher | jsonb | ganze Zeile nach der Änderung (leer bei `geloescht`) | `{"frage": "…", "status": "veroeffentlicht", …}` |
+
+**Personenbezug:** nur die Konto-ID des Admins (Beschäftigtendaten, keine Besucher). Die Inhaltstabellen selbst enthalten **keine** Konto-ID, weil Besucher veröffentlichte Zeilen ganz lesen dürfen. **Lesen:** nur Admins (RLS mit `is_admin()`). **Speicherdauer:** 12 Monate (täglicher `pg_cron`-Auftrag `aimn-cms-verlauf-12-monate`, Funktion `purge_old_cms_verlauf()`).
+
 ## 4. Schlüssel und Beziehungen auf einen Blick
 
 | Verweisende Tabelle (Fremdschlüssel) | → Tabelle | Art | Beim Löschen des Elternteils |
@@ -432,6 +535,7 @@ Grundlage: `chatbotregeln.md` (Abschnitt 5), umgesetzt in `supabase/anfragen.sql
 | order_items.order_id | orders | 1 : n | mitgelöscht |
 | order_items.product_id | products | 1 : n | verhindert |
 | profiles.id | Login-Dienst (`auth.users.id`) | 1 : 1 | mitgelöscht |
+| cms_verlauf.geaendert_von | profiles | 1 : n (optional) | Feld wird geleert |
 
 Die Kaskade läuft nur in **eine** Richtung: von Eltern zu Kindern, nie zurück. Kunden und Produkte mit Bestellungen lassen sich nicht löschen; Produkte nimmt man mit `active = false` aus dem Shop. Folge für Login-Konten: Wer Bestellungen hat, kann sein Konto nicht löschen, weil das Profil mitgelöscht würde und die Bestellungen das verhindern (siehe offene Fragen).
 
@@ -468,6 +572,9 @@ Rollen bei Supabase: `anon` = Besucher ohne Login, `authenticated` = angemeldet 
 | events (V3.6) | nur **eintragen** (erlaubte Spalten), nicht lesen | nur **eintragen**, nicht lesen | lesen, löschen; **wird selbst nicht gezählt** (Eintragen abgelehnt) |
 | chat_log (V4.0, V4.2) | – (schreibt nur die Funktion `chat` als `service_role`) | – (RLS: keine Zeile) | nur die **Zahlenspalten** lesen, ohne Fragen und Antworten (Reiter „Chatbot“, `chat_kosten()`); Texte nur im Supabase-Dashboard |
 | anfragen (V4.1) | – (Kontaktformular geht an die Funktion `chat`, die als `service_role` einträgt) | – (RLS: keine Zeile) | lesen, **nur Status** ändern, löschen (Verwaltung, Abschnitt „Anfragen aus dem Chat“) |
+| faq, seitentexte (V4.4) | nur `veroeffentlicht` lesen | ebenso | alle lesen (auch Entwürfe), anlegen, ändern, veröffentlichen, löschen (Reiter „Inhalte“) |
+| aktionsbanner (V4.4) | nur `veroeffentlicht` **und** `sichtbar_von` ≤ jetzt < `sichtbar_bis` lesen | ebenso | wie `faq` |
+| cms_verlauf (V4.4) | – | – (RLS: keine Zeile) | nur lesen; schreiben nur der Trigger, niemand ändert oder löscht (außer der 12-Monats-Auftrag) |
 
 - **Rolle vergeben:** nur im Supabase SQL Editor, z. B. `update public.profiles set role = 'admin' where id = '<uuid>';` Über die Website ist das unmöglich, weil Angemeldete kein Änderungsrecht auf die Spalte `role` haben.
 - **Profile anlegen:** nur der Trigger bei der Registrierung, niemand über die Website.
@@ -549,6 +656,19 @@ Umgesetzt in `supabase/abtest.sql` (nach `statistik.sql` ausführen); Website: A
 - **Auswertung:** `ab_test_summary(p_experiment)` (`security invoker`, nur Admin, sonst `AIMN_NOT_ADMIN`): je Variante Sitzungen, Produktseiten-Sitzungen (`view_item`), davon mit `add_to_cart` (Hauptkennzahl) und mit `purchase` (Leitplanke); dazu Datenqualität: Sitzungen mit beiden Varianten (werden nicht mitgezählt), Ereignisse ohne Variante im Testzeitraum, doppelte Ereignisse.
 - **Speicherdauer:** wie alle Ereignisse 30 Tage. Darum direkt nach Testende auswerten.
 
+### 6.7 Mini-CMS (V4.4, Tag 56)
+
+Umgesetzt in `supabase/cms.sql` (nach allen anderen Dateien; braucht nur `is_admin()` aus `schema.sql`), Tests in `supabase/tests_cms.sql`; Website: Abschnitt „Inhalte“ in `js/app.js`, Reiter „Inhalte“ in `admin.html`, Seiten `faq.html` und `ueber-uns.html`, Aktionsbanner aus `buildShell`; Chat: Funktion `chat` (`chatbotregeln.md` V1.5).
+
+| Frage | Antwort |
+|---|---|
+| Wer darf ändern? | Nur Admins: `grant insert/update` nur auf die Inhaltsspalten (nie `id`, `created_at`, `updated_at`) und RLS mit `is_admin()` für Anlegen, Ändern, Löschen. Ein Kunde mit verändertem JavaScript bekommt `permission denied` oder 0 Zeilen. |
+| Wie bleiben Entwürfe geheim? | RLS beim Lesen: Besucher und Kunden sehen nur `status = 'veroeffentlicht'` (Banner zusätzlich nur im Zeitraum). Das prüft die Datenbank, nicht die Website. |
+| Wie kommt der Chat an die FAQ? | Die Funktion `chat` liest `frage` und `antwort` mit dem **Publishable Key** (Rolle `anon`, also nur Veröffentlichtes), höchstens 30 Einträge und 8000 Zeichen, neu geladen höchstens alle 5 Minuten. Kein Secret Key dafür. |
+| Schutz vor XSS? | Die Datenbank speichert Text, wie er eingegeben wurde. Die Website setzt ihn nur mit `textContent` ein (Zeilenumbrüche per CSS), nie als HTML. Banner-Links prüft die Datenbank (Prüfregel) **und** der Browser (gleiches Muster) vor dem Setzen. |
+| Wer, wann, was? | `cms_verlauf` (Abschnitt 3.17), geschrieben vom Trigger; die Verwaltung zeigt die letzten 20 Änderungen mit Name des Admins (aus `profiles`). `updated_at` setzt ein zweiter Trigger. |
+| Statistik? | Keine neuen Ereignisse. `faq.html` und `ueber-uns.html` zählen nur das vorhandene `page_view` (nach Einwilligung). |
+
 ## 7. Beispieldaten (erfunden, Summen geprüft)
 
 **Was im Seed steht (`supabase/seed.sql`):** nur Katalogdaten – 9 Anbieter, 4 Umgebungen, 24 Produkte, 72 Merkmale, 32 Umgebungs-Zuordnungen, 6 Bundle-Zeilen und der Gutschein `DEMO10`. **Keine Personen und keine Bestellungen.** Die folgenden Personen und Bestellungen sind ein **Testplan** zum Nachrechnen und zum Ausprobieren der Rechte.
@@ -613,6 +733,9 @@ MwSt-Rechnung: Gesamt − Gesamt ÷ 1,19, auf ganze Cent gerundet (3300 → 526,
 - [x] Statistik-Tests T1–T9 aus `implementierungsplan.md` mit echter Datenbank; Testdaten vor dem Livegang gelöscht (04.12.2026; danach Besuche aus der Kursgruppe)
 - [x] V3.7 (Bonus `begin_checkout`) in Supabase eingespielt; `tests_bestellung_statistik.sql` 20/20 in Supabase, 21/21 lokal (04.12.2026)
 - [x] V3.10 (A/B-Test) `abtest.sql` im Supabase SQL Editor ausgeführt (07.12.2026): Kontrolle true/true/false/false; als `anon` Variante B eintragen erlaubt, Variante C und Testname ohne Variante abgelehnt (23514), `ab_test_summary` abgelehnt (42501); als Admin liefert `ab_test_summary` ohne Fehler; keine Testzeilen übrig (alle Tests mit `rollback`)
+- [ ] V4.4 (Mini-CMS) `cms.sql` im Supabase SQL Editor ausgeführt, zweiter Lauf ohne Fehler, Kontrollabfrage wie erwartet
+- [ ] V4.4 `tests_cms.sql` im SQL Editor: alle Zeilen „ja“
+- [ ] V4.4 Funktion `chat` neu deployed; Chat beantwortet eine Frage aus einer veröffentlichten FAQ, kennt einen Entwurf nicht
 - [x] Supabase Security Advisor (04.12.2026): 0 Fehler. Warnungen bewusst so: `place_order`, `is_admin`, `clear_events`, `purge_old_events` sind absichtlich aufrufbar und prüfen selbst, wer sie nutzt; `rls_auto_enable` stammt von Supabase. „Leaked Password Protection“ gibt es erst im kostenpflichtigen Plan.
 
 ## 9. Offene Fragen

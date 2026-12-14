@@ -8,12 +8,12 @@
 <title>Datenschutzerklärung · AIMN Tool Store (Demo)</title>
 <meta name="description" content="Datenschutzerklärung des AIMN Demo-Shops: Datenbank, Konto, Bestellung, Statistik, Chat und Kontaktanfrage. Platzhalter, alle Angaben erfunden.">
 <meta name="color-scheme" content="light dark">
-<script src="js/theme-init.js?v=1.8"></script>
+<script src="js/theme-init.js?v=1.9"></script>
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/style.css?v=1.8">
+<link rel="stylesheet" href="css/style.css?v=1.9">
 <script src="js/vendor/supabase-2.119.0.js" defer></script>
-<script src="js/supabase-config.js?v=1.8" defer></script>
-<script src="js/app.js?v=1.8" defer></script>
+<script src="js/supabase-config.js?v=1.9" defer></script>
+<script src="js/app.js?v=1.9" defer></script>
 </head>
 <body data-base="">
 <main id="start" data-bg>
@@ -27,7 +27,7 @@
     <ol>
       <li><a href="#verantwortlich">Verantwortlicher</a></li>
       <li><a href="#hosting">Bereitstellung der Website</a></li>
-      <li><a href="#datenbank">Produktdaten aus unserer Datenbank</a></li>
+      <li><a href="#datenbank">Produktdaten und Inhalte aus unserer Datenbank</a></li>
       <li><a href="#browser">Speicher in deinem Browser</a></li>
       <li><a href="#konto">Kundenkonto</a></li>
       <li><a href="#bestellung">Bestellung</a></li>
@@ -49,8 +49,8 @@
   </section>
 
   <section class="acard" id="datenbank" aria-labelledby="h1d">
-    <h2 id="h1d">3. Produktdaten aus unserer Datenbank</h2>
-    <p>Name, Preis und Beschreibung der Werkzeuge lädt die Seite beim Aufruf aus unserer Datenbank bei Supabase (Serverstandort Frankfurt, EU). Dabei wird technisch deine IP-Adresse übertragen. Supabase nutzt sie auch zur Sicherheit, zum Beispiel um Anmeldeversuche je IP-Adresse zu begrenzen; in unsere Statistik gelangt sie nicht. Supabase verarbeitet die Daten in unserem Auftrag (Art. 28 DSGVO). Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
+    <h2 id="h1d">3. Produktdaten und Inhalte aus unserer Datenbank</h2>
+    <p>Name, Preis und Beschreibung der Werkzeuge sowie Inhalte wie die häufigen Fragen, Hinweise oben auf der Seite und den Text „Über uns“ lädt die Seite beim Aufruf aus unserer Datenbank bei Supabase (Serverstandort Frankfurt, EU). Dabei werden keine Angaben von dir gespeichert. Dabei wird technisch deine IP-Adresse übertragen. Supabase nutzt sie auch zur Sicherheit, zum Beispiel um Anmeldeversuche je IP-Adresse zu begrenzen; in unsere Statistik gelangt sie nicht. Supabase verarbeitet die Daten in unserem Auftrag (Art. 28 DSGVO). Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
   </section>
 
   <section class="acard" id="browser" aria-labelledby="h1b">
@@ -96,7 +96,7 @@
 
   <section class="acard" id="chat" aria-labelledby="h1c">
     <h2 id="h1c">8. Chat mit dem KI-Assistenten und Kontaktanfrage</h2>
-    <p><b>Zweck:</b> Der Chat beantwortet Fragen zu unseren Werkzeugen, Preisen, Lieferung und Bezahlung. Er ist eine KI, kein Mensch, und kennt nur die Angaben aus unserem Shop. Bei Bestellungen, Reklamationen, Kontofragen, Beschwerden, dem Wunsch nach einem Menschen oder wenn er nicht weiterweiß, zeigt er ein Kontaktformular für unser Team (siehe unten, „Kontaktanfrage aus dem Chat“). Alternativ erreichst du uns unter hallo@aimn-demo.example (fiktiv).</p>
+    <p><b>Zweck:</b> Der Chat beantwortet Fragen zu unseren Werkzeugen, Preisen, Lieferung und Bezahlung. Er ist eine KI, kein Mensch, und kennt nur die Angaben aus unserem Shop, dazu unsere veröffentlichten häufigen Fragen (diese enthalten keine Angaben zu dir). Bei Bestellungen, Reklamationen, Kontofragen, Beschwerden, dem Wunsch nach einem Menschen oder wenn er nicht weiterweiß, zeigt er ein Kontaktformular für unser Team (siehe unten, „Kontaktanfrage aus dem Chat“). Alternativ erreichst du uns unter hallo@aimn-demo.example (fiktiv).</p>
     <p><b>Wann:</b> nur wenn du den Chat öffnest und eine Frage abschickst. Vorher wird nichts gesendet. Der Chat speichert nichts in deinem Browser; Verlauf und Gesprächsnummer bestehen nur, solange die Seite offen ist.</p>
     <p><b>Welche Daten:</b> deine Frage, die bisherigen Nachrichten dieses Gesprächs (höchstens die letzten 10) und eine zufällige Gesprächsnummer. Bitte gib keine persönlichen Daten ein. E-Mail-Adressen und Telefonnummern ersetzen wir automatisch durch Platzhalter, bevor die Frage weitergegeben oder gespeichert wird.</p>
     <p><b>Empfänger:</b> Die Frage geht an unsere Funktion bei Supabase (Frankfurt, EU) und von dort an Anthropic PBC (USA), die die Antwort mit dem Sprachmodell Claude erzeugt. Anthropic verarbeitet die Texte nach seinen Vertragsbedingungen für die API. <span class="note">Platzhalter: Rechtsgrundlage der Übermittlung in die USA (z. B. Data Privacy Framework oder Standardvertragsklauseln) und Vertrag zur Auftragsverarbeitung vor einem echten Einsatz prüfen.</span></p>
@@ -116,7 +116,7 @@
   <section class="acard" id="rechte" aria-labelledby="h1r">
     <h2 id="h1r">9. Deine Rechte</h2>
     <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO) sowie das Recht, eine Einwilligung jederzeit zu widerrufen (Art. 7 Abs. 3 DSGVO). Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO). Schreib uns dazu an hallo@aimn-demo.example (fiktiv).</p>
-    <p class="note">Stand: 11.12.2026</p>
+    <p class="note">Stand: 14.12.2026</p>
   </section>
 </div>
 </main>

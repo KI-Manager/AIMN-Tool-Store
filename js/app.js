@@ -156,6 +156,7 @@ const top=`
     </div>
   </div>
 </header>
+<div class="promo" id="promo" data-bg hidden><div class="wrap"><p id="promoText"></p></div></div>
 <div class="dbbar" id="dbBar" data-bg hidden><div class="wrap"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><p id="dbMsg" role="status" aria-live="polite"></p><button class="btn" id="dbRetry" type="button">Erneut versuchen</button></div></div>
 `;
 const bottom=`
@@ -163,8 +164,8 @@ const bottom=`
   <div class="wrap">
     <div class="fc">
       <div><a class="logo" href="#start" style="color:#fff"><img src="${BASE}img/logo.png" alt=""><b>AIMN</b></a><p style="margin-top:12px">AI Manager Network. Ein Übungsprojekt der Weiterbildung KI-Manager, kein echter Shop.</p></div>
-      <div><h4>Store</h4><p><a href="${H0}#katalog">Alle Werkzeuge</a></p><p><a href="${H0}#sammlungen">Sammlungen</a></p><p><a href="${H0}#pruefung">So prüfen wir</a></p></div>
-      <div><h4>Hilfe (fiktiv)</h4><p>Widerruf: 14 Tage bei Einmalkäufen</p><p>Abos monatlich kündbar</p><p>hallo@aimn-demo.example</p></div>
+      <div><h4>Store</h4><p><a href="${H0}#katalog">Alle Werkzeuge</a></p><p><a href="${H0}#sammlungen">Sammlungen</a></p><p><a href="${H0}#pruefung">So prüfen wir</a></p><p><a href="${BASE}ueber-uns.html">Über uns</a></p></div>
+      <div><h4>Hilfe (fiktiv)</h4><p><a href="${BASE}faq.html">Häufige Fragen</a></p><p>Widerruf: 14 Tage bei Einmalkäufen</p><p>Abos monatlich kündbar</p><p>hallo@aimn-demo.example</p></div>
       <div><h4>Datenschutz</h4><p>Warenkorb und Merkliste bleiben in deinem Browser. Produktdaten, Konten und Bestellungen liegen in unserer Datenbank bei Supabase in Frankfurt (EU); Passwörter nur als Hashwert, Kartendaten nie. Statistik nur mit deinem Ja, ohne Namen, 30 Tage. Chat-Fragen beantwortet eine KI von Anthropic (USA); Protokoll ohne E-Mail und Telefon, 30 Tage.</p></div>
       <div><h4>Rechtliches</h4><p><a href="${BASE}impressum.html">Impressum</a></p><p><a href="${BASE}datenschutz.html">Datenschutzerklärung</a></p><p><button class="linkbtn" type="button" data-consent>Datenschutz-Einstellungen</button></p></div>
     </div>
@@ -508,6 +509,7 @@ document.addEventListener("submit",e=>{
   e.preventDefault();const id=e.target.id;
   if(id==="chatForm"){chatSubmit($("chatIn").value);return}
   if(id==="chatContact"){contactSubmit();return}
+  if(e.target.dataset.cms){cmsSave(e.target.dataset.cms);return}   /* Verwaltung, Reiter „Inhalte“ */
   if(id==="sform"||id==="hform"){const v=(id==="hform"?$("q2"):$("q")).value.slice(0,60).trim();
     if(!HOME){location.href=`${BASE}index.html?q=${encodeURIComponent(v)}#katalog`;return}
     S.q=v;$("q").value=S.q;render();$("katalog").scrollIntoView({behavior:motion()});return}
@@ -688,6 +690,86 @@ async function loadCatalog(retry){
 }
 $("dbRetry").addEventListener("click",()=>loadCatalog(true));
 loadCatalog(false);
+
+/* ===== Inhalte (Mini-CMS, Tag 56, datenmodell.md 6.7, supabase/cms.sql) =====
+   FAQ (faq.html), Aktionsbanner (oben auf jeder Seite außer der Verwaltung) und Seitentexte (z. B. ueber-uns.html).
+   Besucher und Kunden bekommen von der Datenbank nur Veröffentlichtes (RLS); die Abfragen filtern zusätzlich auf
+   "veroeffentlicht", damit auch ein angemeldeter Admin im Shop nur sieht, was alle sehen.
+   Alles wird geprüft und nur als Text eingesetzt (textContent), nie als HTML. Banner-Links nur intern (gleiches
+   Muster wie die Prüfregel in der Datenbank). Nichts wird im Browser gespeichert. */
+const CMS_LINK=/^(#[a-z0-9_-]{1,40}|[a-z0-9][a-z0-9/_-]{0,80}\.html(#[a-z0-9_-]{1,40})?)$/;
+const CMS_SEITEN={"ueber-uns":"Über uns"};   /* Seiten mit eigener HTML-Datei (data-seite) */
+const MULTI_CTRL_RE=/[\u0000-\u0009\u000b-\u001f\u007f]/;   /* Steuerzeichen außer Zeilenumbruch */
+const BANNER_BAD=/[<>]/;   /* Bannertext ohne < und > (gleiche Regel wie aktionsbanner_text_check in der Datenbank) */
+const cmsLine=(v,max)=>{const s=str(v,max);return s&&!CTRL_RE.test(s)?s:null};
+const cmsMulti=(v,max)=>{const s=str(v,max);return s&&!MULTI_CTRL_RE.test(s)?s:null};
+const cmsHref=l=>typeof l==="string"&&CMS_LINK.test(l)?(l[0]==="#"?H0+l:BASE+l):null;
+/* Text mit Leerzeilen als Absätze einsetzen (Zeilenumbrüche innerhalb eines Absatzes per CSS) */
+function cmsParas(el,text){el.replaceChildren(...text.split(/\n[ \t]*\n+/).map(t=>t.trim()).filter(Boolean).map(t=>{const p=document.createElement("p");p.textContent=t;return p}))}
+async function cmsQuery(q){
+  const {data,error,status}=await withTimeout(q);
+  if(error)throw Object.assign(error,{status});
+  return data;
+}
+/* Aktionsbanner: höchstens einer, der veröffentlichte, gerade gültige mit dem spätesten Beginn */
+async function loadPromo(){
+  if(document.getElementById("adminPage"))return;
+  const c=dbClient();if(!c)return;
+  try{
+    const now=new Date().toISOString();
+    const data=await cmsQuery(c.from("aktionsbanner").select("text,link")
+      .eq("status","veroeffentlicht").lte("sichtbar_von",now).gt("sichtbar_bis",now)
+      .order("sichtbar_von",{ascending:false}).limit(1));
+    const r=Array.isArray(data)&&data[0],text=r&&cmsLine(r.text,160);
+    if(!text||BANNER_BAD.test(text))return;
+    const p=$("promoText"),href=cmsHref(r.link);
+    if(href){const a=document.createElement("a");a.href=href;a.textContent=text;p.replaceChildren(a)}else p.textContent=text;
+    $("promo").hidden=false;
+  }catch(e){console.warn("AIMN: Aktionsbanner nicht geladen:",e&&e.message||e)}   /* ohne Banner geht alles weiter */
+}
+/* FAQ-Seite: aufklappbare Fragen (<details>), mit Tastatur und Screenreader bedienbar */
+const FAQPAGE=!!document.getElementById("faqPage");
+async function loadFaq(){
+  const list=$("faqList"),btn=$("faqRetry");btn.hidden=true;
+  $("faqMsg").dataset.kind="";$("faqMsg").textContent="Fragen werden geladen …";   /* direkt, damit ein späteres Leeren greift */
+  try{
+    const c=dbClient();if(!c)throw new Error("Keine gültige Datenbank-Konfiguration");
+    const data=await cmsQuery(c.from("faq").select("id,frage,antwort")
+      .eq("status","veroeffentlicht").order("sort_order",{ascending:true}).order("id",{ascending:true}).limit(100));
+    if(!Array.isArray(data))throw new Error("Unerwartete Antwort");
+    const ok=data.map(r=>({q:cmsLine(r&&r.frage,200),a:cmsMulti(r&&r.antwort,2000)})).filter(r=>r.q&&r.a);
+    list.replaceChildren(...ok.map(r=>{
+      const d=document.createElement("details"),s=document.createElement("summary"),b=document.createElement("div");
+      d.className="faqitem";s.textContent=r.q;b.className="faqa";cmsParas(b,r.a);d.append(s,b);return d}));
+    amsg("faqMsg",ok.length?"":"Hier stehen bald Antworten auf häufige Fragen. Bis dahin hilft dir der Chat-Assistent unten rechts.");
+  }catch(e){
+    console.warn("AIMN: FAQ nicht geladen:",e&&e.message||e);
+    list.replaceChildren();btn.hidden=false;
+    amsg("faqMsg","Die Fragen konnten gerade nicht geladen werden. Bitte versuche es erneut.","err");
+  }
+}
+/* Seitentext (z. B. Über uns): Überschrift und Absätze aus seitentexte */
+const SEITE=(()=>{const el=document.getElementById("seitePage");const s=el&&el.dataset.seite;return s&&CMS_SEITEN[s]?s:null})();
+async function loadSeite(){
+  const body=$("seiteText"),btn=$("seiteRetry");btn.hidden=true;
+  $("seiteMsg").dataset.kind="";$("seiteMsg").textContent="Text wird geladen …";
+  try{
+    const c=dbClient();if(!c)throw new Error("Keine gültige Datenbank-Konfiguration");
+    const data=await cmsQuery(c.from("seitentexte").select("ueberschrift,text").eq("seite",SEITE).eq("status","veroeffentlicht").limit(1));
+    if(!Array.isArray(data))throw new Error("Unerwartete Antwort");
+    const r=data[0],h=r&&cmsLine(r.ueberschrift,120),t=r&&cmsMulti(r.text,5000);
+    if(!h||!t){body.replaceChildren();amsg("seiteMsg","Dieser Text wird gerade überarbeitet und erscheint bald wieder.");return}
+    $("dTitle").textContent=h;document.title=`${h} · AIMN Tool Store (Demo)`;
+    cmsParas(body,t);amsg("seiteMsg","");
+  }catch(e){
+    console.warn("AIMN: Seitentext nicht geladen:",e&&e.message||e);
+    body.replaceChildren();btn.hidden=false;
+    amsg("seiteMsg","Der Text konnte gerade nicht geladen werden. Bitte versuche es erneut.","err");
+  }
+}
+loadPromo();
+if(FAQPAGE){$("faqRetry").addEventListener("click",loadFaq);loadFaq()}
+if(SEITE){$("seiteRetry").addEventListener("click",loadSeite);loadSeite()}
 
 /* ===== Konto (Supabase Auth): Registrieren, Anmelden, Mein Konto =====
    Nutzt denselben Client wie der Katalog (dbClient, nur Publishable Key).
@@ -1112,7 +1194,7 @@ const ADMIN=!!document.getElementById("adminPage");   /* true nur auf admin.html
 const ROLE={kunde:"Kunde",admin:"Admin"};
 let adRun=0;
 function adView(v){["adLoad","adDeny","adMain"].forEach(id=>{$(id).hidden=id!==v})}
-function adClear(){$("adProd").replaceChildren();$("adCust").replaceChildren();$("adOrd").replaceChildren();$("adAnf").replaceChildren();amsg("adProdMsg","");amsg("adCustMsg","");amsg("adOrdMsg","");amsg("adAnfMsg","");stClear();botClear()}
+function adClear(){$("adProd").replaceChildren();$("adCust").replaceChildren();$("adOrd").replaceChildren();$("adAnf").replaceChildren();amsg("adProdMsg","");amsg("adCustMsg","");amsg("adOrdMsg","");amsg("adAnfMsg","");stClear();botClear();cmsClear()}
 /* "Kein Zugriff": Admin-Daten sofort von der Seite entfernen, laufende Anfragen verwerfen */
 function adDeny(m){adRun++;adClear();adView("adDeny");amsg("adDenyMsg",m||"",m?"err":"")}
 const cell=(tr,text,cls,tag)=>{const d=document.createElement(tag||"td");d.textContent=text;if(cls)d.className=cls;if(tag==="th")d.scope="row";tr.append(d);return d};
@@ -1131,7 +1213,7 @@ async function adCheck(){
     if(data!==true){adDeny("Dein Konto hat keine Admin-Rechte.");return}
   }catch(e){if(run!==adRun)return;console.warn("AIMN: Admin-Prüfung fehlgeschlagen:",e&&e.message||e);adDeny(dbMsg(e)+" (Zugriff konnte nicht geprüft werden.)");return}
   adView("adMain");
-  adLoadProducts(run);adLoadCustomers(run);adLoadOrders(run);adLoadAnfragen(run);if(!$("panStat").hidden)stLoad();
+  adLoadProducts(run);adLoadCustomers(run);adLoadOrders(run);adLoadAnfragen(run);if(!$("panStat").hidden)stLoad();if(!$("panInh").hidden)cmsLoadAll();
 }
 async function adLoadProducts(run){
   amsg("adProdMsg","Produkte werden geladen …");
@@ -1275,11 +1357,12 @@ async function adOrdStatus(sel){
   finally{if(run===adRun)sel.disabled=false}
 }
 
-/* Reiter "Verwaltung", "Statistik" und "Chatbot" (Tastatur: Pfeil links/rechts, Pos1, Ende) */
-const AD_TABS=["tabAdm","tabStat","tabBot"];
+/* Reiter "Verwaltung", "Inhalte", "Statistik" und "Chatbot" (Tastatur: Pfeil links/rechts, Pos1, Ende) */
+const AD_TABS=["tabAdm","tabInh","tabStat","tabBot"];
 function adTab(id,focus){
   AD_TABS.forEach(t=>{const on=t===id,b=$(t);b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;$(b.getAttribute("aria-controls")).hidden=!on});
   if(focus)$(id).focus();
+  if(id==="tabInh"&&!cmsLoaded)cmsLoadAll();
   if(id==="tabStat"&&!stLoaded)stLoad();
   if(id==="tabBot"&&!botLoaded)botLoad();
 }
@@ -1608,6 +1691,212 @@ async function stDelete(kind){
     amsg("stDelMsg",`${num(data)} ${num(data)===1?"Ereignis":"Ereignisse"} gelöscht.`,"ok");stLoad();
   }catch(e){console.warn("AIMN: Löschen fehlgeschlagen:",e&&e.message||e);amsg("stDelMsg",dbMsg(e)+" Nichts gelöscht.","err")}
   finally{b.disabled=false}
+}
+/* Reiter "Inhalte" (Mini-CMS, Tag 56, supabase/cms.sql): FAQ, Aktionsbanner, Seitentexte und Verlauf.
+   Anlegen, Ändern, Veröffentlichen und Löschen erlaubt die Datenbank nur dem Admin (RLS mit is_admin());
+   "wer und wann" schreibt ein Trigger in cms_verlauf, nie dieser Browser. Eingaben werden hier vorgeprüft
+   (gleiche Grenzen wie die Prüfregeln in der Datenbank) und nur als Text angezeigt. */
+const CMS_STATUS={entwurf:"Entwurf",veroeffentlicht:"Veröffentlicht"};
+const CMS_AREA={faq:"FAQ",aktionsbanner:"Aktionsbanner",seitentexte:"Seitentext"};
+const CMS_FIELD={frage:"Frage",antwort:"Antwort",sort_order:"Reihenfolge",status:"Status",text:"Text",link:"Link",sichtbar_von:"sichtbar ab",sichtbar_bis:"sichtbar bis",seite:"Seite",ueberschrift:"Überschrift"};
+/* Felder je Bereich: [Spalte, Art, Höchstwert, Fehlertext-Name] */
+const CMS_CFG={
+  faq:{cols:"id,frage,antwort,sort_order,status,updated_at",order:[["sort_order",true],["id",true]],
+    f:[["frage","line",200,"eine Frage"],["antwort","multi",2000,"eine Antwort"],["sort_order","int",9999,"eine Zahl von 0 bis 9999"]],
+    title:r=>r.frage,neu:"Neue Frage",edit:"Frage bearbeiten"},
+  aktionsbanner:{cols:"id,text,link,sichtbar_von,sichtbar_bis,status,updated_at",order:[["sichtbar_von",false]],
+    f:[["text","line",160,"einen Text"],["link","link",0,""],["sichtbar_von","dt",0,"Datum und Uhrzeit"],["sichtbar_bis","dt",0,"Datum und Uhrzeit"]],
+    title:r=>r.text,neu:"Neues Aktionsbanner",edit:"Aktionsbanner bearbeiten"},
+  seitentexte:{cols:"id,seite,ueberschrift,text,status,updated_at",order:[["seite",true]],
+    f:[["seite","seite",0,"eine Seite"],["ueberschrift","line",120,"eine Überschrift"],["text","multi",5000,"einen Text"]],
+    title:r=>r.ueberschrift,neu:"Neuer Seitentext",edit:"Seitentext bearbeiten"}
+};
+const CMS_TYPES=Object.keys(CMS_CFG);
+let cmsLoaded=false,cmsRun=0;
+const cmsEdit={};
+const cmsShort=(s,n)=>typeof s==="string"?(s.length>n?s.slice(0,n-1).trimEnd()+"…":s):"–";
+const pad2=n=>String(n).padStart(2,"0");
+const toLocalInput=v=>{const d=new Date(v);return isNaN(d)?"":`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`};
+function cmsClear(){cmsLoaded=false;cmsRun++;CMS_TYPES.forEach(t=>{if(!$("cms_"+t+"_list"))return;$("cms_"+t+"_list").replaceChildren();amsg("cms_"+t+"_msg","");cmsClose(t,true)});if($("cmsLog"))$("cmsLog").replaceChildren();amsg("cmsLogMsg","")}
+function cmsLoadAll(){cmsLoaded=true;const run=++cmsRun;CMS_TYPES.forEach(t=>cmsLoad(t,run));cmsLoadLog(run)}
+/* Banner: Läuft der Zeitraum gerade? Gezeigt wird nur eines: das laufende mit dem spätesten Beginn (wie loadPromo) */
+const cmsBannerLive=r=>{const now=Date.now();return r.status==="veroeffentlicht"&&Date.parse(r.sichtbar_von)<=now&&now<Date.parse(r.sichtbar_bis)};
+let cmsBannerShown=null;
+function cmsBannerState(r){
+  if(r.status!=="veroeffentlicht")return "";
+  const now=Date.now();
+  if(now<Date.parse(r.sichtbar_von))return "geplant";
+  if(now>=Date.parse(r.sichtbar_bis))return "abgelaufen";
+  return r.id===cmsBannerShown?"wird angezeigt":"verdeckt von einem neueren Banner";
+}
+function cmsValid(t,r){
+  if(!r||!Number.isInteger(r.id)||!CMS_STATUS[r.status])return false;
+  if(t==="faq")return !!(cmsLine(r.frage,200)&&cmsMulti(r.antwort,2000)&&Number.isInteger(r.sort_order));
+  if(t==="aktionsbanner")return !!(cmsLine(r.text,160)&&!isNaN(Date.parse(r.sichtbar_von))&&!isNaN(Date.parse(r.sichtbar_bis))&&(r.link===null||typeof r.link==="string"));
+  return !!(typeof r.seite==="string"&&/^[a-z0-9-]{1,40}$/.test(r.seite)&&cmsLine(r.ueberschrift,120)&&cmsMulti(r.text,5000));
+}
+async function cmsLoad(t,run){
+  const cfg=CMS_CFG[t];
+  amsg("cms_"+t+"_msg","Wird geladen …");
+  try{
+    let q=dbClient().from(t).select(cfg.cols);
+    cfg.order.forEach(([k,asc])=>{q=q.order(k,{ascending:asc})});
+    const {data,error,status}=await withTimeout(q.limit(200));
+    if(run!==cmsRun)return;
+    if(status===401){await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data))throw new Error("Unerwartete Antwort");
+    const ok=data.filter(r=>cmsValid(t,r));
+    if(t==="aktionsbanner"){const live=ok.filter(cmsBannerLive).sort((a,b)=>Date.parse(b.sichtbar_von)-Date.parse(a.sichtbar_von));cmsBannerShown=live.length?live[0].id:null}
+    const tb=$("cms_"+t+"_list");tb.replaceChildren();
+    ok.forEach(r=>tb.append(cmsRow(t,r)));
+    const pub=ok.filter(r=>r.status==="veroeffentlicht").length,bad=data.length-ok.length;
+    amsg("cms_"+t+"_msg",(ok.length?`${ok.length} ${ok.length===1?"Eintrag":"Einträge"}, davon ${pub} veröffentlicht.`:"Noch keine Einträge.")+(bad?` ${bad} Zeile(n) mit ungültigen Werten werden nicht angezeigt.`:""),bad?"err":"");
+  }catch(e){if(run!==cmsRun)return;console.warn("AIMN: Inhalte nicht geladen:",t,e&&e.message||e);amsg("cms_"+t+"_msg",dbMsg(e)+" (Inhalte konnten nicht geladen werden.)","err")}
+}
+function cmsRow(t,r){
+  const tr=document.createElement("tr"),cfg=CMS_CFG[t];
+  if(r.status!=="veroeffentlicht")tr.className="off";
+  if(t==="faq"){cell(tr,String(r.sort_order),"num hide-s");cell(tr,cmsShort(r.frage,90),"","th")}
+  else if(t==="aktionsbanner"){cell(tr,cmsShort(r.text,90),"","th");cell(tr,`${fmtDate(r.sichtbar_von)} bis ${fmtDate(r.sichtbar_bis)}`,"hide-s")}
+  else{cell(tr,CMS_SEITEN[r.seite]||r.seite,"","th");cell(tr,cmsShort(r.ueberschrift,60),"hide-s")}
+  const st=t==="aktionsbanner"?cmsBannerState(r):"";
+  cell(tr,CMS_STATUS[r.status]+(st?` (${st})`:""),"cmsstat");
+  cell(tr,fmtDate(r.updated_at),"hide-s");
+  const td=document.createElement("td"),eb=document.createElement("button"),db=document.createElement("button"),name=cmsShort(cfg.title(r),60);
+  td.className="aacts";
+  eb.type="button";eb.className="btn";eb.textContent="Bearbeiten";eb.setAttribute("aria-label",`„${name}“ bearbeiten`);
+  eb.addEventListener("click",()=>cmsOpen(t,r));
+  db.type="button";db.className="btn danger";db.textContent="Löschen";db.setAttribute("aria-label",`„${name}“ löschen`);
+  db.addEventListener("click",()=>cmsDelete(t,r,db));
+  td.append(eb,db);tr.append(td);
+  return tr;
+}
+/* Formular öffnen: leer (Neu) oder mit den Werten einer Zeile (Bearbeiten) */
+function cmsOpen(t,r){
+  const cfg=CMS_CFG[t],form=$("cms_"+t+"_form");
+  cmsEdit[t]=r?r.id:null;
+  cfg.f.forEach(([k,kind])=>{
+    const el=$(`cms_${t}_${k}`);let v=r?r[k]:"";
+    if(kind==="dt")v=r?toLocalInput(v):toLocalInput(k==="sichtbar_von"?Date.now():Date.now()+14*864e5);
+    if(kind==="int"&&!r)v=100;
+    if(kind==="seite"&&!r)v=Object.keys(CMS_SEITEN)[0];
+    el.value=v===null||v===undefined?"":String(v);
+  });
+  $(`cms_${t}_status`).value=r?r.status:"entwurf";
+  fieldErr(cfg.f.map(([k])=>`cms_${t}_${k}`),{});
+  amsg(`cms_${t}_fmsg`,"");
+  $(`cms_${t}_formH`).textContent=r?cfg.edit:cfg.neu;
+  form.hidden=false;$(`cms_${t}_new`).hidden=true;
+  $(`cms_${t}_${cfg.f[0][0]}`).focus();
+}
+function cmsClose(t,silent){
+  const form=$("cms_"+t+"_form");if(!form)return;
+  form.hidden=true;form.reset();cmsEdit[t]=null;$(`cms_${t}_new`).hidden=false;
+  if(!silent)$(`cms_${t}_new`).focus();
+}
+/* Eingaben prüfen (gleiche Grenzen wie in supabase/cms.sql); liefert das Objekt für die Datenbank oder null */
+function cmsRead(t){
+  const cfg=CMS_CFG[t],er={},obj={};
+  cfg.f.forEach(([k,kind,max,what])=>{
+    const id=`cms_${t}_${k}`,raw=$(id).value.replace(/\r\n?/g,"\n");
+    if(kind==="line"){const v=raw.trim();if(!v)er[id]=`Bitte ${what} eingeben.`;else if(v.length>max)er[id]=`Höchstens ${max} Zeichen.`;else if(CTRL_RE.test(v))er[id]="Bitte ohne Zeilenumbrüche und Sonderzeichen.";else if(t==="aktionsbanner"&&BANNER_BAD.test(v))er[id]="Bitte ohne < und > (nur reiner Text, kein HTML).";obj[k]=v}
+    else if(kind==="multi"){const v=raw.trim();if(!v)er[id]=`Bitte ${what} eingeben.`;else if(v.length>max)er[id]=`Höchstens ${max} Zeichen.`;else if(MULTI_CTRL_RE.test(v))er[id]="Bitte ohne Tabulatoren und Sonderzeichen.";obj[k]=v}
+    else if(kind==="int"){const v=raw.trim();if(!/^\d{1,4}$/.test(v)||+v>max)er[id]=`Bitte ${what} eingeben.`;obj[k]=+v}
+    else if(kind==="link"){const v=raw.trim();if(v&&!CMS_LINK.test(v))er[id]="Nur Ziele in diesem Shop, z. B. faq.html, produkte/review.html oder #katalog (Kleinbuchstaben, ohne http).";obj[k]=v||null}
+    else if(kind==="dt"){const d=new Date(raw);if(!raw||isNaN(d))er[id]=`Bitte ${what} wählen.`;obj[k]=isNaN(d)?null:d.toISOString()}
+    else if(kind==="seite"){if(!CMS_SEITEN[raw])er[id]=`Bitte ${what} wählen.`;obj[k]=raw}
+  });
+  if(t==="aktionsbanner"&&!er.cms_aktionsbanner_sichtbar_bis&&!er.cms_aktionsbanner_sichtbar_von&&Date.parse(obj.sichtbar_bis)<=Date.parse(obj.sichtbar_von))er.cms_aktionsbanner_sichtbar_bis="„Sichtbar bis“ muss nach „sichtbar ab“ liegen.";
+  const st=$(`cms_${t}_status`).value;obj.status=CMS_STATUS[st]?st:"entwurf";
+  if(fieldErr(cfg.f.map(([k])=>`cms_${t}_${k}`),er))return null;
+  return obj;
+}
+let cmsBusy=false;
+async function cmsSave(t){
+  if(!CMS_CFG[t]||cmsBusy)return;
+  const obj=cmsRead(t);if(!obj){amsg(`cms_${t}_fmsg`,"Bitte die markierten Felder prüfen. Nichts gespeichert.","err");return}
+  const id=cmsEdit[t],cfg=CMS_CFG[t],btn=$(`cms_${t}_save`);
+  cmsBusy=true;busy(btn.id,true,"Wird gespeichert …");amsg(`cms_${t}_fmsg`,"");
+  try{
+    const c=dbClient(),q=id?c.from(t).update(obj).eq("id",id):c.from(t).insert(obj);
+    const {data,error,status}=await withTimeout(q.select(cfg.cols));
+    if(status===401){await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data)||data.length!==1||data[0].status!==obj.status){amsg(`cms_${t}_fmsg`,"Nicht gespeichert: Es wurde keine Zeile geändert.","err");return}
+    const name=cmsShort(cfg.title(data[0]),60);
+    cmsClose(t);
+    const run=++cmsRun;cmsReload(t,run,`Gespeichert: „${name}“ ist ${obj.status==="veroeffentlicht"?"veröffentlicht":"ein Entwurf (nicht öffentlich)"}.`);
+  }catch(e){
+    console.warn("AIMN: Inhalt nicht gespeichert:",e&&e.message||e);
+    const m=String(e&&e.code||"")==="23505"?"Für diese Seite gibt es schon einen Text. Bitte den vorhandenen bearbeiten.":dbMsg(e);
+    amsg(`cms_${t}_fmsg`,m+" Nichts gespeichert.","err");
+  }finally{cmsBusy=false;busy(btn.id,false)}
+}
+/* Nach einer Änderung: Liste und Verlauf neu laden, danach die Erfolgsmeldung zeigen
+   (außer das Neuladen ist fehlgeschlagen; dann bleibt dessen Fehlermeldung stehen) */
+async function cmsReload(t,run,okMsg){
+  await cmsLoad(t,run);
+  if(run===cmsRun&&$(`cms_${t}_msg`).dataset.kind!=="err")amsg(`cms_${t}_msg`,okMsg,"ok");
+  cmsLoadLog(run);
+}
+const cmsArm=new WeakMap();
+async function cmsDelete(t,r,b){
+  const label="Löschen",name=cmsShort(CMS_CFG[t].title(r),60);
+  if(!cmsArm.has(b)){b.textContent="Endgültig löschen? Noch einmal klicken";cmsArm.set(b,setTimeout(()=>{cmsArm.delete(b);b.textContent=label},6000));return}
+  clearTimeout(cmsArm.get(b));cmsArm.delete(b);b.textContent=label;
+  b.disabled=true;amsg(`cms_${t}_msg`,"Wird gelöscht …");
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from(t).delete().eq("id",r.id).select("id"));
+    if(status===401){await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data)||data.length!==1){amsg(`cms_${t}_msg`,"Nicht gelöscht: Es wurde keine Zeile gefunden.","err");b.disabled=false;return}
+    if(cmsEdit[t]===r.id)cmsClose(t,true);
+    const run=++cmsRun;await cmsReload(t,run,`Gelöscht: „${name}“. Der letzte Stand bleibt im Verlauf.`);
+    $(`cms_${t}_new`).focus();
+  }catch(e){console.warn("AIMN: Inhalt nicht gelöscht:",e&&e.message||e);amsg(`cms_${t}_msg`,dbMsg(e)+" Nichts gelöscht.","err");b.disabled=false}
+}
+/* Verlauf: die letzten 20 Änderungen. Wer: Name aus profiles (Admin darf alle Profile lesen) */
+function cmsWhat(r){
+  if(r.aktion==="angelegt")return "angelegt"+(r.nachher&&r.nachher.status==="veroeffentlicht"?" und veröffentlicht":" als Entwurf");
+  if(r.aktion==="geloescht")return "gelöscht";
+  const a=r.vorher||{},b=r.nachher||{},parts=[];
+  Object.keys(CMS_FIELD).forEach(k=>{
+    if(!(k in a)&&!(k in b))return;
+    if(JSON.stringify(a[k])===JSON.stringify(b[k]))return;
+    if(k==="status")parts.push(`Status: ${CMS_STATUS[a[k]]||"?"} → ${CMS_STATUS[b[k]]||"?"}`);
+    else parts.push(CMS_FIELD[k]);
+  });
+  return "geändert: "+(parts.length?parts.join(", "):"ohne Unterschied");
+}
+async function cmsLoadLog(run){
+  $("cmsLogMsg").dataset.kind="";$("cmsLogMsg").textContent="Verlauf wird geladen …";
+  try{
+    const {data,error,status}=await withTimeout(dbClient().from("cms_verlauf")
+      .select("id,geaendert_at,geaendert_von,tabelle,aktion,vorher,nachher,profiles(first_name,last_name)")
+      .order("geaendert_at",{ascending:false}).order("id",{ascending:false}).limit(20));
+    if(run!==cmsRun)return;
+    if(status===401){await dropSession();return}
+    if(error)throw error;
+    if(!Array.isArray(data))throw new Error("Unerwartete Antwort");
+    const tb=$("cmsLog");tb.replaceChildren();
+    data.forEach(r=>{
+      if(!r||!Number.isInteger(r.id)||!CMS_CFG[r.tabelle])return;
+      const tr=document.createElement("tr"),p=r.profiles,row=r.nachher||r.vorher||{};
+      const who=r.geaendert_von?(p?[cleanName(p.first_name),cleanName(p.last_name)].filter(Boolean).join(" ")||"Admin ohne Namen":"gelöschtes Konto"):"Supabase-Dashboard";
+      cell(tr,fmtDate(r.geaendert_at),"","th");cell(tr,who);cell(tr,CMS_AREA[r.tabelle],"hide-s");
+      cell(tr,cmsShort(CMS_CFG[r.tabelle].title(row),60));cell(tr,cmsWhat(r));
+      tb.append(tr);
+    });
+    amsg("cmsLogMsg",data.length?"":"Noch keine Änderungen.");
+  }catch(e){if(run!==cmsRun)return;console.warn("AIMN: Verlauf nicht geladen:",e&&e.message||e);amsg("cmsLogMsg",dbMsg(e)+" (Verlauf konnte nicht geladen werden.)","err")}
+}
+if(ADMIN){
+  CMS_TYPES.forEach(t=>{
+    $(`cms_${t}_new`).addEventListener("click",()=>cmsOpen(t,null));
+    $(`cms_${t}_cancel`).addEventListener("click",()=>{cmsClose(t);amsg(`cms_${t}_msg`,"Abgebrochen, nichts gespeichert.")});
+  });
+  $("cmsReload").addEventListener("click",cmsLoadAll);
 }
 if(ADMIN){
   $("adOrd").addEventListener("change",e=>{const t=e.target;if(t instanceof HTMLSelectElement&&t.dataset.oid)adOrdStatus(t)});
