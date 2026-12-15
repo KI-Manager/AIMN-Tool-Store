@@ -212,7 +212,7 @@ const bottom=`
   </div>
   <form class="chatform" id="chatForm" novalidate>
     <div class="chatpack" id="chatPack" role="group" aria-labelledby="chatPackT" hidden>
-      <p id="chatPackT">Für die Spracheingabe braucht dein Browser einmalig ein deutsches Sprachpaket. Er lädt es vom Hersteller deines Browsers (bei Chrome: Google), das kann etwas dauern. Danach läuft die Erkennung auf deinem Gerät, kein Ton wird gesendet. <a href="${BASE}datenschutz.html#sprache">Mehr im Datenschutz</a></p>
+      <p id="chatPackT">Für die Spracheingabe braucht dein Browser einmalig ein deutsches Sprachpaket. Er lädt es vom Hersteller deines Browsers (bei Chrome von Google, bei Edge von Microsoft), das kann etwas dauern. Danach läuft die Erkennung auf deinem Gerät, kein Ton wird gesendet. <a href="${BASE}datenschutz.html#sprache">Mehr im Datenschutz</a></p>
       <div class="cfbtns"><button class="btn buy" id="chatPackGo" type="button">Sprachpaket laden</button><button class="btn" id="chatPackNo" type="button">Abbrechen</button></div>
     </div>
     <label class="sr" for="chatIn">Deine Frage zum Shop</label>

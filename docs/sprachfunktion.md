@@ -1,6 +1,6 @@
 # Sprachfunktion für den Chat – Plan (Tag 57)
 
-Stand: 15.12.2026 · Branch `develop` · Entscheidung E1: **Variante B** (Sprachpaket nur nach Hinweis und Klick laden). Gebaut am 15.12.2026 (V1.6, `?v=1.12`); Testplan Punkte 2–3 und 10 auf echtem Gerät noch offen.
+Stand: 15.12.2026 · Branch `develop` · Entscheidung E1: **Variante B** (Sprachpaket nur nach Hinweis und Klick laden). Gebaut am 15.12.2026 (V1.6, `?v=1.12`). Auf echtem Gerät getestet am 15.12.2026 in Microsoft Edge 159 (Ergebnisse in Abschnitt 10); Screenreader und Netzwerk-Mitschnitt noch offen.
 
 ## 1. Ziel in einem Satz
 
@@ -19,7 +19,7 @@ Kundinnen und Kunden können ihre Frage einsprechen. Der erkannte Text erscheint
 
 ## 3. Technik: Web Speech API mit `processLocally`
 
-Die Web Speech API (`SpeechRecognition`) ist in Chrome eingebaut. Normalerweise schickt Chrome dabei **den Ton an Google-Server** zur Erkennung. Genau das wollen wir nicht. Seit Chrome 139 gibt es deshalb die Erkennung auf dem Gerät:
+Die Web Speech API (`SpeechRecognition`) ist in Chrome eingebaut. Normalerweise schickt der Browser dabei **den Ton an Server seines Herstellers** zur Erkennung (Chrome an Google, Edge an Microsoft). Genau das wollen wir nicht. Seit Chrome 139 gibt es deshalb die Erkennung auf dem Gerät:
 
 - `SpeechRecognition.available({ langs: ["de-DE"], processLocally: true })` prüft, ob Deutsch auf diesem Gerät erkannt werden kann. Antworten: `"available"` (bereit), `"downloadable"` (möglich, Sprachpaket fehlt noch), `"downloading"` (wird gerade geladen), `"unavailable"` (geht nicht).
 - `SpeechRecognition.install({ langs: ["de-DE"], processLocally: true })` lässt den Browser das Sprachpaket laden (siehe Entscheidung E1).
@@ -39,7 +39,7 @@ Nur wenn **alle** Punkte zutreffen (geprüft beim Öffnen des Chats, nicht beim 
 
 Sonst bleibt der Knopf `hidden`. Es gibt **keinen** Hinweis „Dein Browser kann das nicht“; der Chat funktioniert wie bisher mit Tippen.
 
-Erwartung (muss getestet werden): Chrome am Computer ab Version 139 ja; Edge, Chrome auf Android, Brave unsicher; Safari und Firefox nein (Knopf unsichtbar).
+Erwartung: Chrome am Computer ab Version 139 ja; Chrome auf Android und Brave unsicher; Safari und Firefox nein (Knopf unsichtbar). **Microsoft Edge 159 unter Windows: funktioniert, auch offline** (getestet am 15.12.2026, Abschnitt 10).
 
 ### Was die Content-Security-Policy dazu sagt
 
@@ -70,9 +70,9 @@ Warum nicht automatisch senden? Erkennung macht Fehler, und die Person soll sehe
 
 | Daten | Wo | Wie lange | Geht an |
 |---|---|---|---|
-| Ton vom Mikrofon | nur im Browser / Betriebssystem, Erkennung auf dem Gerät | nur während der Aufnahme | **niemanden** (nicht an uns, nicht an Supabase, nicht an Anthropic, wegen `processLocally` auch nicht an Google) |
+| Ton vom Mikrofon | nur im Browser / Betriebssystem, Erkennung auf dem Gerät | nur während der Aufnahme | **niemanden** (nicht an uns, nicht an Supabase, nicht an Anthropic, wegen `processLocally` auch nicht an den Browser-Hersteller) |
 | Erkannter Text | nur im Eingabefeld der offenen Seite | bis „Senden“ oder Schließen der Seite | erst beim Klick auf „Senden“ als normale Chatfrage (Abschnitt 8) |
-| Sprachpaket für Deutsch | wird nur nach Hinweis und Klick vom **Browser beim Browser-Hersteller** (bei Chrome: Google) geladen und vom Browser verwaltet (bei Chrome unter `chrome://components`) | Sache des Browsers | Der Download ist eine Verbindung zwischen Browser und Hersteller, nicht zu uns. Wie bei Browser-Updates sieht der Hersteller dabei technische Daten wie die IP-Adresse. Ton oder Text werden nicht übertragen. |
+| Sprachpaket für Deutsch | wird nur nach Hinweis und Klick vom **Browser beim Browser-Hersteller** (bei Chrome: Google, bei Edge: Microsoft) geladen und vom Browser verwaltet (bei Chrome unter `chrome://components`) | Sache des Browsers | Der Download ist eine Verbindung zwischen Browser und Hersteller, nicht zu uns. Wie bei Browser-Updates sieht der Hersteller dabei technische Daten wie die IP-Adresse. Ton oder Text werden nicht übertragen. |
 
 Kein neuer Browser-Speicher (`localStorage`/`sessionStorage`), kein Statistik-Ereignis, keine neue Tabelle, keine neue Spalte. Abschnitt 4 der Datenschutzerklärung bleibt unverändert.
 
@@ -82,7 +82,7 @@ Neuer Absatz nach „Wann:“ (Vorschlag, Wortlaut beim Bau prüfen):
 
 > **Spracheingabe:** Wenn dein Browser es auf deinem Gerät kann, zeigt der Chat einen Mikrofon-Knopf. Nur wenn du ihn anklickst, fragt dein Browser nach dem Mikrofon. Die Sprache wird **nur auf deinem Gerät** in Text umgewandelt; der Ton geht weder an uns noch an Supabase oder Anthropic und wird nicht gespeichert. Der erkannte Text erscheint im Eingabefeld und wird erst gesendet, wenn du auf „Senden“ klickst; dann gilt alles in diesem Abschnitt wie für eine getippte Frage. Kann dein Browser die Sprache nicht auf dem Gerät erkennen, bieten wir die Spracheingabe nicht an. Die Mikrofon-Erlaubnis verwaltest du in den Einstellungen deines Browsers.
 >
-> **Sprachpaket:** Für die Erkennung auf dem Gerät braucht dein Browser ein deutsches Sprachpaket. Fehlt es, fragen wir dich vorher im Chat. Nur wenn du auf „Sprachpaket laden“ klickst, lädt **dein Browser** das Paket einmalig vom **Hersteller deines Browsers** (bei Google Chrome: Google) und verwaltet es selbst. Diese Verbindung besteht zwischen deinem Browser und seinem Hersteller, nicht zu uns; dabei erhält der Hersteller wie bei einem Browser-Update technische Daten wie deine IP-Adresse, nach seinen eigenen Datenschutzbestimmungen. Ton, Text oder Angaben aus unserem Shop gehen dabei nicht mit. Wir erfahren nur, ob das Laden geklappt hat. Entfernen kannst du das Paket über die Einstellungen deines Browsers.
+> **Sprachpaket:** Für die Erkennung auf dem Gerät braucht dein Browser ein deutsches Sprachpaket. Fehlt es, fragen wir dich vorher im Chat. Nur wenn du auf „Sprachpaket laden“ klickst, lädt **dein Browser** das Paket einmalig vom **Hersteller deines Browsers** (zum Beispiel bei Google Chrome von Google, bei Microsoft Edge von Microsoft) und verwaltet es selbst. Diese Verbindung besteht zwischen deinem Browser und seinem Hersteller, nicht zu uns; dabei erhält der Hersteller wie bei einem Browser-Update technische Daten wie deine IP-Adresse, nach seinen eigenen Datenschutzbestimmungen. Ton, Text oder Angaben aus unserem Shop gehen dabei nicht mit. Wir erfahren nur, ob das Laden geklappt hat. Entfernen kannst du das Paket über die Einstellungen deines Browsers.
 
 Außerdem: Abschnitt 2 („Bereitstellung“) erwähnt den Chat; dort genügt der Verweis auf Abschnitt 8. Am Ende „Stand: TT.MM.JJJJ“ auf den Tag des Einbaus setzen (Regel aus CLAUDE.md „Technik“).
 
@@ -95,7 +95,7 @@ Rechtsgrundlage: Es werden keine neuen Daten an uns übertragen. Die Verarbeitun
   „Spracheingabe: Die Erkennung läuft nur auf deinem Gerät, kein Ton wird gesendet. Prüf den Text vor dem Senden.“ mit Link auf `datenschutz.html#chat`.
 - Tooltip / `aria-label` am Knopf: „Frage einsprechen (Erkennung auf deinem Gerät)“.
 - **Hinweis vor dem Download** (Variante B), erscheint nur nach Klick aufs Mikrofon, wenn das Paket fehlt:
-  „Für die Spracheingabe braucht dein Browser einmalig ein deutsches Sprachpaket. Er lädt es vom Hersteller deines Browsers (bei Chrome: Google), das kann etwas dauern. Danach läuft die Erkennung auf deinem Gerät, kein Ton wird gesendet.“ Knöpfe: „Sprachpaket laden“ und „Abbrechen“. Nichts ist vorausgewählt, kein automatischer Start.
+  „Für die Spracheingabe braucht dein Browser einmalig ein deutsches Sprachpaket. Er lädt es vom Hersteller deines Browsers (bei Chrome von Google, bei Edge von Microsoft), das kann etwas dauern. Danach läuft die Erkennung auf deinem Gerät, kein Ton wird gesendet.“ Knöpfe: „Sprachpaket laden“ und „Abbrechen“. Nichts ist vorausgewählt, kein automatischer Start.
 - Kein Hinweis, wenn der Knopf fehlt (sonst Verwirrung).
 
 ## 7. Barrierefreiheit und Bedienung
@@ -136,7 +136,9 @@ Meldungen erscheinen in `chatErr` (`role="alert"`), nicht als Chatnachricht.
 
 Geschätzter Umfang: etwa 60–80 Zeilen JavaScript, 20–30 Zeilen CSS.
 
-## 10. Testplan (beim Bau)
+## 10. Tests
+
+### Testplan
 
 1. Chrome ≥ 139 am Computer, Deutsch verfügbar: Knopf sichtbar, Frage einsprechen, Text erscheint, erst „Senden“ schickt.
 2. **Netzwerk-Prüfung (wichtigster Test):** In den Entwicklertools „Netzwerk“ während der Aufnahme: keine Anfrage der Seite. Zusätzlich offline (Netzwerk aus) einsprechen: Erkennung muss trotzdem funktionieren. Funktioniert sie offline nicht, ist sie nicht lokal → Knopf darf nicht erscheinen.
@@ -153,12 +155,29 @@ Geschätzter Umfang: etwa 60–80 Zeilen JavaScript, 20–30 Zeilen CSS.
 13. Keine Statistik-Ereignisse durch Spracheingabe.
 14. Sprachpaket fehlt (`"downloadable"`): Klick aufs Mikrofon zeigt nur den Hinweis, nichts wird geladen. „Abbrechen“: nichts geladen. „Sprachpaket laden“: `install()` läuft, danach Mikrofon nutzbar. Fehlschlag: deutsche Meldung, Tippen geht weiter.
 
+### Ergebnisse auf echtem Gerät
+
+Getestet am 15.12.2026 in **Microsoft Edge 159 (Chromium) unter Windows** vom Auftraggeber.
+
+| Test | Ergebnis |
+|---|---|
+| Online (Testplan 1) | Frage eingesprochen, Text erscheint im Eingabefeld. Bestanden |
+| Offline, WLAN aus (Testplan 2) | Frage eingesprochen, Text erscheint trotzdem. Das beweist, dass die Erkennung auf dem Gerät läuft. Bestanden |
+| Dunkelmodus (Testplan 11) | Knopf und Hinweis gut lesbar. Bestanden |
+| Grenze der Erkennung | Kleine Erkennungsfehler sind möglich (z. B. „einen Kundenkonto“). Deshalb wird nie automatisch gesendet; der Kunde prüft den Text vor dem Senden (Hinweis unter dem Eingabefeld) |
+
+Noch offen auf echtem Gerät: Netzwerk-Mitschnitt in den Entwicklertools (Testplan 2, erster Teil), Inhalt der Anfrage beim Senden (3), Screenreader NVDA (10), Google Chrome.
+
+### Ergebnisse mit nachgebauter Sprach-API (Bau, 15.12.2026)
+
+Im Browser-Fenster der Claude-App (Chromium, meldet für Deutsch `"unavailable"`): Knopf und Hinweis unsichtbar (Testplan 4 sinngemäß). Mit nachgebauter API geprüft und bestanden: Sprachpaket-Hinweis, „Abbrechen“ lädt nichts, `install()` erst nach „Sprachpaket laden“ (14); Text ins Feld ohne Senden, `processLocally` war `true` (1); 500-Zeichen-Grenze, auch mit vorhandenem Text (6); Meldungen für Mikrofon verweigert und nichts gehört (5); Escape beendet nur die Aufnahme (7); ignoriert der Browser `processLocally`, verschwindet der Knopf; kein neuer Browser-Speicher (12); 320 px Breite (11).
+
 ## 11. Offene Entscheidungen für den Auftraggeber
 
 **E1 – Sprachpaket laden?** Auf vielen Geräten antwortet `available()` zunächst `"downloadable"`: Die Erkennung ginge, aber das deutsche Sprachpaket fehlt.
 
 - **Variante A (streng):** Knopf nur bei `"available"`. Wir lösen keinen Download aus. Folge: Der Knopf erscheint nur bei Personen, die das Paket schon haben, also anfangs selten.
-- **Variante B:** Knopf auch bei `"downloadable"`. Beim ersten Klick erklärt ein Hinweis: „Dein Browser lädt dafür einmalig ein Sprachpaket (einige MB) von seinem Hersteller. Danach läuft die Erkennung ohne Internet auf deinem Gerät.“ Erst nach „Laden“ ruft die Seite `install()` auf. Der Download kommt vom Browser-Hersteller (z. B. Google), enthält keine Daten der Person; Ton wird auch hier nicht gesendet. Braucht einen Satz mehr in der Datenschutzerklärung.
+- **Variante B:** Knopf auch bei `"downloadable"`. Beim ersten Klick erklärt ein Hinweis: „Dein Browser lädt dafür einmalig ein Sprachpaket (einige MB) von seinem Hersteller. Danach läuft die Erkennung ohne Internet auf deinem Gerät.“ Erst nach „Laden“ ruft die Seite `install()` auf. Der Download kommt vom Browser-Hersteller (z. B. Google bei Chrome, Microsoft bei Edge), enthält keine Daten der Person; Ton wird auch hier nicht gesendet. Braucht einen Satz mehr in der Datenschutzerklärung.
 
 **Entschieden am 15.12.2026: Variante B.** Der Download startet nur nach dem Hinweis und einem Klick auf „Sprachpaket laden“. Er wird in der Datenschutzerklärung (Abschnitt 8, „Sprachpaket“), in diesem Plan und in `chatbotregeln.md` genannt. Bewertung „kein neuer Dienst“: Die Website bindet keinen Dienst ein und sendet nichts; den Download führt der Browser mit seinem Hersteller aus.
 

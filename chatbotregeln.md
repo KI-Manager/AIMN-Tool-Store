@@ -321,7 +321,7 @@ Produkte (Name: Art, Bereich, Preis je Platz):
 |---|---|
 | Nur Erkennung auf dem Gerät | Web Speech API mit `processLocally = true`. Mikrofon-Knopf nur, wenn `SpeechRecognition.available`, `install` und `processLocally` existieren und `available({langs:["de-DE"], processLocally:true})` nicht `"unavailable"` meldet. Sonst kein Knopf (Safari, Firefox, ältere Chrome) |
 | Kein Audio an uns | Die Website bekommt nur Text. Kein Ton an Supabase, Anthropic oder Google (bei der Erkennung). Keine Änderung an der Funktion `chat` oder an SQL |
-| Sprachpaket (Variante B) | Fehlt das deutsche Paket (`"downloadable"`), erscheint ein Hinweis mit „Sprachpaket laden“ / „Abbrechen“. Nur nach Klick ruft die Seite `SpeechRecognition.install(...)` auf; **der Browser lädt das Paket von seinem Hersteller** (bei Chrome: Google). Steht so in `datenschutz.html` Abschnitt 8 („Spracheingabe im Chat“, `#sprache`) |
+| Sprachpaket (Variante B) | Fehlt das deutsche Paket (`"downloadable"`), erscheint ein Hinweis mit „Sprachpaket laden“ / „Abbrechen“. Nur nach Klick ruft die Seite `SpeechRecognition.install(...)` auf; **der Browser lädt das Paket von seinem Hersteller** (bei Chrome: Google, bei Edge: Microsoft). Steht so in `datenschutz.html` Abschnitt 8 („Spracheingabe im Chat“, `#sprache`) |
 | Nichts automatisch senden | Text nur ins Eingabefeld; die Person prüft ihn und klickt „Senden“ |
 | 500 Zeichen | Gesprochener Text wird an vorhandenen Text angehängt und auf `CHAT_MAX` gekürzt, die Aufnahme stoppt an der Grenze; `chatSubmit()` und die Funktion prüfen wie bisher |
 | Nichts speichern | Kein Browser-Speicher, keine Statistik-Ereignisse, kein Protokoll der Spracheingabe |
