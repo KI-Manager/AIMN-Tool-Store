@@ -121,20 +121,24 @@ Rechtsgrundlage: Es werden keine neuen Daten an uns übertragen. Die Verarbeitun
 
 Meldungen erscheinen in `chatErr` (`role="alert"`), nicht als Chatnachricht.
 
-## 9. Was gebaut würde (später, nach Freigabe)
+## 9. Geänderte Dateien
 
-| Datei | Änderung |
-|---|---|
-| `js/app.js`, `buildShell` | Mikrofon-Knopf (`hidden`) in `.chatbar`, Hinweiszeile (`hidden`), Symbol `i-mic` |
-| `js/app.js`, Abschnitt „Chat“ | Neuer Unterabschnitt „Spracheingabe“: Erkennung prüfen, Start/Stopp, Text einsetzen mit Grenze, Fehler, Stopp bei `chatOpen(false)`, `visibilitychange`, Escape und Absenden; `chatSync()` berücksichtigen |
-| `css/style.css` | Knopf, Aufnahme-Anzeige (mit `prefers-reduced-motion` ohne Blinken), 320 px |
-| `datenschutz.html` | Absatz „Spracheingabe“ in Abschnitt 8, Stand-Datum |
-| `chatbotregeln.md` | Neuer Abschnitt 9 „Spracheingabe (V1.6)“ mit Kurzfassung dieses Plans |
-| `CLAUDE.md` | Zeile im Abschnitt „Chatbot“: nur `processLocally`, sonst kein Knopf, nichts automatisch senden |
-| alle Seiten | Versionsnummer `?v=1.11` → `?v=1.12` (auch `produkte/`) |
-| `supabase/functions/chat/index.ts`, SQL | **keine Änderung** |
+Umgesetzt am 15.12.2026 auf `develop` in drei Commits: `171fb13` (Plan), `01d8f2f` (Bau), `4eaf4cf` (Testergebnisse, Browser-Hersteller, `?v=1.13`). Insgesamt 38 Dateien.
 
-Geschätzter Umfang: etwa 60–80 Zeilen JavaScript, 20–30 Zeilen CSS.
+| Datei | Änderung | Zeilen (+/−) |
+|---|---|---|
+| `js/app.js`, `buildShell` | Symbol `i-mic`; Sprachpaket-Hinweis `chatPack` mit „Sprachpaket laden“ / „Abbrechen“; Mikrofon-Knopf `chatMic` neben „Senden“; Hinweiszeile `chatVoice` unter dem Eingabefeld (alle zuerst `hidden`) | zusammen 118 / 9 |
+| `js/app.js`, Abschnitt „Chat“ | Neuer Unterabschnitt „Spracheingabe“: `voiceSupported`, `voiceAvail`, `voiceCheck`, `voiceSet`, `voiceSync`, `voiceStart`, `voiceStop`, `voiceClick`, `voiceInstall`, Fehlertexte `VOICE_ERR`. Eingebunden in `chatOpen` (prüfen beim Öffnen, stoppen beim Schließen), `chatSubmit` (stoppen vor dem Senden, sperren während der Antwort), Kontaktformular (sperren), Escape, Tippen und Tab-Wechsel (stoppen) | (in der Zeile oben enthalten) |
+| `css/style.css` | Knopf `.chatmic` (44 px, Aufnahme-Anzeige `.rec`, ohne Blinken bei `prefers-reduced-motion`), `.chatacts`, `.chatpack`, `.chatvoice` | 17 / 0 |
+| `datenschutz.html` | Abschnitt 8: neuer Unterabschnitt „Spracheingabe im Chat“ (`#sprache`) mit Wann, Was passiert, Sprachpaket (Browser-Hersteller, z. B. Google oder Microsoft), Rechtsgrundlage; Überschrift und Inhaltsverzeichnis ergänzt; „Stand: 15.12.2026“ | 13 / 7 |
+| `chatbotregeln.md` | Neuer Abschnitt 9 „Spracheingabe im Chat (V1.6, Tag 57)“ | 19 / 0 |
+| `CLAUDE.md` | Regel „Spracheingabe“ im Abschnitt „Chatbot“; Versionsnummer `aktuell ?v=1.13` | 3 / 2 |
+| `sitemap.xml` | `lastmod` von `datenschutz.html` auf 2026-12-15 | 1 / 1 |
+| alle 32 HTML-Seiten (auch `produkte/`) | Versionsnummer `?v=1.11` → `?v=1.12` → `?v=1.13` (je 4 Stellen) | je 4 / 4 |
+| `docs/sprachfunktion.md` | dieser Plan (neu) | neu |
+| `supabase/functions/chat/index.ts`, SQL, Content-Security-Policy | **keine Änderung**, kein Deploy, kein Secret | – |
+
+Zum Vergleich: Geschätzt waren 60–80 Zeilen JavaScript und 20–30 Zeilen CSS. Tatsächlich sind es 118 neue Zeilen in `js/app.js` (davon einige HTML-Bausteine in `buildShell`) und 17 Zeilen CSS.
 
 ## 10. Tests
 
@@ -189,6 +193,42 @@ Im Browser-Fenster der Claude-App (Chromium, meldet für Deutsch `"unavailable"`
 - Erkennungsfehler: durch „nicht automatisch senden“ abgefangen.
 - Persönliche Daten werden leichter ausgesprochen als getippt: Der Text ist vor dem Senden sichtbar und änderbar; die Funktion `chat` ersetzt E-Mail und Telefon wie bisher.
 - Unterschiedliches Verhalten je Browser: Testplan Punkt 1, 2 und 4 auf echten Geräten.
+
+## 13. Begründung der Lösung
+
+Geprüft wurden fünf Wege, aus gesprochener Sprache Text zu machen. Maßstab sind die Bedingungen aus Abschnitt 2: kostenlos, kein neuer Dienst, kein Schlüssel, kein Audio an andere.
+
+| Möglichkeit | Kosten / Schlüssel | Wohin geht der Ton? | Ergebnis |
+|---|---|---|---|
+| **Web Speech API mit `processLocally`** (gewählt) | kostenlos, kein Schlüssel | nirgendwohin, Erkennung auf dem Gerät | erfüllt alle Bedingungen |
+| Web Speech API ohne `processLocally` | kostenlos, kein Schlüssel | an den Browser-Hersteller (Chrome: Google, Edge: Microsoft) | ausgeschlossen: Ton verlässt das Gerät, wir hätten keinen Einfluss darauf |
+| Spracherkennung in der Cloud (Sprachdienst eines Anbieters) | kostenpflichtig, Schlüssel nötig | an den Anbieter | ausgeschlossen: neuer Dienst, Schlüssel, Kosten, neuer Empfänger von Personendaten (Vertrag zur Auftragsverarbeitung, Datenschutzerklärung) |
+| Ton an unsere Funktion `chat` und weiter an einen KI-Dienst | Kosten je Aufnahme, Schlüssel liegt schon in der Funktion | an Supabase und an den KI-Anbieter | ausgeschlossen: Bedingung „kein Audio an Supabase oder Claude“; Ton müsste gespeichert oder weitergeleitet werden |
+| Eigenes Spracherkennungs-Modell als Bibliothek im Browser | kostenlos | nirgendwohin | nicht gewählt: großes Modell müsste von unserer Seite geladen werden (lange Ladezeit, viel Speicher, auf Smartphones langsam), neue Bibliothek in `js/vendor/` mit Lizenz- und Prüfsummenpflege, deutlich mehr Aufwand |
+
+**Warum die gewählte Lösung trotz Nachteilen?**
+
+- Sie ist die einzige, die alle Bedingungen erfüllt und trotzdem wenig Code braucht (Abschnitt 9). Die Funktion `chat`, die Datenbank und die Content-Security-Policy bleiben unverändert.
+- Nachteil: Sie geht nur in Browsern, die Erkennung auf dem Gerät anbieten (getestet: Edge 159; erwartet: Chrome ab 139). Alle anderen sehen keinen Knopf und tippen wie bisher. Der Chat funktioniert also überall, die Sprache ist nur ein Zusatz.
+- Nachteil: Die API ist experimentell. Deshalb wird sie nur genutzt, wenn alle Prüfungen bestehen, und nie ohne `processLocally` (Abschnitt 3, Abschnitt 12).
+
+**Weitere Entscheidungen und ihr Grund**
+
+- **Nicht automatisch senden:** Erkennung macht Fehler (Test: „einen Kundenkonto“), und die Person soll sehen, was an die KI geht, auch um versehentlich gesagte persönliche Daten zu löschen.
+- **Sprachpaket nur nach Hinweis und Klick (Variante B):** Ohne Download erschiene der Knopf anfangs fast nie (Variante A). Mit dem Hinweis entscheidet die Person selbst, ob ihr Browser das Paket bei seinem Hersteller lädt; die Website selbst sendet dabei nichts.
+- **Knopf unsichtbar statt Fehlermeldung, wenn es nicht geht:** Kein Hinweis „Dein Browser kann das nicht“, der nur verwirrt; Tippen bleibt der normale Weg.
+- **500-Zeichen-Grenze schon beim Einsprechen:** Dieselbe Regel wie beim Tippen, damit kein Text entsteht, der beim Senden abgelehnt würde.
+
+## 14. Kosten
+
+| Posten | Kosten |
+|---|---|
+| Spracherkennung | **keine**: Sie läuft im Browser auf dem Gerät der Kundin oder des Kunden. Kein Vertrag, kein Schlüssel, keine Abrechnung |
+| Sprachpaket | **keine für uns**: Der Browser lädt es kostenlos von seinem Hersteller. Für die Person entsteht nur der einmalige Download über ihre Internetverbindung |
+| Supabase | **keine zusätzlichen**: Für die Spracheingabe gibt es keine Anfrage an Supabase. Erst „Senden“ ruft wie bisher die Funktion `chat` auf |
+| Claude (Anthropic) | **gleich wie bei getippten Fragen**: An Claude geht nur der fertige Text. Eine gesprochene Frage kostet so viele Tokens wie dieselbe getippte Frage. Die 500-Zeichen-Grenze begrenzt auch hier die Länge. Die Kosten erscheinen wie bisher im Reiter „Chatbot“ der Verwaltung (`chat_kosten()`), nicht getrennt nach getippt oder gesprochen |
+| Möglicher Mehrverbrauch | Wenn Sprechen bequemer ist, stellen Kunden vielleicht mehr oder längere Fragen. Das ist nicht gemessen. Prüfen lässt es sich nur über die Gesamtzahlen im Reiter „Chatbot“ (Antworten, Kosten je Gespräch) vor und nach dem Livegang |
+| Entwicklung und Pflege | einmaliger Aufwand für Bau und Tests (Abschnitt 9 und 10); laufend: bei neuen Browser-Versionen prüfen, ob die experimentelle API noch gleich funktioniert |
 
 ## Quellen
 
