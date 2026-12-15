@@ -9,14 +9,14 @@
 <meta name="description" content="Datenschutzerklärung des AIMN Demo-Shops: Datenbank, Konto, Bestellung, Statistik, Chat und Kontaktanfrage. Platzhalter, alle Angaben erfunden.">
 <link rel="canonical" href="https://ki-manager.github.io/AIMN-Tool-Store/datenschutz.html">
 <meta name="color-scheme" content="light dark">
-<script src="js/theme-init.js?v=1.11"></script>
+<script src="js/theme-init.js?v=1.13"></script>
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="preconnect" href="https://chggwbvdebziwftzsfcl.supabase.co" crossorigin>
 <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=1.11">
+<link rel="stylesheet" href="css/style.css?v=1.13">
 <script src="js/vendor/supabase-2.119.0.js" defer></script>
-<script src="js/supabase-config.js?v=1.11" defer></script>
-<script src="js/app.js?v=1.11" defer></script>
+<script src="js/supabase-config.js?v=1.13" defer></script>
+<script src="js/app.js?v=1.13" defer></script>
 </head>
 <body data-base="">
 <main id="start" data-bg>
@@ -35,7 +35,7 @@
       <li><a href="#konto">Kundenkonto</a></li>
       <li><a href="#bestellung">Bestellung</a></li>
       <li><a href="#statistik">Statistik (nur mit Einwilligung)</a></li>
-      <li><a href="#chat">Chat mit dem KI-Assistenten und Kontaktanfrage</a></li>
+      <li><a href="#chat">Chat mit dem KI-Assistenten, Spracheingabe und Kontaktanfrage</a></li>
       <li><a href="#rechte">Deine Rechte</a></li>
     </ol>
   </nav>
@@ -98,13 +98,19 @@
   </section>
 
   <section class="acard" id="chat" aria-labelledby="h1c">
-    <h2 id="h1c">8. Chat mit dem KI-Assistenten und Kontaktanfrage</h2>
+    <h2 id="h1c">8. Chat mit dem KI-Assistenten, Spracheingabe und Kontaktanfrage</h2>
     <p><b>Zweck:</b> Der Chat beantwortet Fragen zu unseren Werkzeugen, Preisen, Lieferung und Bezahlung. Er ist eine KI, kein Mensch, und kennt nur die Angaben aus unserem Shop, dazu unsere veröffentlichten häufigen Fragen (diese enthalten keine Angaben zu dir). Bei Bestellungen, Reklamationen, Kontofragen, Beschwerden, dem Wunsch nach einem Menschen oder wenn er nicht weiterweiß, zeigt er ein Kontaktformular für unser Team (siehe unten, „Kontaktanfrage aus dem Chat“). Alternativ erreichst du uns unter hallo@aimn-demo.example (fiktiv).</p>
     <p><b>Wann:</b> nur wenn du den Chat öffnest und eine Frage abschickst. Vorher wird nichts gesendet. Der Chat speichert nichts in deinem Browser; Verlauf und Gesprächsnummer bestehen nur, solange die Seite offen ist.</p>
     <p><b>Welche Daten:</b> deine Frage, die bisherigen Nachrichten dieses Gesprächs (höchstens die letzten 10) und eine zufällige Gesprächsnummer. Bitte gib keine persönlichen Daten ein. E-Mail-Adressen und Telefonnummern ersetzen wir automatisch durch Platzhalter, bevor die Frage weitergegeben oder gespeichert wird.</p>
     <p><b>Empfänger:</b> Die Frage geht an unsere Funktion bei Supabase (Frankfurt, EU) und von dort an Anthropic PBC (USA), die die Antwort mit dem Sprachmodell Claude erzeugt. Anthropic verarbeitet die Texte nach seinen Vertragsbedingungen für die API. <span class="note">Platzhalter: Rechtsgrundlage der Übermittlung in die USA (z. B. Data Privacy Framework oder Standardvertragsklauseln) und Vertrag zur Auftragsverarbeitung vor einem echten Einsatz prüfen.</span></p>
     <p><b>Protokoll und Speicherdauer:</b> Zu jeder Antwort speichern wir in unserer Datenbank bei Supabase (Frankfurt, EU): Gesprächsnummer, Zeitpunkt, Frage und Antwort (mit ersetzten E-Mail-Adressen und Telefonnummern), Anzahl der Tokens, Kosten, Status und Antwortzeit. Keine IP-Adresse, kein Name, kein Konto. Wir nutzen das Protokoll, um Fehler zu finden, Kosten zu begrenzen und die Antworten zu verbessern. Gelöscht wird automatisch nach 30 Tagen. Fragen und Antworten kann nur die Shop-Verwaltung direkt in der Datenbank lesen. In der Verwaltung des Shops sieht der Admin nur zusammengefasste Zahlen (Kosten, Tokens, Anzahl der Gespräche und Fehler), keine Gesprächsinhalte.</p>
     <p><b>Rechtsgrundlage:</b> berechtigtes Interesse, deine Frage zu beantworten und den Dienst sicher und bezahlbar zu betreiben (Art. 6 Abs. 1 lit. f DSGVO). Du entscheidest selbst, ob du den Chat nutzt.</p>
+
+    <h3 id="sprache" tabindex="-1">Spracheingabe im Chat</h3>
+    <p><b>Wann:</b> Wenn dein Browser Sprache auf deinem Gerät erkennen kann, zeigt der Chat einen Mikrofon-Knopf. Nur wenn du ihn anklickst, fragt dein Browser nach dem Mikrofon. Kann dein Browser die Sprache nicht auf dem Gerät erkennen, bieten wir die Spracheingabe nicht an.</p>
+    <p><b>Was passiert:</b> Die Sprache wird <b>nur auf deinem Gerät</b> von deinem Browser in Text umgewandelt. Der Ton geht weder an uns noch an Supabase oder Anthropic und wird nicht gespeichert. Der erkannte Text erscheint im Eingabefeld und wird erst gesendet, wenn du auf „Senden“ klickst; dann gilt alles in diesem Abschnitt wie für eine getippte Frage. Im Browser speichern wir dafür nichts. Die Mikrofon-Erlaubnis verwaltest du in den Einstellungen deines Browsers.</p>
+    <p><b>Sprachpaket:</b> Für die Erkennung auf dem Gerät braucht dein Browser ein deutsches Sprachpaket. Fehlt es, fragen wir dich vorher im Chat. Nur wenn du auf „Sprachpaket laden“ klickst, lädt <b>dein Browser</b> das Paket einmalig vom <b>Hersteller deines Browsers</b> (zum Beispiel bei Google Chrome von Google, bei Microsoft Edge von Microsoft) und verwaltet es selbst. Diese Verbindung besteht zwischen deinem Browser und seinem Hersteller, nicht zu uns; dabei erhält der Hersteller wie bei einem Browser-Update technische Daten wie deine IP-Adresse, nach seinen eigenen Datenschutzbestimmungen. Ton, Text oder Angaben aus unserem Shop gehen dabei nicht mit. Wir erfahren nur, ob das Laden geklappt hat, und speichern das nicht. Entfernen kannst du das Paket über die Einstellungen deines Browsers.</p>
+    <p><b>Rechtsgrundlage:</b> Wir erhalten durch die Spracheingabe keine zusätzlichen Daten. Für den gesendeten Text gilt die Rechtsgrundlage des Chats (oben). Du entscheidest selbst, ob du die Spracheingabe nutzt und das Sprachpaket lädst.</p>
 
     <h3 id="anfrage" tabindex="-1">Kontaktanfrage aus dem Chat</h3>
     <p><b>Zweck:</b> Damit sich ein Mensch aus unserem Team um dein Anliegen kümmert und dir per E-Mail antwortet.</p>
@@ -119,7 +125,7 @@
   <section class="acard" id="rechte" aria-labelledby="h1r">
     <h2 id="h1r">9. Deine Rechte</h2>
     <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO) sowie das Recht, eine Einwilligung jederzeit zu widerrufen (Art. 7 Abs. 3 DSGVO). Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO). Schreib uns dazu an hallo@aimn-demo.example (fiktiv).</p>
-    <p class="note">Stand: 14.12.2026</p>
+    <p class="note">Stand: 15.12.2026</p>
   </section>
 </div>
 </main>
