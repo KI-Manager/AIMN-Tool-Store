@@ -1,6 +1,6 @@
 # Sprachfunktion für den Chat – Plan (Tag 57)
 
-Stand: 15.12.2026 · Branch `develop` · Entscheidung E1: **Variante B** (Sprachpaket nur nach Hinweis und Klick laden).
+Stand: 15.12.2026 · Branch `develop` · Entscheidung E1: **Variante B** (Sprachpaket nur nach Hinweis und Klick laden). Gebaut am 15.12.2026 (V1.6, `?v=1.12`); Testplan Punkte 2–3 und 10 auf echtem Gerät noch offen.
 
 ## 1. Ziel in einem Satz
 

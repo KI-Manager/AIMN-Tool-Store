@@ -119,6 +119,7 @@ const top=`
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></symbol>
   <symbol id="t-agent" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9 12h0M15 12h0M9.5 15h5"/></symbol>
   <symbol id="t-flow" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.5 6H12a3 3 0 0 1 3 3v.5M8.5 18H12a3 3 0 0 0 3-3v-.5"/></symbol>
   <symbol id="t-prompt" viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/><path d="M9 9h6M9 12h4"/></symbol>
@@ -210,10 +211,15 @@ const bottom=`
   </form>
   </div>
   <form class="chatform" id="chatForm" novalidate>
+    <div class="chatpack" id="chatPack" role="group" aria-labelledby="chatPackT" hidden>
+      <p id="chatPackT">Für die Spracheingabe braucht dein Browser einmalig ein deutsches Sprachpaket. Er lädt es vom Hersteller deines Browsers (bei Chrome: Google), das kann etwas dauern. Danach läuft die Erkennung auf deinem Gerät, kein Ton wird gesendet. <a href="${BASE}datenschutz.html#sprache">Mehr im Datenschutz</a></p>
+      <div class="cfbtns"><button class="btn buy" id="chatPackGo" type="button">Sprachpaket laden</button><button class="btn" id="chatPackNo" type="button">Abbrechen</button></div>
+    </div>
     <label class="sr" for="chatIn">Deine Frage zum Shop</label>
     <textarea id="chatIn" rows="2" placeholder="Deine Frage zum Shop" aria-describedby="chatCount chatErr" autocomplete="off"></textarea>
-    <div class="chatbar"><span class="note" id="chatCount">0 / 500 Zeichen</span><button class="btn buy" id="chatSend" type="submit">Senden</button></div>
+    <div class="chatbar"><span class="note" id="chatCount">0 / 500 Zeichen</span><span class="chatacts"><button class="chatmic" id="chatMic" type="button" aria-pressed="false" title="Frage einsprechen (Erkennung auf deinem Gerät)" hidden><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><span class="sr">Frage einsprechen (Erkennung auf deinem Gerät)</span></button><button class="btn buy" id="chatSend" type="submit">Senden</button></span></div>
     <span class="err" id="chatErr" role="alert"></span>
+    <p class="note chatvoice" id="chatVoice" hidden>Spracheingabe: Die Erkennung läuft nur auf deinem Gerät, kein Ton wird gesendet. Prüf den Text vor dem Senden. <a href="${BASE}datenschutz.html#sprache">Mehr</a></p>
   </form>
 </section>
 `;
@@ -1945,7 +1951,8 @@ function chatOpen(open,silent){
   $("chat").hidden=!open;$("chatBtn").setAttribute("aria-expanded",open);
   $("chatBtn").hidden=open||ADMIN||!$("consent").hidden;
   /* Vor der ersten Frage oben bleiben, damit der KI- und Datenschutz-Hinweis sichtbar ist */
-  if(open){$("toast").classList.remove("show");$("chatH").focus();if(chatMsgs.length)chatScroll();else $("chatBody").scrollTop=0}else if(!silent&&!$("chatBtn").hidden)$("chatBtn").focus();
+  if(open){$("toast").classList.remove("show");$("chatH").focus();if(chatMsgs.length)chatScroll();else $("chatBody").scrollTop=0;voiceCheck()}
+  else{voiceStop(true);$("chatPack").hidden=true;if(!silent&&!$("chatBtn").hidden)$("chatBtn").focus()}
 }
 function chatScroll(){const l=$("chatBody");l.scrollTop=l.scrollHeight}
 function chatAdd(cls,text){const p=document.createElement("p");p.className="msg "+cls;p.textContent=text;$("chatLog").append(p);chatScroll();return p}
@@ -1956,6 +1963,7 @@ function chatCount(){
 }
 async function chatSubmit(raw){
   if(chatBusy)return;
+  voiceStop(true);   /* laufende Aufnahme beenden, damit sie das Feld nach dem Senden nicht wieder füllt */
   const text=String(raw||"").trim();$("chatErr").textContent="";
   if(!text){$("chatErr").textContent="Bitte schreib zuerst eine Frage.";$("chatIn").focus();return}
   if(text.length>CHAT_MAX){$("chatErr").textContent=`Deine Frage ist zu lang (${text.length} Zeichen). Bitte höchstens ${CHAT_MAX} Zeichen.`;$("chatIn").focus();return}
@@ -1963,7 +1971,7 @@ async function chatSubmit(raw){
   chatId=chatId||chatUuid();
   chatMsgs.push({role:"user",content:text});chatAdd("user",text);
   $("chatIn").value="";chatCount();$("chatQuick").hidden=true;
-  chatBusy=true;$("chatSend").disabled=true;$("chatLog").setAttribute("aria-busy","true");
+  chatBusy=true;$("chatSend").disabled=true;voiceSync();$("chatLog").setAttribute("aria-busy","true");
   const wait=chatAdd("bot wait","Antwort wird geschrieben …");
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),CHAT_TIMEOUT);
   let answer=null,fail=CHAT_FAIL,aktion="keine";
@@ -1980,20 +1988,117 @@ async function chatSubmit(raw){
   if(answer){chatMsgs.push({role:"assistant",content:answer});chatAdd("bot",answer)}
   else{chatMsgs.pop();chatAdd("bot err",fail)}   /* fehlgeschlagene Frage nicht im Verlauf lassen */
   if(chatMsgs.length>2*CHAT_HIST)chatMsgs=chatMsgs.slice(-CHAT_HIST);
-  chatBusy=false;$("chatSend").disabled=false;
+  chatBusy=false;$("chatSend").disabled=false;voiceSync();
   if(answer&&aktion==="kontaktformular")contactShow();else $("chatIn").focus();
 }
+/* ----- Spracheingabe (Tag 57, docs/sprachfunktion.md, chatbotregeln.md Abschnitt 9) -----
+   Nur mit Erkennung auf dem Gerät (processLocally): Der Ton bleibt im Browser, die Website bekommt nur Text.
+   Ohne processLocally und available() (z. B. Safari, Firefox, ältere Chrome) bleibt der Mikrofon-Knopf unsichtbar;
+   sonst würde der Browser den Ton an einen Server schicken. Der erkannte Text kommt ins Eingabefeld (höchstens
+   CHAT_MAX Zeichen) und wird nie automatisch gesendet. Fehlt das deutsche Sprachpaket, lädt der Browser es erst
+   nach Hinweis und Klick auf „Sprachpaket laden“ von seinem Hersteller (install()). Nichts wird gespeichert. */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const VOICE_OPT={langs:["de-DE"],processLocally:true},VOICE_OK=["available","downloadable","downloading"];
+let voiceState=null,voiceRec=null,voiceBusy=false,voiceChecked=false;
+function voiceSupported(){return !!(SR&&typeof SR.available==="function"&&typeof SR.install==="function"&&"processLocally" in SR.prototype)}
+async function voiceAvail(){try{const s=await SR.available(VOICE_OPT);return VOICE_OK.includes(s)?s:null}catch(e){return null}}
+function voiceSet(s){
+  voiceState=ADMIN?null:s;const on=!!voiceState;
+  $("chatMic").hidden=!on;$("chatVoice").hidden=!on;if(!on){$("chatPack").hidden=true;voiceStop(true)}
+  voiceSync();
+}
+function voiceSync(){$("chatMic").disabled=chatBusy||voiceBusy||!$("chatPack").hidden||!$("chatContact").hidden}
+async function voiceCheck(){
+  if(voiceChecked||!voiceSupported())return;
+  voiceChecked=true;voiceSet(await voiceAvail());
+}
+function voiceUi(on){
+  const b=$("chatMic");b.setAttribute("aria-pressed",on);b.classList.toggle("rec",on);
+  $("chatIn").placeholder=on?"Sprich jetzt deine Frage …":"Deine Frage zum Shop";
+}
+/* quiet: ohne Ansage (Chat geschlossen, Absenden, Tab gewechselt) */
+function voiceStop(quiet){
+  const r=voiceRec;if(!r)return;
+  if(quiet){r.onresult=r.onerror=r.onend=null;voiceRec=null;voiceUi(false);try{r.abort()}catch(e){}}
+  else try{r.stop()}catch(e){}
+}
+const VOICE_ERR={
+  "not-allowed":"Kein Zugriff auf das Mikrofon. Du kannst es in den Browser-Einstellungen erlauben oder deine Frage tippen.",
+  "service-not-allowed":"Kein Zugriff auf das Mikrofon. Du kannst es in den Browser-Einstellungen erlauben oder deine Frage tippen.",
+  "audio-capture":"Kein Mikrofon gefunden. Bitte tipp deine Frage.",
+  "no-speech":"Wir haben nichts gehört. Versuch es noch einmal oder tipp deine Frage."
+};
+const VOICE_OFF="Spracheingabe ist auf diesem Gerät gerade nicht möglich. Bitte tipp deine Frage.";
+function voiceStart(){
+  const cur=$("chatIn").value.replace(/\s+$/,"");
+  if(cur.length>=CHAT_MAX){$("chatErr").textContent=`Im Eingabefeld stehen schon ${CHAT_MAX} Zeichen. Bitte kürz deine Frage zuerst.`;return}
+  let r;try{r=new SR();r.processLocally=true}catch(e){voiceSet(null);$("chatErr").textContent=VOICE_OFF;return}
+  if(r.processLocally!==true){voiceSet(null);$("chatErr").textContent=VOICE_OFF;return}   /* nie ohne Erkennung auf dem Gerät */
+  r.lang="de-DE";r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  const base=cur?cur+" ":"";let fail=null,limit=false,heard=false;
+  r.onresult=e=>{
+    let t="";for(let i=0;i<e.results.length;i++)t+=(i?" ":"")+String(e.results[i][0].transcript||"").trim();
+    t=t.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g,"").trim();if(!t)return;
+    heard=true;let all=base+t;
+    if(all.length>=CHAT_MAX){all=all.slice(0,CHAT_MAX);limit=true}
+    $("chatIn").value=all;chatCount();
+    if(limit)try{r.stop()}catch(x){}
+  };
+  r.onerror=e=>{fail=e&&e.error||"unknown"};
+  r.onend=()=>{
+    if(voiceRec!==r)return;
+    voiceRec=null;voiceUi(false);
+    const f=$("chatIn");f.focus();f.setSelectionRange(f.value.length,f.value.length);
+    if(fail&&fail!=="aborted"){
+      if(fail==="language-not-supported"||fail==="network"){voiceSet(null);$("chatErr").textContent=VOICE_OFF}
+      else $("chatErr").textContent=VOICE_ERR[fail]||"Die Spracheingabe hat nicht geklappt. Bitte tipp deine Frage.";
+      return;
+    }
+    if(limit)$("chatErr").textContent=`Höchstens ${CHAT_MAX} Zeichen. Die Aufnahme wurde beendet.`;
+    else if(!heard&&!fail)$("chatErr").textContent=VOICE_ERR["no-speech"];
+    announce(heard?"Aufnahme beendet. Der Text steht im Eingabefeld. Prüf ihn und klick auf Senden.":"Aufnahme beendet.");
+  };
+  $("chatErr").textContent="";voiceRec=r;
+  try{r.start()}catch(e){voiceRec=null;$("chatErr").textContent="Die Spracheingabe hat nicht geklappt. Bitte tipp deine Frage.";return}
+  voiceUi(true);announce("Aufnahme läuft. Sprich jetzt deine Frage.");
+}
+async function voiceClick(){
+  if(voiceRec){voiceStop(false);return}
+  if(chatBusy||voiceBusy)return;
+  if(voiceState!=="available"){voiceBusy=true;voiceSync();const s=await voiceAvail();voiceBusy=false;voiceSet(s);if(!s){$("chatErr").textContent=VOICE_OFF;return}}
+  if(voiceState==="downloadable"){$("chatPack").hidden=false;voiceSync();chatScroll();$("chatPackGo").focus();return}
+  if(voiceState==="downloading"){$("chatErr").textContent="Das Sprachpaket wird noch geladen. Bitte versuch es gleich noch einmal.";return}
+  voiceStart();
+}
+/* Erst nach Klick auf „Sprachpaket laden“: install() direkt im Klick aufrufen (der Browser verlangt eine Nutzeraktion) */
+async function voiceInstall(){
+  if(voiceBusy)return;
+  voiceBusy=true;const go=$("chatPackGo");go.disabled=$("chatPackNo").disabled=true;go.textContent="Wird geladen …";
+  let p;try{p=SR.install(VOICE_OPT)}catch(e){p=Promise.reject(e)}
+  announce("Sprachpaket wird geladen. Das kann etwas dauern.");
+  let ok=false;try{ok=(await p)===true}catch(e){console.warn("AIMN Sprache: Sprachpaket nicht geladen:",e&&e.message||e)}
+  const s=await voiceAvail();
+  voiceBusy=false;go.disabled=$("chatPackNo").disabled=false;go.textContent="Sprachpaket laden";
+  $("chatPack").hidden=true;voiceSet(s);
+  if(ok&&s==="available"){$("chatErr").textContent="";$("chatMic").focus();announce("Sprachpaket geladen. Klick auf das Mikrofon, um deine Frage einzusprechen.");return}
+  $("chatErr").textContent=s==="downloading"?"Das Sprachpaket wird noch geladen. Bitte versuch es gleich noch einmal.":"Das Sprachpaket konnte nicht geladen werden. Bitte tipp deine Frage.";
+  $(s?"chatMic":"chatIn").focus();
+}
+$("chatMic").addEventListener("click",voiceClick);
+$("chatPackGo").addEventListener("click",voiceInstall);
+$("chatPackNo").addEventListener("click",()=>{$("chatPack").hidden=true;voiceSync();$("chatMic").focus();announce("Abgebrochen. Es wurde nichts geladen.")});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)voiceStop(true)});
 /* ----- Kontaktformular im Chat ----- */
 function contactErr(id,msg){const f=$(id);f.setAttribute("aria-invalid",msg?"true":"false");$(id+"Err").textContent=msg||""}
 function contactCount(){const n=$("cfText").value.length;$("cfCount").textContent=`${n} / ${CF_MAX.text} Zeichen`}
 function contactShow(){
   const f=$("chatContact"),fresh=f.hidden;
-  f.hidden=false;$("cfErr").textContent="";
+  f.hidden=false;$("cfErr").textContent="";voiceSync();
   if(fresh){["cfName","cfMail","cfText","cfOk"].forEach(i=>contactErr(i,""));contactCount()}
   chatScroll();$("cfH").focus();
   announce("Unter der Antwort steht jetzt ein Kontaktformular für unser Team.");
 }
-function contactHide(){$("chatContact").hidden=true;$("chatIn").focus()}
+function contactHide(){$("chatContact").hidden=true;voiceSync();$("chatIn").focus()}
 function contactCheck(){
   const name=$("cfName").value.replace(/\s+/g," ").trim(),mail=$("cfMail").value.trim(),text=$("cfText").value.trim(),ok=$("cfOk").checked;
   const e={
@@ -2027,7 +2132,7 @@ async function contactSubmit(){
   cfBusy=false;$("cfSend").disabled=false;$("cfSend").textContent="Anfrage senden";
   if(!done){$("cfErr").textContent=fail;return}
   /* Formular leeren und schließen; die Bestätigung kommt vom Shop, nicht von der KI (nicht im Verlauf für die KI) */
-  $("chatContact").reset();$("chatContact").hidden=true;contactCount();
+  $("chatContact").reset();$("chatContact").hidden=true;voiceSync();contactCount();
   chatAdd("bot sys","Danke, deine Anfrage ist bei unserem Team angekommen. Wir melden uns per E-Mail bei dir.");
   $("chatIn").focus();
 }
@@ -2037,10 +2142,14 @@ $("cfText").addEventListener("input",contactCount);
 $("cfOk").addEventListener("change",()=>{if($("cfOk").checked)contactErr("cfOk","")});
 $("chatBtn").addEventListener("click",()=>chatOpen(true));
 $("chatX").addEventListener("click",()=>chatOpen(false));
-$("chatIn").addEventListener("input",chatCount);
+$("chatIn").addEventListener("input",()=>{if(voiceRec){voiceStop(true);announce("Aufnahme beendet.")}chatCount()});   /* Tippen beendet die Aufnahme */
 /* Enter sendet, Umschalt+Enter macht eine neue Zeile */
 $("chatIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();chatSubmit($("chatIn").value)}});
 $("chatQuick").addEventListener("click",e=>{const b=e.target.closest("[data-ask]");if(b)chatSubmit(b.textContent)});
-$("chat").addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();chatOpen(false)}});
+/* Escape beendet zuerst eine laufende Aufnahme bzw. schließt den Sprachpaket-Hinweis, sonst den Chat */
+$("chat").addEventListener("keydown",e=>{if(e.key!=="Escape")return;e.stopPropagation();
+  if(voiceRec){voiceStop(false);return}
+  if(!$("chatPack").hidden&&!voiceBusy){$("chatPackNo").click();return}
+  chatOpen(false)});
 chatSync();
 }

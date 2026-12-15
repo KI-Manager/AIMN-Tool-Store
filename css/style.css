@@ -666,6 +666,23 @@ footer a:focus-visible,footer .btn:focus-visible,footer input:focus-visible{outl
 .chatbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
 .chatbar .note.over{color:var(--amber);font-weight:700}
 .chatform .err:empty{display:none}
+/* Spracheingabe (Tag 57) */
+.chatacts{display:flex;align-items:center;gap:8px}
+.chatmic{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line2);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer}
+.chatmic[hidden],.chatpack[hidden],.chatvoice[hidden]{display:none}
+.chatmic .ico{width:20px;height:20px}
+.chatmic:hover:not(:disabled){border-color:var(--tq);color:var(--tq)}
+.chatmic:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.chatmic:disabled{opacity:.45;cursor:not-allowed}
+.chatmic.rec{background:var(--amberS);border-color:var(--amber);color:var(--amber)}
+.chatmic.rec::after{content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:light-dark(#c62828,#ff6b6b);animation:micpulse 1.2s ease-in-out infinite}
+@keyframes micpulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.chatmic.rec::after{animation:none}}
+.chatpack{display:flex;flex-direction:column;gap:8px;margin-bottom:8px;padding:10px 12px;border-radius:10px;background:var(--amberS);font-size:14px;line-height:1.45}
+.chatpack p{margin:0}
+.chatpack a{color:inherit}
+.chatvoice{margin:4px 0 0;font-size:13px;line-height:1.4}
+.chatvoice a{color:inherit}
 @media(max-width:480px){
   .chatbtn{right:8px;bottom:8px}
   .chat{left:8px;right:8px;bottom:8px;width:auto;height:calc(100dvh - 16px)}
